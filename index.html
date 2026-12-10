@@ -138,6 +138,14 @@ h3.sub{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing
 /* lead mode */
 .lead{position:fixed;inset:0;z-index:30;background:#0f0d0b;color:#f5efe6;display:none;flex-direction:column}
 .lead.on{display:flex}
+.lead.split .song{column-count:2;column-gap:36px;column-rule:1px solid #2a251f}
+.lead.split .song .ln,.lead.split .song .cmt{break-inside:avoid}
+.lead.split .song .sec{break-after:avoid}
+.lmode{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.lmode button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px;border:2px solid var(--line);border-radius:14px;background:var(--card);font:inherit;color:var(--ink);cursor:pointer}
+.lmode button.on{border-color:var(--accent);background:var(--accent-soft)}
+.lmode .pv{display:flex;gap:4px;width:64px;height:44px}
+.lmode .pv i{flex:1;border-radius:4px;background:repeating-linear-gradient(#a59a8d 0 3px,transparent 3px 8px);opacity:.6}
 .lead .lbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #2a251f}
 .lead .lbar .ttl{flex:1;min-width:0}
 .lead .lbar .ttl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -206,6 +214,12 @@ button.sl-link,button.ld-link{cursor:pointer;color:inherit;padding:0}
 .sl-v .sl-ctl{display:flex;align-items:center;gap:10px;margin:8px 0 0 32px;min-width:0}
 .sl-v .sl-ctl select{font-size:16px;padding:6px 8px;min-width:64px}
 .sl-v .mv{flex-direction:row;gap:4px}
+.sl-v .mv .sl-drag{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:18px;color:var(--muted)}
+#sd-songs{position:relative}
+.sl-trans .tr-drag{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:16px;padding:2px 6px 2px 0;margin:-2px 0;color:var(--muted);line-height:1}
+.sl-trans.dragging{position:relative;z-index:20;box-shadow:0 10px 26px rgba(0,0,0,.25);background:var(--card)}
+.sl-song.dragging{position:relative;z-index:20;box-shadow:0 12px 30px rgba(0,0,0,.28);opacity:.96;transition:none!important;cursor:grabbing}
+.sl-dropind{position:absolute;left:0;right:0;height:4px;border-radius:4px;background:var(--accent);pointer-events:none;z-index:19}
 .sl-v .mv button{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}
 .sl-v .sl-note{display:block;margin:8px 0 0 32px;width:calc(100% - 32px);font-size:16px}
 .sl-trans{max-width:calc(100% - 34px)}
@@ -436,6 +450,7 @@ button,a,.item,.chip,.song,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{-
     <div class="ttl" id="ld-ttl" style="cursor:pointer"><b id="ld-title" data-noi18n></b><small id="ld-sub"></small></div>
     <button class="icon" id="ld-fsdn" aria-label="Жижигрүүлэх" style="font-size:13px">A−</button>
     <button class="icon" id="ld-fsup" aria-label="Томруулах" style="font-size:17px">A+</button>
+    <button class="icon" id="ld-split" aria-label="Дэлгэц хуваах" title="Дэлгэц 2 хуваах / дангаар">▥</button>
     <button class="icon" id="ld-ch">♪</button>
   </div>
   <div class="ld-list" id="ld-list" data-noi18n></div>
@@ -1764,7 +1779,7 @@ function renderSetDetail(fillInputs){
   document.getElementById("sd-del").style.display=(ro||(!canWrite&&serverSets.has(curSet)))?"none":"";
   const items=s.items||[];
   const ST=startTransOf(s);
-  const startHtml=items.length?ST.map((x,j)=>`<button class="sl-trans has start" data-trans="-1" data-tj="${j}" ${ro?"disabled":""}><span class="tl">▶ ${tr("Эхлэл")}${ST.length>1?` ${j+1}`:""}</span>${(x.c||[]).map(c=>`<span class="tc">${c==="_"?"&nbsp;&nbsp;":esc(c)}</span>`).join("")}${ro?"":'<span class="te">✎</span>'}${x.t?`<span class="tt" data-noi18n>${esc(x.t)}</span>`:""}</button>`).join("")+(ro?"":`<button class="sl-trans start${ST.length?" more":""}" data-trans="-1" data-tj="-1">＋ ${ST.length?tr("Дахин эхлэлийн шилжилт нэмэх"):tr("Эхлэлийн шилжилт (интро, удиртгал)")}</button>`):"";
+  const startHtml=items.length?ST.map((x,j)=>`<button class="sl-trans has start" data-trans="-1" data-tj="${j}" ${ro?"disabled":""}>${ro?"":`<span class="tr-drag" data-tdrag="-1:${j}" aria-label="Чирж зөөх">⠿</span>`}<span class="tl">▶ ${tr("Эхлэл")}${ST.length>1?` ${j+1}`:""}</span>${(x.c||[]).map(c=>`<span class="tc">${c==="_"?"&nbsp;&nbsp;":esc(c)}</span>`).join("")}${ro?"":'<span class="te">✎</span>'}${x.t?`<span class="tt" data-noi18n>${esc(x.t)}</span>`:""}</button>`).join("")+(ro?"":`<button class="sl-trans start${ST.length?" more":""}" data-trans="-1" data-tj="-1">＋ ${ST.length?tr("Дахин эхлэлийн шилжилт нэмэх"):tr("Эхлэлийн шилжилт (интро, удиртгал)")}</button>`):"";
   document.getElementById("sd-songs").innerHTML=startHtml+(items.length?items.map((it,i)=>{
     const song=songOf(it);
     const syn=it.ov&&!(ro||!canEditSongs())?syncOvLyrics(it).n:0;
@@ -1772,9 +1787,9 @@ function renderSetDetail(fillInputs){
       <div class="sl-top${song?" open":""}" ${song?`data-sopen="${i}" title="Зөвхөн энэ дууг харах"`:""}><span class="n">${i+1}</span><div class="t">${esc(song?.title||"(устгагдсан дуу)")}</div>${linkBtnHtml(song,"sl-link")}${song?'<span class="go">▶</span>':""}</div>
       ${it.ov?`<div class="sl-tags"><span class="tag" style="background:var(--accent-soft);color:var(--accent);white-space:nowrap">✎ Засварласан</span>${(ro||!canEditSongs())?"":`<button class="btn ghost small" data-sreset="${i}" style="padding:2px 8px">↺ Анхных руу</button>${syn?`<button class="btn small" data-ssync="${i}" style="padding:2px 8px;border-color:var(--accent);color:var(--accent)">⟳ Сангаас үг шинэчлэх (<span data-noi18n>${syn}</span>)</button>`:""}`}</div>`:""}
       <div class="sl-ctl"><select data-ikey="${i}" ${ro?"disabled":""}>${['<option value="">—</option>'].concat(KEYS.map(k=>`<option ${k===it.key?"selected":""}>${k}</option>`)).join("")}</select>
-      ${ro?"":`<div class="mv"><button data-up="${i}" aria-label="Дээш">▲</button><button data-dn="${i}" aria-label="Доош">▼</button></div><span style="flex:1"></span><div class="sl-act">${(canEditSongs()||lyricsByRequest())?`<button data-sedit="${i}" title="Энэ жагсаалтад засах">✎</button>`:""}<button data-rm="${i}" class="rm" title="Хасах">✕</button></div>`}</div>
+      ${ro?"":`<div class="mv"><button class="sl-drag" data-drag="${i}" type="button" aria-label="Чирж зөөх" title="Чирж зөөх">⠿</button><button data-up="${i}" aria-label="Дээш">▲</button><button data-dn="${i}" aria-label="Доош">▼</button></div><span style="flex:1"></span><div class="sl-act">${(canEditSongs()||lyricsByRequest())?`<button data-sedit="${i}" title="Энэ жагсаалтад засах">✎</button>`:""}<button data-rm="${i}" class="rm" title="Хасах">✕</button></div>`}</div>
       <input class="in sl-note" data-note="${i}" value="${esc(it.note||"")}" placeholder="Тэмдэглэл (жишээ: 2 удаа дахилт)" ${ro?"disabled":""}>
-    </div>${i<items.length-1?(()=>{const TL=transOf(it);return TL.map((x,j)=>`<button class="sl-trans has" data-trans="${i}" data-tj="${j}" ${ro?"disabled":""}><span class="tl">↪ Шилжилт${TL.length>1?` ${j+1}`:""}</span>${(x.c||[]).map(c=>`<span class="tc">${c==="_"?"&nbsp;&nbsp;":esc(c)}</span>`).join("")}${ro?"":'<span class="te">✎</span>'}${x.t?`<span class="tt" data-noi18n>${esc(x.t)}</span>`:""}</button>`).join("")+(ro?"":(TL.length?`<button class="sl-trans more" data-trans="${i}" data-tj="-1">＋ Дахин шилжилт нэмэх</button>`:`<button class="sl-trans" data-trans="${i}" data-tj="-1">＋ Шилжилт (аккорд, өгүүлбэр)</button>`))})():""}`}).join(""):'<div class="empty" style="padding:16px">Дуу нэмээгүй байна</div>');
+    </div>${i<items.length-1?(()=>{const TL=transOf(it);return TL.map((x,j)=>`<button class="sl-trans has" data-trans="${i}" data-tj="${j}" ${ro?"disabled":""}>${ro?"":`<span class="tr-drag" data-tdrag="${i}:${j}" aria-label="Чирж зөөх">⠿</span>`}<span class="tl">↪ Шилжилт${TL.length>1?` ${j+1}`:""}</span>${(x.c||[]).map(c=>`<span class="tc">${c==="_"?"&nbsp;&nbsp;":esc(c)}</span>`).join("")}${ro?"":'<span class="te">✎</span>'}${x.t?`<span class="tt" data-noi18n>${esc(x.t)}</span>`:""}</button>`).join("")+(ro?"":(TL.length?`<button class="sl-trans more" data-trans="${i}" data-tj="-1">＋ Дахин шилжилт нэмэх</button>`:`<button class="sl-trans" data-trans="${i}" data-tj="-1">＋ Шилжилт (аккорд, өгүүлбэр)</button>`))})():""}`}).join(""):'<div class="empty" style="padding:16px">Дуу нэмээгүй байна</div>');
   const team=(s.team||[]).map((t,i)=>({...t,_i:i})).sort((a,b)=>((b.role==="Ахлагч")-(a.role==="Ахлагч"))||(isHead(state.members.get(b.memberId))-isHead(state.members.get(a.memberId)))||a._i-b._i);
   /* Багаар бүлэглэнэ: зөвхөн багийн нэр харагдана, дарахад гишүүд гарна */
   const byTeam=new Map();
@@ -1796,11 +1811,46 @@ function debouncedSetField(field,val){
   state.sets.set(curSet,{...s,[field]:val});
   clearTimeout(setTimer); setTimer=setTimeout(()=>save("sets",curSet,{...state.sets.get(curSet)}),700);
 }
+/* Дууг чирж зөөх (⠿ бариул): хуруу/хулганаар дээш доош чирнэ, ирмэгт ойртвол автоматаар гүйлгэнэ */
+(()=>{const C=document.getElementById("sd-songs"); let st=null;
+  const scrollerOf=el=>{for(let p=el.parentElement;p;p=p.parentElement){const o=getComputedStyle(p).overflowY; if((o==="auto"||o==="scroll")&&p.scrollHeight>p.clientHeight) return p} return document.scrollingElement};
+  const place=()=>{ if(!st) return; const y=st.y;
+    st.card.style.transform=`translateY(${y-st.y0+(st.sc.scrollTop-st.sc0)}px)`;
+    if(st.kind==="t"){ // шилжилт: аль завсарт буух вэ (-1 = эхлэл)
+      let g=-1; st.cards.forEach(c=>{const r=c.getBoundingClientRect(); if(y>r.top+r.height/2) g++}); g=Math.min(g,st.cards.length-2); st.to=g;
+      const ref=st.cards[g+1]; st.ind.style.top=(ref.offsetTop-7)+"px"; st.ind.style.display=(g===st.from)?"none":""; return }
+    const others=st.cards.filter(c=>c!==st.card); let to=0;
+    others.forEach(c=>{const r=c.getBoundingClientRect(); if(y>r.top+r.height/2) to++});
+    st.to=to; const ref=others[to], last=others[others.length-1];
+    st.ind.style.top=(ref?ref.offsetTop-7:last.offsetTop+last.offsetHeight+4)+"px"; st.ind.style.display=(to===st.from)?"none":"";
+  };
+  const tick=()=>{ if(!st) return; const H=innerHeight, z=70; let d=0;
+    if(st.y<z) d=-Math.ceil((z-st.y)/5); else if(st.y>H-z) d=Math.ceil((st.y-(H-z))/5);
+    if(d){ st.sc.scrollTop+=d; place() } st.raf=requestAnimationFrame(tick) };
+  C.addEventListener("pointerdown",e=>{ const th=e.target.closest("[data-tdrag]");
+    if(th&&!(e.pointerType==="mouse"&&e.button!==0)){ e.preventDefault(); e.stopPropagation(); const cards=[...C.querySelectorAll(".sl-song")]; if(cards.length<2) return;
+      const [fi,fj]=th.dataset.tdrag.split(":").map(Number), card=th.closest(".sl-trans"), sc=scrollerOf(C);
+      st={kind:"t",from:fi,fj,to:fi,card,cards,y0:e.clientY,y:e.clientY,sc,sc0:sc.scrollTop,ind:document.createElement("div")};
+      st.ind.className="sl-dropind"; st.ind.style.display="none"; C.appendChild(st.ind); card.classList.add("dragging");
+      try{th.setPointerCapture(e.pointerId)}catch(_){} try{navigator.vibrate&&navigator.vibrate(15)}catch(_){} st.raf=requestAnimationFrame(tick); return }
+    const h=e.target.closest("[data-drag]"); if(!h||(e.pointerType==="mouse"&&e.button!==0)) return;
+    e.preventDefault(); const card=h.closest(".sl-song"), cards=[...C.querySelectorAll(".sl-song")]; if(cards.length<2) return;
+    const sc=scrollerOf(C); st={from:cards.indexOf(card),to:cards.indexOf(card),card,cards,y0:e.clientY,y:e.clientY,sc,sc0:sc.scrollTop,ind:document.createElement("div")};
+    st.ind.className="sl-dropind"; st.ind.style.display="none"; C.appendChild(st.ind); card.classList.add("dragging");
+    try{h.setPointerCapture(e.pointerId)}catch(_){} try{navigator.vibrate&&navigator.vibrate(15)}catch(_){} st.raf=requestAnimationFrame(tick);
+  });
+  C.addEventListener("pointermove",e=>{ if(!st) return; e.preventDefault(); st.y=e.clientY; place() });
+  const end=()=>{ if(!st) return; cancelAnimationFrame(st.raf); const {kind,from,fj,to,card,ind}=st; st=null; ind.remove(); card.classList.remove("dragging"); card.style.transform="";
+    if(to===from) return;
+    if(kind==="t") updateSet(s=>{const LA=getTL(s,from); const [x]=LA.splice(fj,1); if(!x) return; putTL(s,from,LA); const LB=getTL(s,to); LB.push(x); putTL(s,to,LB)});
+    else updateSet(s=>{const [x]=s.items.splice(from,1); s.items.splice(to,0,x)}) };
+  C.addEventListener("pointerup",end); C.addEventListener("pointercancel",end);
+})();
 document.getElementById("sd-name").oninput=e=>{debouncedSetField("name",e.target.value);document.getElementById("sd-title").textContent=e.target.value};
 document.getElementById("sd-date").onchange=e=>debouncedSetField("date",e.target.value);
 document.getElementById("sd-notes").oninput=e=>debouncedSetField("notes",e.target.value);
 document.getElementById("sd-songs").addEventListener("click",e=>{
-  if(e.target.closest(".sl-link")) return;
+  if(e.target.closest(".sl-link")||e.target.closest("[data-drag]")||e.target.closest("[data-tdrag]")) return;
   const so=e.target.closest("[data-sopen]"); if(so){openLead(curSet,+so.dataset.sopen);return}
   const tb=e.target.closest("[data-trans]"); if(tb){openTransPicker(+tb.dataset.trans,tb.dataset.tj==null?0:+tb.dataset.tj);return}
   const se=e.target.closest("[data-sedit]"); if(se){openSetItemEditor(curSet,+se.dataset.sedit);return}
@@ -2244,7 +2294,20 @@ document.getElementById("sv-addset").onclick=()=>{
     if(b.dataset.ps==="__new"){hide("songSheet");newSet(cur.songId);return}
     const sid=b.dataset.ps,s=structuredClone(state.sets.get(sid));s.items=s.items||[];s.items.push({songId:cur.songId,key,note:""});save("sets",sid,s);toast("Жагсаалтад нэмлээ")};
 };
-document.getElementById("sd-lead").onclick=()=>openLead(curSet);
+/* Удирдах: дангаар эсвэл дэлгэцийг 2 хуваах сонголт (сүүлийн сонголтыг санана) */
+function leadSplitGet(){try{return localStorage.getItem("magtaal-lead-split")==="1"}catch(e){return false}}
+function leadSplitSet(on){try{localStorage.setItem("magtaal-lead-split",on?"1":"0")}catch(e){} document.getElementById("lead").classList.toggle("split",on); const b=document.getElementById("ld-split"); if(b){b.textContent=on?"▥":"▭"; b.classList.toggle("on",on)}}
+document.getElementById("sd-lead").onclick=()=>{
+  const s=state.sets.get(curSet); if(!s||!(s.items||[]).length){toast("Жагсаалтад дуу алга");return}
+  const cur=leadSplitGet();
+  openModal(`<h2>${tr("Удирдах")}</h2><div class="help" style="margin:0 0 6px">${tr("Дэлгэцээ хэрхэн харах вэ?")}</div>
+    <div class="lmode"><button data-lm="0" class="${cur?"":"on"}"><span class="pv"><i></i></span><b>▭ ${tr("Дангаар")}</b><small style="color:var(--muted)">${tr("Нэг багана")}</small></button>
+    <button data-lm="1" class="${cur?"on":""}"><span class="pv"><i></i><i></i></span><b>▥ ${tr("2 хуваах")}</b><small style="color:var(--muted)">${tr("Хоёр багана")}</small></button></div>
+    <div class="row" style="margin-top:14px"><span style="flex:1"></span><button class="btn" data-mclose>${tr("Болих")}</button></div>`);
+  document.getElementById("modalBox").onclick=e=>{const b=e.target.closest("[data-lm]"); if(!b) return; closeModal(); leadSplitSet(b.dataset.lm==="1"); lead.rendered=null; openLead(curSet)};
+};
+document.getElementById("ld-split").onclick=()=>{ const on=!document.getElementById("lead").classList.contains("split"); leadSplitSet(on); updateLeadCur() };
+leadSplitSet(leadSplitGet());
 
 /* ---------------- Засварын хүсэлт ---------------- */
 function fmtTime(ts){if(!ts)return"";const d=new Date(ts),p=n=>String(n).padStart(2,"0");return `${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}

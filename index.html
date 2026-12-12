@@ -610,7 +610,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797079286";
+const APP_BUILD="1797080000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -2196,6 +2196,7 @@ document.getElementById("ld-fsup").onclick=()=>{if(lead.fs<40){lead.fs+=2;render
 document.getElementById("ld-ch").onclick=()=>{lead.chords=!lead.chords;renderLead()};
 (()=>{let raf=0;document.getElementById("ld-scroll").addEventListener("scroll",()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;updateLeadCur()})},{passive:true})})();
 document.addEventListener("keydown",e=>{if(!document.getElementById("lead").classList.contains("on"))return;
+  { const t=e.target; if(document.getElementById("modal").classList.contains("on")||(t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable))) return; }
   if(["ArrowRight","PageDown"," "].includes(e.key)){e.preventDefault();leadGo(1)} if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();leadGo(-1)} if(e.key==="Escape")closeLead()});
 
 /* ---------------- Generic UI ---------------- */
@@ -2351,15 +2352,15 @@ function openPrayerPicker(setId){
       setTimeout(()=>{ if(document.getElementById("lead").classList.contains("on")){prayOpen=true;renderPrayerPanel()} },50); return}
   };
 }
-let prayOpen=false, praySig=null;
+let prayOpen=false, praySig=null, prayFs=(()=>{ try{ const v=+localStorage.getItem("prayFs"); return v>=24&&v<=140?v:56 }catch(e){ return 56 } })();
 function renderPrayerPanel(){
   const box=document.getElementById("ld-praybox"); if(!box) return;
   const s=state.sets.get(lead.setId), P=prayerOf(s);
   const sig=JSON.stringify(P||null); if(sig!==praySig){ praySig=sig; if(P&&document.getElementById("lead").classList.contains("on")) prayOpen=!P.hide; }
   box.classList.toggle("on",prayOpen&&!!P); document.getElementById("ld-pray").classList.toggle("on",prayOpen&&!!P);
   if(!P){box.innerHTML="";return}
-  box.innerHTML=`<div class="pr-head"><span class="tl">🙏 ${tr("Залбирал")}${P.key?` · <b data-noi18n>${esc(P.key)}</b>`:""}</span><span style="flex:1"></span>${canEditSet()?`<button class="icon" id="ld-pedit" aria-label="Засах">✎</button>`:""}<button class="icon" id="ld-pclose" aria-label="Хаах">✕</button></div>
-    <div class="pr-ch" data-noi18n style="font-size:min(${Math.max(48,Math.round(lead.fs*2.6))}px,${Math.round(lead.fs*0.38)}vw)">${prayerChips(P)}</div>${P.t?`<div class="pr-t" data-noi18n style="font-size:min(${Math.max(20,Math.round(lead.fs*1.05))}px,max(15px,${Math.round(lead.fs*0.2)}vw))">${esc(P.t)}</div>`:""}`;
+  box.innerHTML=`<div class="pr-head"><span class="tl">🙏 ${tr("Залбирал")}${P.key?` · <b data-noi18n>${esc(P.key)}</b>`:""}</span><span style="flex:1"></span><button class="icon" id="ld-pfdn" aria-label="Аккорд жижигрүүлэх" style="font-size:13px;font-weight:700">A−</button><button class="icon" id="ld-pfup" aria-label="Аккорд томруулах" style="font-size:15px;font-weight:700">A+</button>${canEditSet()?`<button class="icon" id="ld-pedit" aria-label="Засах">✎</button>`:""}<button class="icon" id="ld-pclose" aria-label="Хаах">✕</button></div>
+    <div class="pr-ch" data-noi18n style="font-size:min(${prayFs}px,${(prayFs/7).toFixed(1)}vw)">${prayerChips(P)}</div>${P.t?`<div class="pr-t" data-noi18n style="font-size:min(${Math.round(Math.max(18,prayFs*0.36))}px,max(15px,${(prayFs/16).toFixed(1)}vw))">${esc(P.t)}</div>`:""}`;
 }
 document.getElementById("ld-pray").onclick=()=>{
   const s=state.sets.get(lead.setId);
@@ -2368,6 +2369,7 @@ document.getElementById("ld-pray").onclick=()=>{
 };
 function setPrayHide(h){ if(!canWrite) return; const s=state.sets.get(lead.setId); if(!prayerOf(s)||!!s.prayer.hide===h) return; quietSave=true; try{ saveSetFn(lead.setId,x=>{ if(x.prayer){ if(h) x.prayer.hide=true; else delete x.prayer.hide } }) } finally{ setTimeout(()=>quietSave=false,0) } }
 document.getElementById("ld-praybox").addEventListener("click",e=>{
+  if(e.target.closest("#ld-pfup")||e.target.closest("#ld-pfdn")){ prayFs=Math.min(140,Math.max(24,prayFs+(e.target.closest("#ld-pfup")?8:-8))); try{localStorage.setItem("prayFs",prayFs)}catch(_){ } renderPrayerPanel(); return }
   if(e.target.closest("#ld-pclose")){prayOpen=false;setPrayHide(true);renderPrayerPanel();return}
   if(e.target.closest("#ld-pedit")){openPrayerPicker(lead.setId);return}
 });

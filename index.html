@@ -145,6 +145,7 @@ h3.sub{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing
 .ld-praybox .pr-head .icon{width:34px;height:34px}
 .ld-praybox .pr-ch{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:.15em .6em;padding:6px 0;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:48px;color:#f0a070;line-height:1.15;text-shadow:0 2px 8px rgba(0,0,0,.4)}
 .ld-praybox .pr-t{color:#f5efe6;margin-top:8px;font-size:20px;text-align:center;line-height:1.35}
+@media (max-width:600px){.ld-praybox{margin:0 6px 6px;padding:8px 10px 12px;max-height:45vh}.ld-praybox .pr-head .tl{font-size:15px!important}}
 #ld-pray.on{background:#b5532a;border-color:#b5532a}
 .sl-trans.prayer{width:100%;max-width:100%;margin:0}
 .lead .lbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #2a251f}
@@ -2060,7 +2061,7 @@ function openMember(id){
 function openLead(setId,only){
   const s=state.sets.get(setId); if(!s||!(s.items||[]).length){toast("Жагсаалтад дуу алга");return}
   lead.setId=setId; lead.only=(only!=null&&s.items[only])?only:null; lead.idx=lead.only??0; lead.rendered=null; asStop();
-  document.getElementById("lead").classList.add("on"); prayOpen=false;
+  document.getElementById("lead").classList.add("on"); prayOpen=false; praySig=JSON.stringify(prayerOf(state.sets.get(lead.setId))||null);
   renderLead(); renderPrayerPanel();
   document.getElementById("ld-scroll").scrollTop=0; updateLeadCur();
   try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
@@ -2338,14 +2339,15 @@ function openPrayerPicker(setId){
       setTimeout(()=>{ if(document.getElementById("lead").classList.contains("on")){prayOpen=true;renderPrayerPanel()} },50); return}
   };
 }
-let prayOpen=false;
+let prayOpen=false, praySig=null;
 function renderPrayerPanel(){
   const box=document.getElementById("ld-praybox"); if(!box) return;
   const s=state.sets.get(lead.setId), P=prayerOf(s);
+  const sig=JSON.stringify(P||null); if(sig!==praySig){ praySig=sig; if(P&&document.getElementById("lead").classList.contains("on")) prayOpen=true; }
   box.classList.toggle("on",prayOpen&&!!P); document.getElementById("ld-pray").classList.toggle("on",prayOpen&&!!P);
   if(!P){box.innerHTML="";return}
   box.innerHTML=`<div class="pr-head"><span class="tl">🙏 ${tr("Залбирал")}${P.key?` · <b data-noi18n>${esc(P.key)}</b>`:""}</span><span style="flex:1"></span>${canEditSet()?`<button class="icon" id="ld-pedit" aria-label="Засах">✎</button>`:""}<button class="icon" id="ld-pclose" aria-label="Хаах">✕</button></div>
-    <div class="pr-ch" data-noi18n style="font-size:${Math.max(48,Math.round(lead.fs*2.6))}px">${prayerChips(P)}</div>${P.t?`<div class="pr-t" data-noi18n style="font-size:${Math.max(20,Math.round(lead.fs*1.05))}px">${esc(P.t)}</div>`:""}`;
+    <div class="pr-ch" data-noi18n style="font-size:min(${Math.max(48,Math.round(lead.fs*2.6))}px,${Math.round(lead.fs*0.38)}vw)">${prayerChips(P)}</div>${P.t?`<div class="pr-t" data-noi18n style="font-size:min(${Math.max(20,Math.round(lead.fs*1.05))}px,max(15px,${Math.round(lead.fs*0.2)}vw))">${esc(P.t)}</div>`:""}`;
 }
 document.getElementById("ld-pray").onclick=()=>{
   const s=state.sets.get(lead.setId);

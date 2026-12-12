@@ -138,14 +138,15 @@ h3.sub{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing
 /* lead mode */
 .lead{position:fixed;inset:0;z-index:30;background:#0f0d0b;color:#f5efe6;display:none;flex-direction:column}
 .lead.on{display:flex}
-.lead.split .song{column-count:2;column-gap:36px;column-rule:1px solid #2a251f}
-.lead.split .song .ln,.lead.split .song .cmt{break-inside:avoid}
-.lead.split .song .sec{break-after:avoid}
-.lmode{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
-.lmode button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 10px;border:2px solid var(--line);border-radius:14px;background:var(--card);font:inherit;color:var(--ink);cursor:pointer}
-.lmode button.on{border-color:var(--accent);background:var(--accent-soft)}
-.lmode .pv{display:flex;gap:4px;width:64px;height:44px}
-.lmode .pv i{flex:1;border-radius:4px;background:repeating-linear-gradient(#a59a8d 0 3px,transparent 3px 8px);opacity:.6}
+.ld-praybox{display:none;margin:0 10px 8px;padding:10px 14px 14px;border-radius:14px;background:#2a2016;border:1px solid #5a3d24;box-shadow:0 -6px 24px rgba(0,0,0,.4)}
+.ld-praybox.on{display:block}
+.ld-praybox .pr-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ld-praybox .pr-head .tl{color:#e8b48c;font-weight:700}
+.ld-praybox .pr-head .icon{width:34px;height:34px}
+.ld-praybox .pr-ch{display:flex;flex-wrap:wrap;gap:.25em .7em;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:30px;color:#f0a070;line-height:1.25}
+.ld-praybox .pr-t{color:#f5efe6;margin-top:6px;font-size:16px}
+#ld-pray.on{background:#b5532a;border-color:#b5532a}
+.sl-trans.prayer{width:100%;max-width:100%;margin:0}
 .lead .lbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #2a251f}
 .lead .lbar .ttl{flex:1;min-width:0}
 .lead .lbar .ttl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -430,6 +431,8 @@ button,a,.item,.chip,.song,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{-
     <h3 class="sub">Дуунууд</h3>
     <div class="list" id="sd-songs" style="margin-top:0"></div>
     <button class="btn" id="sd-addsong" style="margin-top:10px;width:100%">+ Дуу нэмэх</button>
+    <h3 class="sub">🙏 Залбирлын үеийн аккорд</h3>
+    <div id="sd-prayer" style="margin-bottom:6px"></div>
     <h3 class="sub">Баг (энэ үйлчлэлд)</h3>
     <div class="list" id="sd-team" style="margin-top:0"></div>
     <button class="btn" id="sd-addmember" style="margin-top:10px;width:100%">+ Гишүүн оноох</button>
@@ -450,11 +453,12 @@ button,a,.item,.chip,.song,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{-
     <div class="ttl" id="ld-ttl" style="cursor:pointer"><b id="ld-title" data-noi18n></b><small id="ld-sub"></small></div>
     <button class="icon" id="ld-fsdn" aria-label="Жижигрүүлэх" style="font-size:13px">A−</button>
     <button class="icon" id="ld-fsup" aria-label="Томруулах" style="font-size:17px">A+</button>
-    <button class="icon" id="ld-split" aria-label="Дэлгэц хуваах" title="Дэлгэц 2 хуваах / дангаар">▥</button>
+    <button class="icon" id="ld-pray" aria-label="Залбирлын аккорд" title="Залбирлын үеийн аккорд">🙏</button>
     <button class="icon" id="ld-ch">♪</button>
   </div>
   <div class="ld-list" id="ld-list" data-noi18n></div>
   <div class="scroll" id="ld-scroll"><div id="ld-all" data-noi18n></div></div>
+  <div class="ld-praybox" id="ld-praybox"></div>
   <div class="asbar">
     <button class="asplay" id="as-play">▶ Автомат гүйлгэх</button>
     <button class="icon" id="as-dn" aria-label="Удаашруулах">−</button>
@@ -1780,6 +1784,7 @@ function renderSetDetail(fillInputs){
   const items=s.items||[];
   const ST=startTransOf(s);
   const startHtml=items.length?ST.map((x,j)=>`<button class="sl-trans has start" data-trans="-1" data-tj="${j}" ${ro?"disabled":""}>${ro?"":`<span class="tr-drag" data-tdrag="-1:${j}" aria-label="Чирж зөөх">⠿</span>`}<span class="tl">▶ ${tr("Эхлэл")}${ST.length>1?` ${j+1}`:""}</span>${(x.c||[]).map(c=>`<span class="tc">${c==="_"?"&nbsp;&nbsp;":esc(c)}</span>`).join("")}${ro?"":'<span class="te">✎</span>'}${x.t?`<span class="tt" data-noi18n>${esc(x.t)}</span>`:""}</button>`).join("")+(ro?"":`<button class="sl-trans start${ST.length?" more":""}" data-trans="-1" data-tj="-1">＋ ${ST.length?tr("Дахин эхлэлийн шилжилт нэмэх"):tr("Эхлэлийн шилжилт (интро, удиртгал)")}</button>`):"";
+  { const P=prayerOf(s); document.getElementById("sd-prayer").innerHTML=P?`<button class="sl-trans has prayer" data-prayer ${ro?"disabled":""}><span class="tl">🙏${P.key?` <span data-noi18n>${esc(P.key)}</span>`:""}</span>${prayerChips(P)}${ro?"":'<span class="te">✎</span>'}${P.t?`<span class="tt" data-noi18n>${esc(P.t)}</span>`:""}</button>`:(ro?`<div class="empty" style="padding:10px">—</div>`:`<button class="sl-trans prayer" data-prayer>＋ ${tr("Залбирлын үеийн аккорд бичих")}</button>`) }
   document.getElementById("sd-songs").innerHTML=startHtml+(items.length?items.map((it,i)=>{
     const song=songOf(it);
     const syn=it.ov&&!(ro||!canEditSongs())?syncOvLyrics(it).n:0;
@@ -1846,6 +1851,7 @@ function debouncedSetField(field,val){
     else updateSet(s=>{const [x]=s.items.splice(from,1); s.items.splice(to,0,x)}) };
   C.addEventListener("pointerup",end); C.addEventListener("pointercancel",end);
 })();
+document.getElementById("sd-prayer").addEventListener("click",e=>{ if(e.target.closest("[data-prayer]")) openPrayerPicker(curSet) });
 document.getElementById("sd-name").oninput=e=>{debouncedSetField("name",e.target.value);document.getElementById("sd-title").textContent=e.target.value};
 document.getElementById("sd-date").onchange=e=>debouncedSetField("date",e.target.value);
 document.getElementById("sd-notes").oninput=e=>debouncedSetField("notes",e.target.value);
@@ -1878,6 +1884,7 @@ document.getElementById("sd-del").onclick=()=>confirmBox("Жагсаалтыг �
 document.getElementById("sd-copy").onclick=async()=>{
   const s=state.sets.get(curSet); if(!s) return;
   const lines=[`${s.name} — ${fmtDate(s.date)}`,""];
+  if(prayerOf(s)){ const P=s.prayer; lines.push(`🙏 ${tr("Залбирал")}${P.key?` (${P.key})`:""}: ${[(P.c||[]).join(" "),P.t||""].filter(Boolean).join(" — ")}`,"") }
   if((s.items||[]).length) startTransOf(s).forEach(x=>lines.push(`▶ ${tr("Эхлэл")}: ${[(x.c||[]).join(" "),x.t||""].filter(Boolean).join(" — ")}`));
   (s.items||[]).forEach((it,i)=>{const so=songOf(it);lines.push(`${i+1}. ${so?.title||"?"}${it.key?` (${it.key})`:""}${it.note?` — ${it.note}`:""}`);if(i<s.items.length-1)transOf(it).forEach(x=>lines.push(`   ↪ ${tr("Шилжилт")}: ${[(x.c||[]).join(" "),x.t||""].filter(Boolean).join(" — ")}`))});
   if((s.team||[]).length){lines.push("",tr("Баг:"));s.team.forEach(t=>lines.push(`• ${state.members.get(t.memberId)?.name||"?"} — ${tr(roleFix(t.role||""))}`))}
@@ -2053,8 +2060,8 @@ function openMember(id){
 function openLead(setId,only){
   const s=state.sets.get(setId); if(!s||!(s.items||[]).length){toast("Жагсаалтад дуу алга");return}
   lead.setId=setId; lead.only=(only!=null&&s.items[only])?only:null; lead.idx=lead.only??0; lead.rendered=null; asStop();
-  document.getElementById("lead").classList.add("on");
-  renderLead();
+  document.getElementById("lead").classList.add("on"); prayOpen=false;
+  renderLead(); renderPrayerPanel();
   document.getElementById("ld-scroll").scrollTop=0; updateLeadCur();
   try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
 }
@@ -2071,6 +2078,7 @@ function leadSteps(it,song){
 }
 function renderLead(){
   const s=state.sets.get(lead.setId); if(!s){closeLead();return}
+  try{renderPrayerPanel()}catch(e){}
   const items=s.items||[];
   const sc=document.getElementById("ld-scroll"), top=sc.scrollTop;
   const startLd=lead.only==null&&items.length?startTransOf(s).filter(x=>((x.c||[]).length&&lead.chords)||x.t).map(x=>`<div class="ld-trans" style="font-size:${Math.round(lead.fs*.9)}px"><span class="tl">▶ ${tr("Эхлэл")}</span>${lead.chords?(x.c||[]).map(c=>`<span class="tc">${c==="_"?"&nbsp;&nbsp;":esc(c)}</span>`).join(""):""}<span class="tl">→ ${esc(songOf(items[0])?.title||"")}</span>${x.t?`<span class="tt" data-noi18n>${esc(x.t)}</span>`:""}</div>`).join(""):"";
@@ -2294,20 +2302,60 @@ document.getElementById("sv-addset").onclick=()=>{
     if(b.dataset.ps==="__new"){hide("songSheet");newSet(cur.songId);return}
     const sid=b.dataset.ps,s=structuredClone(state.sets.get(sid));s.items=s.items||[];s.items.push({songId:cur.songId,key,note:""});save("sets",sid,s);toast("Жагсаалтад нэмлээ")};
 };
-/* Удирдах: дангаар эсвэл дэлгэцийг 2 хуваах сонголт (сүүлийн сонголтыг санана) */
-function leadSplitGet(){try{return localStorage.getItem("magtaal-lead-split")==="1"}catch(e){return false}}
-function leadSplitSet(on){try{localStorage.setItem("magtaal-lead-split",on?"1":"0")}catch(e){} document.getElementById("lead").classList.toggle("split",on); const b=document.getElementById("ld-split"); if(b){b.textContent=on?"▥":"▭"; b.classList.toggle("on",on)}}
-document.getElementById("sd-lead").onclick=()=>{
-  const s=state.sets.get(curSet); if(!s||!(s.items||[]).length){toast("Жагсаалтад дуу алга");return}
-  const cur=leadSplitGet();
-  openModal(`<h2>${tr("Удирдах")}</h2><div class="help" style="margin:0 0 6px">${tr("Дэлгэцээ хэрхэн харах вэ?")}</div>
-    <div class="lmode"><button data-lm="0" class="${cur?"":"on"}"><span class="pv"><i></i></span><b>▭ ${tr("Дангаар")}</b><small style="color:var(--muted)">${tr("Нэг багана")}</small></button>
-    <button data-lm="1" class="${cur?"on":""}"><span class="pv"><i></i><i></i></span><b>▥ ${tr("2 хуваах")}</b><small style="color:var(--muted)">${tr("Хоёр багана")}</small></button></div>
-    <div class="row" style="margin-top:14px"><span style="flex:1"></span><button class="btn" data-mclose>${tr("Болих")}</button></div>`);
-  document.getElementById("modalBox").onclick=e=>{const b=e.target.closest("[data-lm]"); if(!b) return; closeModal(); leadSplitSet(b.dataset.lm==="1"); lead.rendered=null; openLead(curSet)};
+document.getElementById("sd-lead").onclick=()=>openLead(curSet);
+/* ---------------- Залбирлын үеийн аккорд: s.prayer={key,c:[…],t:""} ---------------- */
+function prayerOf(s){const P=s&&s.prayer; return P&&((P.c||[]).length||P.t)?P:null}
+function saveSetFn(id,fn){const s=structuredClone(state.sets.get(id)); if(!s) return; fn(s); save("sets",id,s)}
+function prayerChips(P,big){return (P.c||[]).map(c=>`<span class="tc">${c==="_"?"&nbsp;&nbsp;":esc(c)}</span>`).join(big?"":"")}
+function openPrayerPicker(setId){
+  const st=state.sets.get(setId); if(!st) return;
+  if(!canEditSet()){toast(tr("Засах эрх алга"));return}
+  const P=st.prayer||{}; const firstKey=(()=>{const it=(st.items||[])[0]; return it?(it.key||songOf(it)?.key||""):""})();
+  let seq=[...(P.c||[])], txt=P.t||"", key=P.key||firstKey||"C";
+  const keepTxt=()=>{const el=document.getElementById("pr-txt"); if(el) txt=el.value; const k=document.getElementById("pr-key"); if(k) key=k.value};
+  const draw=()=>{
+    const grid=diaFor(key).map(c=>`<button data-pch="${esc(c)}">${esc(c)}</button>`).join("");
+    openModal(`<h2>🙏 ${tr("Залбирлын үеийн аккорд")}</h2>
+      <div class="row" style="align-items:center;gap:8px;margin:0 0 10px"><span class="cp-lbl" style="margin:0">${tr("Ая")}</span><select class="in" id="pr-key" style="width:auto" data-noi18n>${KEYS.map(k=>`<option ${k===key?"selected":""}>${k}</option>`).join("")}</select></div>
+      <div class="tr-seq">${seq.length?seq.map((c,k)=>`<button class="ve-chip" data-pdel="${k}">${esc(chLbl(c))} ✕</button>`).join(""):`<span style="color:var(--muted)">${tr("Доорх аккордуудаас дараалуулан сонгоно")}</span>`}</div>
+      <div class="cp-lbl"><span data-noi18n>${esc(key)}</span> ${tr("аяны аккордууд")}</div><div class="cp-grid">${grid}</div>
+      <button class="btn small" data-pch="_" style="width:100%;margin:0 0 10px;border-style:dashed">␣ ${tr("Хоосон зай үлдээх")}</button>
+      <div class="row" style="margin-top:4px"><input class="in" id="pr-in" placeholder="${tr("Өөр аккорд")}: F#m7, G/B…" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:1"><button class="btn" id="pr-add">＋</button></div>
+      <div class="cp-lbl" style="margin-top:14px">${tr("Тайлбар")}</div>
+      <textarea class="in" id="pr-txt" rows="2" style="min-height:56px;font-family:inherit" placeholder="${tr("Жишээ: Удаан, зөөлөн. Залбирал дуустал давтана")}">${esc(txt)}</textarea>
+      <div class="row" style="margin-top:14px">${prayerOf(st)?`<button class="btn small danger" id="pr-clear">${tr("Устгах")}</button>`:""}<span style="flex:1"></span><button class="btn small" data-mclose>${tr("Болих")}</button><button class="btn primary" id="pr-ok">${tr("Хадгалах")}</button></div>`);
+    enterOk(document.getElementById("pr-in"),"pr-add");
+    document.getElementById("pr-key").onchange=()=>{keepTxt();draw()};
+  };
+  draw();
+  document.getElementById("modalBox").onclick=e=>{
+    const b=e.target.closest("button"); if(!b) return; keepTxt();
+    if(b.dataset.pch!==undefined){seq.push(b.dataset.pch);draw();return}
+    if(b.dataset.pdel!==undefined){seq.splice(+b.dataset.pdel,1);draw();return}
+    if(b.id==="pr-add"){const v=document.getElementById("pr-in").value.trim().replace(/^\[|\]$/g,"");if(v){seq.push(v);draw()}return}
+    if(b.id==="pr-clear"){closeModal();saveSetFn(setId,s=>{delete s.prayer});setTimeout(renderPrayerPanel,50);return}
+    if(b.id==="pr-ok"){closeModal(); const t=txt.trim(); saveSetFn(setId,s=>{ if(seq.length||t) s.prayer={key,c:seq,t}; else delete s.prayer });
+      setTimeout(()=>{ if(document.getElementById("lead").classList.contains("on")){prayOpen=true;renderPrayerPanel()} },50); return}
+  };
+}
+let prayOpen=false;
+function renderPrayerPanel(){
+  const box=document.getElementById("ld-praybox"); if(!box) return;
+  const s=state.sets.get(lead.setId), P=prayerOf(s);
+  box.classList.toggle("on",prayOpen&&!!P); document.getElementById("ld-pray").classList.toggle("on",prayOpen&&!!P);
+  if(!P){box.innerHTML="";return}
+  box.innerHTML=`<div class="pr-head"><span class="tl">🙏 ${tr("Залбирал")}${P.key?` · <b data-noi18n>${esc(P.key)}</b>`:""}</span><span style="flex:1"></span>${canEditSet()?`<button class="icon" id="ld-pedit" aria-label="Засах">✎</button>`:""}<button class="icon" id="ld-pclose" aria-label="Хаах">✕</button></div>
+    <div class="pr-ch" data-noi18n>${prayerChips(P)}</div>${P.t?`<div class="pr-t" data-noi18n>${esc(P.t)}</div>`:""}`;
+}
+document.getElementById("ld-pray").onclick=()=>{
+  const s=state.sets.get(lead.setId);
+  if(!prayerOf(s)){ if(canEditSet()) openPrayerPicker(lead.setId); else toast(tr("Залбирлын аккорд бичигдээгүй байна")); return }
+  prayOpen=!prayOpen; renderPrayerPanel();
 };
-document.getElementById("ld-split").onclick=()=>{ const on=!document.getElementById("lead").classList.contains("split"); leadSplitSet(on); updateLeadCur() };
-leadSplitSet(leadSplitGet());
+document.getElementById("ld-praybox").addEventListener("click",e=>{
+  if(e.target.closest("#ld-pclose")){prayOpen=false;renderPrayerPanel();return}
+  if(e.target.closest("#ld-pedit")){openPrayerPicker(lead.setId);return}
+});
 
 /* ---------------- Засварын хүсэлт ---------------- */
 function fmtTime(ts){if(!ts)return"";const d=new Date(ts),p=n=>String(n).padStart(2,"0");return `${p(d.getMonth()+1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}

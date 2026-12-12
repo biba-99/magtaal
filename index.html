@@ -2061,7 +2061,7 @@ function openMember(id){
 function openLead(setId,only){
   const s=state.sets.get(setId); if(!s||!(s.items||[]).length){toast("Жагсаалтад дуу алга");return}
   lead.setId=setId; lead.only=(only!=null&&s.items[only])?only:null; lead.idx=lead.only??0; lead.rendered=null; asStop();
-  document.getElementById("lead").classList.add("on"); prayOpen=false; praySig=JSON.stringify(prayerOf(state.sets.get(lead.setId))||null);
+  document.getElementById("lead").classList.add("on"); praySig=JSON.stringify(prayerOf(state.sets.get(lead.setId))||null); prayOpen=praySig!=="null";
   renderLead(); renderPrayerPanel();
   document.getElementById("ld-scroll").scrollTop=0; updateLeadCur();
   try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}

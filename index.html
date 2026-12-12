@@ -138,13 +138,13 @@ h3.sub{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing
 /* lead mode */
 .lead{position:fixed;inset:0;z-index:30;background:#0f0d0b;color:#f5efe6;display:none;flex-direction:column}
 .lead.on{display:flex}
-.ld-praybox{display:none;margin:0 10px 8px;padding:10px 14px 14px;border-radius:14px;background:#2a2016;border:1px solid #5a3d24;box-shadow:0 -6px 24px rgba(0,0,0,.4)}
+.ld-praybox{display:none;margin:0 10px 8px;padding:12px 18px 20px;max-height:60vh;overflow:auto;border-radius:14px;background:#2a2016;border:1px solid #5a3d24;box-shadow:0 -6px 24px rgba(0,0,0,.4)}
 .ld-praybox.on{display:block}
 .ld-praybox .pr-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.ld-praybox .pr-head .tl{color:#e8b48c;font-weight:700}
+.ld-praybox .pr-head .tl{color:#e8b48c;font-weight:700;font-size:18px}
 .ld-praybox .pr-head .icon{width:34px;height:34px}
-.ld-praybox .pr-ch{display:flex;flex-wrap:wrap;gap:.25em .7em;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:30px;color:#f0a070;line-height:1.25}
-.ld-praybox .pr-t{color:#f5efe6;margin-top:6px;font-size:16px}
+.ld-praybox .pr-ch{display:flex;flex-wrap:wrap;justify-content:center;text-align:center;gap:.15em .6em;padding:6px 0;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:48px;color:#f0a070;line-height:1.15;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.ld-praybox .pr-t{color:#f5efe6;margin-top:8px;font-size:20px;text-align:center;line-height:1.35}
 #ld-pray.on{background:#b5532a;border-color:#b5532a}
 .sl-trans.prayer{width:100%;max-width:100%;margin:0}
 .lead .lbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #2a251f}
@@ -2345,7 +2345,7 @@ function renderPrayerPanel(){
   box.classList.toggle("on",prayOpen&&!!P); document.getElementById("ld-pray").classList.toggle("on",prayOpen&&!!P);
   if(!P){box.innerHTML="";return}
   box.innerHTML=`<div class="pr-head"><span class="tl">🙏 ${tr("Залбирал")}${P.key?` · <b data-noi18n>${esc(P.key)}</b>`:""}</span><span style="flex:1"></span>${canEditSet()?`<button class="icon" id="ld-pedit" aria-label="Засах">✎</button>`:""}<button class="icon" id="ld-pclose" aria-label="Хаах">✕</button></div>
-    <div class="pr-ch" data-noi18n>${prayerChips(P)}</div>${P.t?`<div class="pr-t" data-noi18n>${esc(P.t)}</div>`:""}`;
+    <div class="pr-ch" data-noi18n style="font-size:${Math.max(48,Math.round(lead.fs*2.6))}px">${prayerChips(P)}</div>${P.t?`<div class="pr-t" data-noi18n style="font-size:${Math.max(20,Math.round(lead.fs*1.05))}px">${esc(P.t)}</div>`:""}`;
 }
 document.getElementById("ld-pray").onclick=()=>{
   const s=state.sets.get(lead.setId);

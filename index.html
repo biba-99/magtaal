@@ -621,7 +621,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797721600";
+const APP_BUILD="1797722100";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -2236,6 +2236,13 @@ document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="
 document.addEventListener("keydown",e=>{
   if(!document.getElementById("modal").classList.contains("on")) return;
   if(e.key==="Escape"){closeModal();return}
+  /* Аккорд сонгох цонх: Enter/Return = баталгаажуулах, Backspace/Delete = устгах, шууд бичихэд талбарт орно */
+  { const ci=document.getElementById("cp-in"), t=e.target, inField=t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT");
+    if(ci&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.isComposing){
+      if(e.key==="Enter"&&!inField){ const ok=document.getElementById("cp-ok"); if(ci.value.trim()&&ok){ e.preventDefault(); ok.click(); return } }
+      if((e.key==="Backspace"||e.key==="Delete")&&(!inField||(t===ci&&ci.value===""))){ const del=document.getElementById("cp-del"); if(del){ e.preventDefault(); del.click(); return } }
+      if(!inField&&e.key.length===1&&/\S/.test(e.key)){ e.preventDefault(); ci.value=e.key; ci.focus(); try{ci.setSelectionRange(1,1)}catch(_){} return }
+    } }
   if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight") return;
   const t=e.target; if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA")&&t.value!=="") return;
   const b=document.getElementById(e.key==="ArrowLeft"?"cp-left":"cp-right"); if(!b) return;

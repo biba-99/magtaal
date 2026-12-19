@@ -377,6 +377,7 @@ button,a,.item,.chip,.song,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{-
     <button class="icon" id="ed-close">✕</button>
     <div class="ttl" id="ed-head">Шинэ дуу</div>
     <span class="status" id="ed-status" style="white-space:nowrap"></span>
+    <button class="btn small" id="ed-undo" type="button" style="display:none;white-space:nowrap" title="Ctrl/⌘+Z">↶ Буцаах</button>
     <button class="btn primary small" id="ed-save">Болсон</button>
   </div>
   <div class="body">
@@ -436,6 +437,7 @@ button,a,.item,.chip,.song,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{-
   <div class="bar">
     <button class="icon" data-close="setSheet">←</button>
     <div class="ttl" id="sd-title" data-noi18n></div>
+    <button class="btn small" id="sd-undo" type="button" style="display:none;white-space:nowrap" title="Ctrl/⌘+Z">↶ Буцаах</button>
     <button class="btn primary small" id="sd-lead">▶ Удирдах</button>
   </div>
   <div class="body">
@@ -621,7 +623,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797722100";
+const APP_BUILD="1797722700";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -630,6 +632,7 @@ const APP_BUILD="1797722100";
 })();
 let quietSave=false;
 async function save(col,id,data){
+  autoUndo(col,id);
   if(col==="sets"&&!canWrite&&canPropose()){
     data.updatedAt=Date.now(); if(!data.createdAt) data.createdAt=createdOf(id,serverSets.get(id))||Date.now();
     drafts[id]=data; saveDrafts(); state.sets.set(id,data); renderAll(); return;
@@ -656,15 +659,21 @@ async function remove(col,id,noUndo){
 }
 /* ---- Undo (сэргээх) ---- */
 const UNDO_LS="worship-undo-v1"; let undoStack=[];
-try{undoStack=JSON.parse(localStorage.getItem(UNDO_LS)||"[]")}catch(e){undoStack=[]}
+try{undoStack=JSON.parse(localStorage.getItem(UNDO_LS)||"[]").filter(u=>u&&Date.now()-(u.at||0)<12*3600e3)}catch(e){undoStack=[]}
+let undoing=false, undoMuteUntil=0;
+const UNDO_COLS=["sets","songs","groups","members"];
+function autoUndo(col,id){ if(undoing||quietSave||!UNDO_COLS.includes(col)||Date.now()<undoMuteUntil) return; const prev=state[col].get(id);
+  const top=undoStack[undoStack.length-1]; if(top&&top.items.length===1&&top.items[0].col===col&&top.items[0].id===id&&Date.now()-top.at<1200){ top.at=Date.now(); return }
+  pushUndo(prev?labelOf(col,prev):"Шинэ "+(labelOf(col,null)||"зүйл").toLowerCase(),[{col,id,data:prev?structuredClone(prev):null}]) }
 function labelOf(col,d){return (d&&(d.title||d.name))||({songs:"Дуу",sets:"Жагсаалт",members:"Гишүүн",groups:"Багц"}[col]||"")}
-function pushUndo(label,items){undoStack.push({label,items,at:Date.now()}); if(undoStack.length>20) undoStack.shift(); try{localStorage.setItem(UNDO_LS,JSON.stringify(undoStack))}catch(e){} renderUndo()}
-function renderUndo(){const b=document.getElementById("undoBtn"); if(b) b.style.display=undoStack.length&&canEditSet()?"":"none"}
+function pushUndo(label,items){if(undoing) return; if(items.length>1) undoMuteUntil=Date.now()+1500; undoStack.push({label,items,at:Date.now()}); if(undoStack.length>40) undoStack.shift(); try{localStorage.setItem(UNDO_LS,JSON.stringify(undoStack))}catch(e){} renderUndo()}
+function renderUndo(){const v=undoStack.length&&canEditSet()?"":"none"; ["undoBtn","sd-undo"].forEach(i=>{const b=document.getElementById(i); if(b) b.style.display=v})}
 async function doUndo(){
-  const u=undoStack.pop(); try{localStorage.setItem(UNDO_LS,JSON.stringify(undoStack))}catch(e){} renderUndo();
-  if(!u) return;
+  if(undoing) return; const u=undoStack.pop(); try{localStorage.setItem(UNDO_LS,JSON.stringify(undoStack))}catch(e){} renderUndo();
+  if(!u) return; undoing=true; try{
   if(u.items.length>10){ let k=0; const w=async()=>{ while(k<u.items.length){ const it=u.items[k++]; if(it.data) await save(it.col,it.id,structuredClone(it.data)); else await remove(it.col,it.id,true); } }; await Promise.all([...Array(8)].map(w)); }
   else for(const it of u.items){ if(it.data) await save(it.col,it.id,structuredClone(it.data)); else await remove(it.col,it.id,true); }
+  } finally { undoing=false }
   toast("«"+u.label+"» сэргээлээ");
 }
 function handleWriteErr(e){
@@ -1027,7 +1036,7 @@ function openSetItemEditor(setId,idx){
   document.getElementById("ed-key").value=d.key||"";
   document.getElementById("ed-bpm").value=d.bpm||"";
   setEdLinks(songLinks(d),d.linkNames);
-  edMode=null; edFull=(d.body||"").replace(/\r/g,""); veClearPrev=null; const vu=document.getElementById("ve-undo"); if(vu) vu.style.display="none";
+  edMode=null; edFull=(d.body||"").replace(/\r/g,""); veClearPrev=null; edResetHist(); const vu=document.getElementById("ve-undo"); if(vu) vu.style.display="none";
   document.getElementById("ed-body").value=plainOf(edFull);
   setEdMode(edFull.trim()?"vis":"text");
   setEditorCtx(true); setEdStatus("");
@@ -1048,7 +1057,7 @@ function openEditor(id){
   document.getElementById("ed-tags").value=(s.tags||[]).join(", ");
   setEdLinks(songLinks(s),s.linkNames);
   renderEdAudio();
-  edMode=null; edFull=(s.body||"").replace(/\r/g,""); veClearPrev=null; const vu2=document.getElementById("ve-undo"); if(vu2) vu2.style.display="none";
+  edMode=null; edFull=(s.body||"").replace(/\r/g,""); veClearPrev=null; edResetHist(); const vu2=document.getElementById("ve-undo"); if(vu2) vu2.style.display="none";
   document.getElementById("ed-body").value=plainOf(edFull);
   document.getElementById("ed-del").style.display=id?"":"none";
   delete document.getElementById("ed-key").dataset.touched;
@@ -1148,12 +1157,15 @@ function serLine({text,ch}){
   for(const {pos,c} of sorted) t=t.slice(0,pos)+"["+c+"]"+t.slice(pos);
   return t.replace(/\s+$/,"");
 }
-let edFull="";
+let edFull="", edHist=[];
+function edPush(prev){ if(prev==null||prev===edFull) return; edHist.push(prev); if(edHist.length>200) edHist.shift(); const b=document.getElementById("ed-undo"); if(b) b.style.display="" }
+function edResetHist(){ edHist=[]; const b=document.getElementById("ed-undo"); if(b) b.style.display="none" }
+function edUndo(){ if(!edHist.length) return; edFull=edHist.pop(); const b=document.getElementById("ed-undo"); if(b) b.style.display=edHist.length?"":"none"; document.getElementById("ed-body").value=plainOf(edFull); try{renderVE()}catch(e){} scheduleAutosave(); toast(tr("Нэг алхам буцаалаа")) }
 function bodyLines(){return edFull.split("\n")}
 function setBodyLines(L){
-  const old=edFull.split("\n");
+  const prev=edFull; const old=edFull.split("\n");
   const n=old.length===L.length?syncSameSections(old,L):0;
-  edFull=L.join("\n");
+  edFull=L.join("\n"); edPush(prev);
   if(n) toast(tr("Ижил хэсгүүдэд мөн засагдлаа")+" ("+n+")");
 }
 /* Нэг хэсгийн аккордыг засахад яг ижил нэртэй бусад хэсэгт (давтагдсан Chorus…) мөн адил засна */
@@ -1450,7 +1462,7 @@ document.getElementById("ve-clear").onclick=()=>{
   if(!/\[[^\]]+\]/.test(edFull)){toast(tr("Арилгах аккорд алга"));return}
   if(!veClearArm){veClearArm=true;b.textContent=tr("Дахин дарж батална — бүх аккорд арилна");clearTimeout(veClearT);veClearT=setTimeout(()=>{veClearArm=false;b.textContent="🧹 "+tr("Бүх аккордыг арилгах")},4000);return}
   clearTimeout(veClearT); veClearArm=false; b.textContent="🧹 "+tr("Бүх аккордыг арилгах");
-  veClearPrev=edFull; edFull=stripAllChords(edFull); renderVE();
+  veClearPrev=edFull; edFull=stripAllChords(edFull); edPush(veClearPrev); renderVE();
   document.getElementById("ve-undo").style.display=""; toast(tr("Бүх аккордыг арилгалаа"));
 };
 document.getElementById("ve-undo").onclick=()=>{ if(veClearPrev==null) return; edFull=veClearPrev; veClearPrev=null; renderVE(); document.getElementById("ve-undo").style.display="none"; toast(tr("Буцаалаа")) };
@@ -1759,7 +1771,7 @@ async function runOcr(files){
     setv("ed-bpm",String(r.bpm||"").replace(/[^0-9]/g,""));
     const k=String(r.key||"").trim(); if(KEYS.includes(k)&&!document.getElementById("ed-key").dataset.touched) document.getElementById("ed-key").value=k;
     if(edMode==="text") syncFromText();
-    edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+convertAbove(r.body.replace(/\r/g,"").trim());
+    edHist.push(edFull); document.getElementById("ed-undo").style.display=""; edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+convertAbove(r.body.replace(/\r/g,"").trim());
     document.getElementById("ed-body").value=plainOf(edFull);
     st.innerHTML="✅ Таньж оруулсан. Үг, аккордыг нэг шалгаад <b>Хадгалах</b> дарна уу."+(r.warnings?`<br>⚠️ ${esc(r.warnings)}`:"");
     setEdMode("vis"); scheduleAutosave();
@@ -1842,6 +1854,7 @@ function updateSet(fn){const s=structuredClone(state.sets.get(curSet));if(!s)ret
 let setTimer=null;
 function debouncedSetField(field,val){
   const s=state.sets.get(curSet); if(!s) return;
+  autoUndo("sets",curSet);
   state.sets.set(curSet,{...s,[field]:val});
   clearTimeout(setTimer); setTimer=setTimeout(()=>save("sets",curSet,{...state.sets.get(curSet)}),700);
 }
@@ -2981,7 +2994,7 @@ function openPasteImport(){
     setv("ed-title",r.title); setv("ed-author",r.author); setv("ed-bpm",r.bpm); setv("ed-link",r.link);
     if(r.key&&!document.getElementById("ed-key").dataset.touched) document.getElementById("ed-key").value=r.key;
     if(edMode==="text") syncFromText();
-    edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+r.body;
+    edHist.push(edFull); document.getElementById("ed-undo").style.display=""; edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+r.body;
     document.getElementById("ed-body").value=plainOf(edFull);
     closeModal(); setEdMode("vis"); scheduleAutosave();
     toast("Оруулсан — шалгаад засаарай");
@@ -2989,7 +3002,13 @@ function openPasteImport(){
 }
 document.getElementById("pi-open").onclick=openPasteImport;
 
-document.getElementById("undoBtn").onclick=doUndo;
+document.getElementById("undoBtn").onclick=doUndo; document.getElementById("sd-undo").onclick=doUndo;
+document.getElementById("ed-undo").onclick=edUndo;
+/* Ctrl/⌘+Z: дуу засах үед нэг алхам буцаана, бусад үед сүүлийн үйлдлийг буцаана */
+document.addEventListener("keydown",e=>{ if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||(e.key!=="z"&&e.key!=="Z"&&e.key!=="я"&&e.key!=="Я")) return;
+  const t=e.target; if(t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable)) return; if(document.getElementById("modal").classList.contains("on")) return;
+  if(document.getElementById("editSheet").classList.contains("on")){ e.preventDefault(); edUndo(); return }
+  if(undoStack.length&&canEditSet()){ e.preventDefault(); doUndo() } });
 init();
 initSample();
 </script>

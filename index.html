@@ -314,7 +314,7 @@ button,a,.item,.chip,.song,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{-
     <h1>Магтаалын <span>баг</span></h1>
     <div class="status" id="status">Ачаалж байна…</div>
     <button class="btn small" id="authBtn" style="display:none">Нэвтрэх</button>
-    <button class="btn small undo-btn" id="undoBtn" style="display:none" aria-label="Буцаах">↶ Буцаах</button>
+    <button class="icon undo-btn" id="undoBtn" style="display:none;font-size:20px;font-weight:700" aria-label="Буцаах" title="Буцаах (Ctrl/⌘+Z)">↶</button><button class="icon undo-btn" id="redoBtn" style="display:none;font-size:20px;font-weight:700" aria-label="Дахин хийх" title="Дахин хийх (Ctrl/⌘+Shift+Z)">↷</button>
     <button class="btn small" id="langBtn">EN</button>
     <button class="icon" id="setBtn" aria-label="Тохиргоо">⚙</button>
   </header>
@@ -377,7 +377,7 @@ button,a,.item,.chip,.song,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{-
     <button class="icon" id="ed-close">✕</button>
     <div class="ttl" id="ed-head">Шинэ дуу</div>
     <span class="status" id="ed-status" style="white-space:nowrap"></span>
-    <button class="btn small" id="ed-undo" type="button" style="display:none;white-space:nowrap" title="Ctrl/⌘+Z">↶ Буцаах</button>
+    <button class="icon" id="ed-undo" type="button" style="display:none;font-size:20px;font-weight:700" aria-label="Буцаах" title="Буцаах (Ctrl/⌘+Z)">↶</button><button class="icon" id="ed-redo" type="button" style="display:none;font-size:20px;font-weight:700" aria-label="Дахин хийх" title="Дахин хийх (Ctrl/⌘+Shift+Z)">↷</button>
     <button class="btn primary small" id="ed-save">Болсон</button>
   </div>
   <div class="body">
@@ -437,7 +437,7 @@ button,a,.item,.chip,.song,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{-
   <div class="bar">
     <button class="icon" data-close="setSheet">←</button>
     <div class="ttl" id="sd-title" data-noi18n></div>
-    <button class="btn small" id="sd-undo" type="button" style="display:none;white-space:nowrap" title="Ctrl/⌘+Z">↶ Буцаах</button>
+    <button class="icon" id="sd-undo" type="button" style="display:none;font-size:20px;font-weight:700" aria-label="Буцаах" title="Буцаах (Ctrl/⌘+Z)">↶</button><button class="icon" id="sd-redo" type="button" style="display:none;font-size:20px;font-weight:700" aria-label="Дахин хийх" title="Дахин хийх (Ctrl/⌘+Shift+Z)">↷</button>
     <button class="btn primary small" id="sd-lead">▶ Удирдах</button>
   </div>
   <div class="body">
@@ -623,7 +623,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797722700";
+const APP_BUILD="1797723300";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -660,17 +660,22 @@ async function remove(col,id,noUndo){
 /* ---- Undo (сэргээх) ---- */
 const UNDO_LS="worship-undo-v1"; let undoStack=[];
 try{undoStack=JSON.parse(localStorage.getItem(UNDO_LS)||"[]").filter(u=>u&&Date.now()-(u.at||0)<12*3600e3)}catch(e){undoStack=[]}
-let undoing=false, undoMuteUntil=0;
+let undoing=false, undoMuteUntil=0, redoStack=[];
 const UNDO_COLS=["sets","songs","groups","members"];
-function autoUndo(col,id){ if(undoing||quietSave||!UNDO_COLS.includes(col)||Date.now()<undoMuteUntil) return; const prev=state[col].get(id);
+function autoUndo(col,id){ if(undoing||quietSave||!UNDO_COLS.includes(col)) return; if(redoStack.length){ redoStack=[]; renderUndo() } if(Date.now()<undoMuteUntil) return; const prev=state[col].get(id);
   const top=undoStack[undoStack.length-1]; if(top&&top.items.length===1&&top.items[0].col===col&&top.items[0].id===id&&Date.now()-top.at<1200){ top.at=Date.now(); return }
   pushUndo(prev?labelOf(col,prev):"Шинэ "+(labelOf(col,null)||"зүйл").toLowerCase(),[{col,id,data:prev?structuredClone(prev):null}]) }
 function labelOf(col,d){return (d&&(d.title||d.name))||({songs:"Дуу",sets:"Жагсаалт",members:"Гишүүн",groups:"Багц"}[col]||"")}
-function pushUndo(label,items){if(undoing) return; if(items.length>1) undoMuteUntil=Date.now()+1500; undoStack.push({label,items,at:Date.now()}); if(undoStack.length>40) undoStack.shift(); try{localStorage.setItem(UNDO_LS,JSON.stringify(undoStack))}catch(e){} renderUndo()}
-function renderUndo(){const v=undoStack.length&&canEditSet()?"":"none"; ["undoBtn","sd-undo"].forEach(i=>{const b=document.getElementById(i); if(b) b.style.display=v})}
+function pushUndo(label,items){if(undoing) return; redoStack=[]; if(items.length>1) undoMuteUntil=Date.now()+1500; undoStack.push({label,items,at:Date.now()}); if(undoStack.length>40) undoStack.shift(); try{localStorage.setItem(UNDO_LS,JSON.stringify(undoStack))}catch(e){} renderUndo()}
+function renderUndo(){const ok=canEditSet(), v=undoStack.length&&ok?"":"none", w=redoStack.length&&ok?"":"none"; ["undoBtn","sd-undo"].forEach(i=>{const b=document.getElementById(i); if(b) b.style.display=v}); ["redoBtn","sd-redo"].forEach(i=>{const b=document.getElementById(i); if(b) b.style.display=w})}
+const snapOf=items=>items.map(it=>({col:it.col,id:it.id,data:state[it.col].has(it.id)?structuredClone(state[it.col].get(it.id)):null}));
+async function applyUndoItems(items){ if(items.length>10){ let k=0; const w=async()=>{ while(k<items.length){ const it=items[k++]; if(it.data) await save(it.col,it.id,structuredClone(it.data)); else await remove(it.col,it.id,true); } }; await Promise.all([...Array(8)].map(w)); }
+  else for(const it of items){ if(it.data) await save(it.col,it.id,structuredClone(it.data)); else await remove(it.col,it.id,true); } }
+async function doRedo(){ if(undoing) return; const r=redoStack.pop(); if(!r){renderUndo();return} undoStack.push({label:r.label,items:snapOf(r.items),at:Date.now()}); try{localStorage.setItem(UNDO_LS,JSON.stringify(undoStack))}catch(e){} renderUndo();
+  undoing=true; try{ await applyUndoItems(r.items) } finally { undoing=false } toast("«"+r.label+"» "+tr("дахин хийлээ")) }
 async function doUndo(){
   if(undoing) return; const u=undoStack.pop(); try{localStorage.setItem(UNDO_LS,JSON.stringify(undoStack))}catch(e){} renderUndo();
-  if(!u) return; undoing=true; try{
+  if(!u) return; redoStack.push({label:u.label,items:snapOf(u.items)}); renderUndo(); undoing=true; try{
   if(u.items.length>10){ let k=0; const w=async()=>{ while(k<u.items.length){ const it=u.items[k++]; if(it.data) await save(it.col,it.id,structuredClone(it.data)); else await remove(it.col,it.id,true); } }; await Promise.all([...Array(8)].map(w)); }
   else for(const it of u.items){ if(it.data) await save(it.col,it.id,structuredClone(it.data)); else await remove(it.col,it.id,true); }
   } finally { undoing=false }
@@ -1157,10 +1162,13 @@ function serLine({text,ch}){
   for(const {pos,c} of sorted) t=t.slice(0,pos)+"["+c+"]"+t.slice(pos);
   return t.replace(/\s+$/,"");
 }
-let edFull="", edHist=[];
-function edPush(prev){ if(prev==null||prev===edFull) return; edHist.push(prev); if(edHist.length>200) edHist.shift(); const b=document.getElementById("ed-undo"); if(b) b.style.display="" }
-function edResetHist(){ edHist=[]; const b=document.getElementById("ed-undo"); if(b) b.style.display="none" }
-function edUndo(){ if(!edHist.length) return; edFull=edHist.pop(); const b=document.getElementById("ed-undo"); if(b) b.style.display=edHist.length?"":"none"; document.getElementById("ed-body").value=plainOf(edFull); try{renderVE()}catch(e){} scheduleAutosave(); toast(tr("Нэг алхам буцаалаа")) }
+let edFull="", edHist=[], edFut=[];
+function edBtns(){ const u=document.getElementById("ed-undo"), r=document.getElementById("ed-redo"); if(u) u.style.display=edHist.length?"":"none"; if(r) r.style.display=edFut.length?"":"none" }
+function edPush(prev){ if(prev==null||prev===edFull) return; edHist.push(prev); if(edHist.length>200) edHist.shift(); edFut=[]; edBtns() }
+function edResetHist(){ edHist=[]; edFut=[]; edBtns() }
+function edApply(){ document.getElementById("ed-body").value=plainOf(edFull); try{renderVE()}catch(e){} scheduleAutosave(); edBtns() }
+function edUndo(){ if(!edHist.length) return; edFut.push(edFull); edFull=edHist.pop(); edApply() }
+function edRedo(){ if(!edFut.length) return; edHist.push(edFull); edFull=edFut.pop(); edApply() }
 function bodyLines(){return edFull.split("\n")}
 function setBodyLines(L){
   const prev=edFull; const old=edFull.split("\n");
@@ -1771,7 +1779,7 @@ async function runOcr(files){
     setv("ed-bpm",String(r.bpm||"").replace(/[^0-9]/g,""));
     const k=String(r.key||"").trim(); if(KEYS.includes(k)&&!document.getElementById("ed-key").dataset.touched) document.getElementById("ed-key").value=k;
     if(edMode==="text") syncFromText();
-    edHist.push(edFull); document.getElementById("ed-undo").style.display=""; edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+convertAbove(r.body.replace(/\r/g,"").trim());
+    edHist.push(edFull); edFut=[]; edBtns(); edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+convertAbove(r.body.replace(/\r/g,"").trim());
     document.getElementById("ed-body").value=plainOf(edFull);
     st.innerHTML="✅ Таньж оруулсан. Үг, аккордыг нэг шалгаад <b>Хадгалах</b> дарна уу."+(r.warnings?`<br>⚠️ ${esc(r.warnings)}`:"");
     setEdMode("vis"); scheduleAutosave();
@@ -2994,7 +3002,7 @@ function openPasteImport(){
     setv("ed-title",r.title); setv("ed-author",r.author); setv("ed-bpm",r.bpm); setv("ed-link",r.link);
     if(r.key&&!document.getElementById("ed-key").dataset.touched) document.getElementById("ed-key").value=r.key;
     if(edMode==="text") syncFromText();
-    edHist.push(edFull); document.getElementById("ed-undo").style.display=""; edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+r.body;
+    edHist.push(edFull); edFut=[]; edBtns(); edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+r.body;
     document.getElementById("ed-body").value=plainOf(edFull);
     closeModal(); setEdMode("vis"); scheduleAutosave();
     toast("Оруулсан — шалгаад засаарай");
@@ -3002,13 +3010,14 @@ function openPasteImport(){
 }
 document.getElementById("pi-open").onclick=openPasteImport;
 
-document.getElementById("undoBtn").onclick=doUndo; document.getElementById("sd-undo").onclick=doUndo;
-document.getElementById("ed-undo").onclick=edUndo;
+document.getElementById("undoBtn").onclick=doUndo; document.getElementById("sd-undo").onclick=doUndo; document.getElementById("redoBtn").onclick=doRedo; document.getElementById("sd-redo").onclick=doRedo;
+document.getElementById("ed-undo").onclick=edUndo; document.getElementById("ed-redo").onclick=edRedo;
 /* Ctrl/⌘+Z: дуу засах үед нэг алхам буцаана, бусад үед сүүлийн үйлдлийг буцаана */
-document.addEventListener("keydown",e=>{ if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||(e.key!=="z"&&e.key!=="Z"&&e.key!=="я"&&e.key!=="Я")) return;
+document.addEventListener("keydown",e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey) return; const k=(e.key||"").toLowerCase(), z=k==="z"||k==="я"||e.code==="KeyZ", y=k==="y"||e.code==="KeyY"; if(!z&&!y) return;
+  const redo=y||(z&&e.shiftKey);
   const t=e.target; if(t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable)) return; if(document.getElementById("modal").classList.contains("on")) return;
-  if(document.getElementById("editSheet").classList.contains("on")){ e.preventDefault(); edUndo(); return }
-  if(undoStack.length&&canEditSet()){ e.preventDefault(); doUndo() } });
+  if(document.getElementById("editSheet").classList.contains("on")){ e.preventDefault(); redo?edRedo():edUndo(); return }
+  if(!canEditSet()) return; if(redo){ if(redoStack.length){ e.preventDefault(); doRedo() } } else if(undoStack.length){ e.preventDefault(); doUndo() } });
 init();
 initSample();
 </script>

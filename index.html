@@ -621,7 +621,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797721000";
+const APP_BUILD="1797721600";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -1851,9 +1851,9 @@ function unflatSet(s,q){ const st=[], items=[]; let cur=null; q.forEach(e=>{ if(
 (()=>{const C=document.getElementById("sd-songs"); let st=null, pend=null;
   const scrollerOf=el=>{for(let p=el.parentElement;p;p=p.parentElement){const o=getComputedStyle(p).overflowY; if((o==="auto"||o==="scroll")&&p.scrollHeight>p.clientHeight) return p} return document.scrollingElement};
   const place=()=>{ if(!st) return; const y=st.y;
-    st.card.style.transform=`translateY(${y-st.y0+(st.sc.scrollTop-st.sc0)}px)`;
+    { const tf=`translateY(${y-st.y0+(st.sc.scrollTop-st.sc0)}px)`; st.card.style.transform=tf; st.tail.forEach(el=>el.style.transform=tf) }
     const ry=y-C.getBoundingClientRect().top; let best=-1,bd=1e9; st.slots.forEach((sy,i)=>{const d=Math.abs(sy-ry); if(d<bd){bd=d;best=i}}); st.best=best;
-    const noop=best<0||best===st.from||best===st.from+1;
+    const noop=best<0||(best>=st.from&&best<=st.from+1+st.tail.length);
     if(best>=0) st.ind.style.top=(st.slots[best]-2)+"px"; st.ind.style.display=noop?"none":"" };
   const tick=()=>{ if(!st) return; const H=innerHeight, z=70; let d=0;
     if(st.y<z) d=-Math.ceil((z-st.y)/5); else if(st.y>H-z) d=Math.ceil((st.y-(H-z))/5);
@@ -1861,7 +1861,10 @@ function unflatSet(s,q){ const st=[], items=[]; let cur=null; q.forEach(e=>{ if(
   const start=(card,y,pid)=>{ const els=[...C.querySelectorAll(".sl-trans.has[data-trans], .sl-song")]; const from=els.indexOf(card); if(from<0||els.length<2) return;
     const Cr=C.getBoundingClientRect(), top=el=>el.getBoundingClientRect().top-Cr.top, bot=el=>el.getBoundingClientRect().bottom-Cr.top;
     const slots=els.map((el,i)=>i===0?top(el)-6:(bot(els[i-1])+top(el))/2); slots.push(bot(els[els.length-1])+6);
-    const sc=scrollerOf(C); st={from,card,slots,best:-1,y0:y,y,sc,sc0:sc.scrollTop,ind:document.createElement("div")};
+    // Дууг зөөхөд ардах шилжилтүүд нь (дэд гарчиг хүртэл) дагана
+    const tail=[]; if(card.classList.contains("sl-song")) for(let i=from+1;i<els.length&&els[i].classList.contains("sl-trans")&&!els[i].classList.contains("head");i++) tail.push(els[i]);
+    tail.forEach(el=>el.classList.add("dragging"));
+    const sc=scrollerOf(C); st={from,card,tail,slots,best:-1,y0:y,y,sc,sc0:sc.scrollTop,ind:document.createElement("div")};
     st.ind.className="sl-dropind"; st.ind.style.display="none"; C.appendChild(st.ind); card.classList.remove("lp"); card.classList.add("dragging");
     try{card.setPointerCapture(pid)}catch(_){} try{navigator.vibrate&&navigator.vibrate(20)}catch(_){} st.raf=requestAnimationFrame(tick) };
   C.addEventListener("contextmenu",e=>{ if(e.target.closest(".sl-trans.has")) e.preventDefault() });
@@ -1877,9 +1880,9 @@ function unflatSet(s,q){ const st=[], items=[]; let cur=null; q.forEach(e=>{ if(
   C.addEventListener("pointermove",e=>{ if(pend&&!st){ const d=Math.hypot(e.clientX-pend.x,e.clientY-pend.y);
       if(pend.type==="mouse"){ if(d>5){ const p=pend; clearPend(); start(p.chip,p.y,p.id) } else return } else if(d>10){ clearPend(); return } else return }
     if(!st) return; e.preventDefault(); st.y=e.clientY; place() });
-  const end=()=>{ clearPend(); if(!st) return; cancelAnimationFrame(st.raf); const {from,card,ind,best}=st; st=null; ind.remove(); card.classList.remove("dragging"); card.style.transform=""; C._dragEnd=Date.now();
-    if(best<0||best===from||best===from+1) return;
-    updateSet(s=>{ const q=flatSet(s); if(!q[from]) return; const [x]=q.splice(from,1); q.splice(best>from?best-1:best,0,x); if(!q.some(e=>e.it)) return; unflatSet(s,q) }) };
+  const end=()=>{ clearPend(); if(!st) return; cancelAnimationFrame(st.raf); const {from,card,tail,ind,best}=st; st=null; ind.remove(); [card,...tail].forEach(el=>{el.classList.remove("dragging"); el.style.transform=""}); C._dragEnd=Date.now();
+    const n=1+tail.length; if(best<0||(best>=from&&best<=from+n)) return;
+    updateSet(s=>{ const q=flatSet(s); if(!q[from]) return; const blk=q.splice(from,n); q.splice(best>from?best-n:best,0,...blk); if(!q.some(e=>e.it)) return; unflatSet(s,q) }) };
   C.addEventListener("pointerup",end); C.addEventListener("pointercancel",end);
 })();
 document.getElementById("sd-prayer").addEventListener("click",e=>{ if(e.target.closest("[data-prayer]")) openPrayerPicker(curSet) });

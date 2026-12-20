@@ -254,7 +254,8 @@ button.sl-link,button.ld-link{cursor:pointer;color:inherit;padding:0}
 .sched-leg i.sp{background:#DC2626}
 .shreq{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}.shreq-h{font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.shreq-n{background:#DC2626;color:#fff;border-radius:999px;padding:0 8px;font-size:12px}.shreq-lock{font-weight:400;font-size:11px;color:var(--muted);margin-left:auto}
 .shreq-empty{font-size:13px;color:var(--muted);padding:4px 2px}
-.shr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;background:var(--card,#fff)}.shr.done{opacity:.6}
+.shr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;background:var(--card,#fff)}.shr.done{opacity:.75}.shr-dec{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:auto}.shr-dec.ok{background:#166534;color:#fff}.shr-dec.no{background:#991B1B;color:#fff}.shr-dec.wait{background:#FEF3C7;color:#92400E}.shr-dec.done{background:var(--line);color:var(--muted)}
+.btn.shr-yes{background:#166534;color:#fff;border-color:#166534}.btn.shr-no{background:#B91C1C;color:#fff;border-color:#B91C1C}
 .shr-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.shr-st{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px}.shr-st.no{background:#FDE2E2;color:#991B1B}.shr-st.ok{background:#DCFCE7;color:#166534}.shr-d{font-size:12px;color:var(--muted)}
 .shr-r{margin-top:6px;font-size:14px;white-space:pre-line}.shr-foot{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--muted)}
 .shreq-done summary{cursor:pointer;font-size:13px;color:var(--muted);margin:4px 0 8px}
@@ -657,7 +658,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797823300";
+const APP_BUILD="1797840000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -1039,10 +1040,13 @@ function loadShiftReqs(){
 function shiftReqHtml(){
   if(!(mode==="db"?isEditor:canWrite)) return "";
   const L=mode==="db"?shiftReqs:(()=>{try{return JSON.parse(localStorage.getItem("magtaal-shiftreq")||"[]")}catch(e){return []}})();
-  const open=L.filter(r=>r.state!=="done"), done=L.filter(r=>r.state==="done");
+  const dec=r=>r.state==="approved"||r.state==="rejected"||r.state==="done"; const own=canEditSched(); // зөвхөн эзэмшигч шийднэ
+  const open=L.filter(r=>!dec(r)), done=L.filter(dec);
+  const badge=r=>r.state==="approved"?`<span class="shr-dec ok">✓ ${tr("Зөвшөөрсөн")}</span>`:r.state==="rejected"?`<span class="shr-dec no">✕ ${tr("Татгалзсан")}</span>`:r.state==="done"?`<span class="shr-dec done">${tr("Шийдсэн")}</span>`:`<span class="shr-dec wait">⏳ ${tr("Хүлээгдэж буй")}</span>`;
+  const acts=r=>!own?"":dec(r)?`<button class="btn small" data-shset="${r.id}|new">↺ ${tr("Буцааж нээх")}</button><button class="btn ghost small" data-shdel="${r.id}" aria-label="Устгах">✕</button>`:`<button class="btn small shr-yes" data-shset="${r.id}|approved">✓ ${tr("Зөвшөөрөх")}</button><button class="btn small shr-no" data-shset="${r.id}|rejected">✕ ${tr("Татгалзах")}</button><button class="btn ghost small" data-shdel="${r.id}" aria-label="Устгах">🗑</button>`;
   const fmtD=iso=>{ if(!iso) return ""; const [y,m,d]=iso.split("-").map(Number); return `${y}.${m}.${d}` };
-  const card=r=>`<div class="shr${r.state==="done"?" done":""}"><div class="shr-top"><b data-noi18n>${esc(r.name||"")}</b><span class="shr-st ${r.status==="can"?"ok":"no"}">${r.status==="can"?"✓ "+tr("Амжина"):"✕ "+tr("Амжихгүй")}</span><span class="shr-d" data-noi18n>${esc(fmtD(r.date))}${r.label?" · "+esc(r.label):""}</span></div>${r.reason?`<div class="shr-r" data-noi18n>${esc(r.reason)}</div>`:""}<div class="shr-foot"><span>${r.createdAt?new Date(r.createdAt).toLocaleString("mn-MN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):""}</span><span style="flex:1"></span><button class="btn small" data-shdone="${r.id}">${r.state==="done"?"↺ "+tr("Буцааж нээх"):"✓ "+tr("Шийдсэн")}</button><button class="btn ghost small" data-shdel="${r.id}" aria-label="Устгах">✕</button></div></div>`;
-  return `<div class="shreq"><div class="shreq-h">🔔 ${tr("Ээлжийн хүсэлтүүд")}${open.length?` <span class="shreq-n">${open.length}</span>`:""}<span class="shreq-lock">🔒 ${tr("Зөвхөн зөвшөөрөгдсөн хүмүүст харагдана")}</span></div>${open.length?open.map(card).join(""):`<div class="shreq-empty">${tr("Шинэ хүсэлт алга.")}</div>`}${done.length?`<details class="shreq-done"><summary>${tr("Шийдсэн")} (${done.length})</summary>${done.map(card).join("")}</details>`:""}</div>`;
+  const card=r=>`<div class="shr${r.state==="done"?" done":""}"><div class="shr-top"><b data-noi18n>${esc(r.name||"")}</b><span class="shr-st ${r.status==="can"?"ok":"no"}">${r.status==="can"?"✓ "+tr("Амжина"):"✕ "+tr("Амжихгүй")}</span><span class="shr-d" data-noi18n>${esc(fmtD(r.date))}${r.label?" · "+esc(r.label):""}</span>${badge(r)}</div>${r.reason?`<div class="shr-r" data-noi18n>${esc(r.reason)}</div>`:""}<div class="shr-foot"><span>${r.createdAt?new Date(r.createdAt).toLocaleString("mn-MN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):""}</span><span style="flex:1"></span>${acts(r)}</div></div>`;
+  return `<div class="shreq"><div class="shreq-h">🔔 ${tr("Ээлжийн хүсэлтүүд")}${open.length?` <span class="shreq-n">${open.length}</span>`:""}<span class="shreq-lock">🔒 ${tr("Зөвхөн зөвшөөрөгдсөн хүмүүст харагдана")}</span></div>${open.length?open.map(card).join(""):`<div class="shreq-empty">${tr("Шинэ хүсэлт алга.")}</div>`}${done.length?`<details class="shreq-done"><summary>${tr("Шийдвэрлэсэн")} (${done.length})</summary>${done.map(card).join("")}</details>`:""}</div>`;
 }
 function schedOpenRequest(){
   const ym=schedMonth, D=schedDocs.get(schedYear()); const rows=(D&&D.rows)||[]; const names=[...new Set(rows.map(r=>(r.name||"").trim()).filter(Boolean))];
@@ -1140,10 +1144,11 @@ function schedOpenRow(rid){
 document.getElementById("teamlist").addEventListener("click",e=>{
   const mv=e.target.closest("[data-schm]"); if(mv){ schedMonth=schedShift(schedMonth,+mv.dataset.schm); renderTeam(); return }
   if(e.target.closest("[data-shreq]")){ schedOpenRequest(); return }
-  const sd=e.target.closest("[data-shdone]"), sx=e.target.closest("[data-shdel]");
-  if(sd||sx){ const id=(sd||sx).dataset[sd?"shdone":"shdel"];
-    if(mode==="db"&&fdb){ const r=shiftReqs.find(x=>x.id===id); if(!r) return; if(sx){ confirmBox(tr("Хүсэлтийг устгах уу?"),esc(r.name||""),()=>fdb.collection("shiftReq").doc(id).delete().catch(()=>toast(tr("Устгаж чадсангүй")))) } else fdb.collection("shiftReq").doc(id).update({state:r.state==="done"?"new":"done"}).catch(()=>toast(tr("Хадгалж чадсангүй"))) }
-    else { let L=JSON.parse(localStorage.getItem("magtaal-shiftreq")||"[]"); if(sx) L=L.filter(x=>x.id!==id); else L=L.map(x=>x.id===id?{...x,state:x.state==="done"?"new":"done"}:x); localStorage.setItem("magtaal-shiftreq",JSON.stringify(L)); renderTeam() }
+  const sd=e.target.closest("[data-shset]"), sx=e.target.closest("[data-shdel]");
+  if(sd||sx){ if(!canEditSched()) return; // зөвхөн эзэмшигч зөвшөөрөх/татгалзах/устгах
+    const [id,st]=sd?sd.dataset.shset.split("|"):[sx.dataset.shdel,null];
+    if(mode==="db"&&fdb){ const r=shiftReqs.find(x=>x.id===id); if(!r) return; if(sx){ confirmBox(tr("Хүсэлтийг устгах уу?"),esc(r.name||""),()=>fdb.collection("shiftReq").doc(id).delete().catch(()=>toast(tr("Устгаж чадсангүй")))) } else fdb.collection("shiftReq").doc(id).update({state:st}).catch(()=>toast(tr("Хадгалж чадсангүй"))) }
+    else { let L=JSON.parse(localStorage.getItem("magtaal-shiftreq")||"[]"); if(sx) L=L.filter(x=>x.id!==id); else L=L.map(x=>x.id===id?{...x,state:st}:x); localStorage.setItem("magtaal-shiftreq",JSON.stringify(L)); renderTeam() }
     return }
   if(!canEditSched()) return;
   if(e.target.closest("[data-schedit]")){ schedEditing=!schedEditing; renderTeam(); return }

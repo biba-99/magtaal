@@ -41,6 +41,19 @@ service cloud.firestore {
     match /meta/roles { allow read: if true; allow write: if isOwner(); }
     // Багийн хуваарь: хэн ч уншина, зөвхөн эзэмшигч өөрчилнө
     match /schedule/{id} { allow read: if true; allow write: if isOwner(); }
+    // Ээлжийн хүсэлт: хэн ч илгээнэ, зөвхөн засах эрхтэй хүмүүс уншиж, тэмдэглэж, устгана
+    match /shiftReq/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name','date','status','reason','label','by','createdAt','state'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.date is string && request.resource.data.date.size() == 10
+        && request.resource.data.status in ['can','cant']
+        && request.resource.data.reason is string && request.resource.data.reason.size() > 0 && request.resource.data.reason.size() <= 500
+        && request.resource.data.label is string && request.resource.data.label.size() <= 60
+        && request.resource.data.createdAt is number
+        && request.resource.data.state == 'new'
+        && (request.resource.data.by == '' || (signedIn() && request.resource.data.by == request.auth.token.email.lower()));
+      allow read, update, delete: if isEditor();
+    }
     // Засах эрхтэй хүмүүсийн жагсаалт: зөвхөн эзэмшигч өөрчилнө
     match /editors/{email} {
       allow get: if signedIn() && (request.auth.token.email.lower() == email || isOwner());

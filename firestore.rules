@@ -52,7 +52,9 @@ service cloud.firestore {
         && request.resource.data.createdAt is number
         && request.resource.data.state == 'new'
         && (request.resource.data.by == '' || (signedIn() && request.resource.data.by == request.auth.token.email.lower()));
-      allow read, update, delete: if isEditor();
+      allow read: if isEditor();
+      allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state']) && request.resource.data.state in ['new','approved','rejected'];
+      allow delete: if isOwner();
     }
     // Засах эрхтэй хүмүүсийн жагсаалт: зөвхөн эзэмшигч өөрчилнө
     match /editors/{email} {

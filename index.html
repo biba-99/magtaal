@@ -639,7 +639,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797785400";
+const APP_BUILD="1797786000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -978,6 +978,7 @@ let teamFilter=null, teamGroup=false;
 /* ---------------- Багийн хуваарь (Баг цэсний дээд хэсэг): хэн ч үзнэ, зөвхөн эзэмшигч засна ---------------- */
 let schedMonth=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
 let schedDocs=new Map(), schedLoaded=false, schedUnsub=null;
+const SCHED_GROUP="Хамтын Туяа чуулган"; // хуваарь энэ чуулганы багийнх: «Бүгд» болон энэ чуулган дээр л харагдана
 function canEditSched(){ return mode==="db"?isOwner:canWrite }
 function schedWeeks(ym){ // тухайн сартай давхцах Даваа–Ням долоо хоногууд, баганын шошго нь Ням гараг
   const [y,m]=ym.split("-").map(Number), first=new Date(y,m-1,1), last=new Date(y,m,0);
@@ -1002,9 +1003,9 @@ function schedHtml(){
   const ym=schedMonth, D=schedDocs.get(ym), W=schedWeeks(ym), ed=canEditSched(), rows=(D&&D.rows)||[], cells=(D&&D.cells)||{};
   const showPhone=mode!=="db"||isEditor;
   const phoneOf=r=>{ if(!showPhone) return ""; const m=r.mid&&state.members.get(r.mid); if(m&&m.phone) return m.phone; for(const [,x] of state.members) if((x.name||"").trim().toLowerCase()===(r.name||"").trim().toLowerCase()&&x.phone) return x.phone; return "" };
-  const head=`<div class="sched-head"><button class="icon" data-schm="-1" aria-label="Өмнөх сар">‹</button><div class="sched-ttl"><span>📅 ${tr("Хуваарь")}</span><b data-noi18n>${schedMonthLbl(ym)}</b></div><button class="icon" data-schm="1" aria-label="Дараах сар">›</button></div>`;
+  const head=`<div class="sched-head"><button class="icon" data-schm="-1" aria-label="Өмнөх сар">‹</button><div class="sched-ttl"><span>📅 ${tr("Хуваарь")} · <span data-noi18n style="text-transform:none;letter-spacing:0">${esc(SCHED_GROUP)}</span></span><b data-noi18n>${schedMonthLbl(ym)}</b></div><button class="icon" data-schm="1" aria-label="Дараах сар">›</button></div>`;
   if(!rows.length){
-    return `<div class="sched">${head}<div class="empty" style="padding:14px 8px">${tr("Энэ сарын хуваарь оруулаагүй байна.")}${ed?`<div class="row" style="justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap">${schedDocs.get(schedShift(ym,-1))?.rows?.length?`<button class="btn small" data-schcopy="1">⤵ ${tr("Өмнөх сарын жагсаалтыг хуулах")}</button>`:""}${[...state.members.values()].some(m=>(m.groups||[]).includes("Чуулган"))?`<button class="btn small" data-schfill="1">👥 ${tr("Чуулган багаас нэмэх")}</button>`:""}<button class="btn small" data-schadd="1">＋ ${tr("Мөр нэмэх")}</button></div>`:""}</div></div>`;
+    return `<div class="sched">${head}<div class="empty" style="padding:14px 8px">${tr("Энэ сарын хуваарь оруулаагүй байна.")}${ed?`<div class="row" style="justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap">${schedDocs.get(schedShift(ym,-1))?.rows?.length?`<button class="btn small" data-schcopy="1">⤵ ${tr("Өмнөх сарын жагсаалтыг хуулах")}</button>`:""}${[...state.members.values()].some(m=>(m.groups||[]).includes(SCHED_GROUP))?`<button class="btn small" data-schfill="1">👥 ${tr("Чуулганы гишүүдээс нэмэх")}</button>`:""}<button class="btn small" data-schadd="1">＋ ${tr("Мөр нэмэх")}</button></div>`:""}</div></div>`;
   }
   let n=0; const body=rows.map((r,i)=>{ const same=i>0&&(rows[i-1].name||"").trim()===(r.name||"").trim()&&r.name; const span=same?0:(()=>{let k=1; while(rows[i+k]&&(rows[i+k].name||"").trim()===(r.name||"").trim()) k++; return k})(); if(!same) n++;
     const c=cells[r.id]||{}; const ph=same?"":phoneOf(r);
@@ -1041,7 +1042,7 @@ document.getElementById("teamlist").addEventListener("click",e=>{
   if(e.target.closest("[data-schadd]")){ schedOpenRow(null); return }
   if(e.target.closest("[data-schclear]")){ confirmBox(tr("Энэ сарын бүх тэмдэглэгээг арилгах уу?"),tr("Нэрсийн жагсаалт үлдэнэ."),()=>{ const D=structuredClone(schedDocs.get(schedMonth)); D.cells={}; saveSched(schedMonth,D) }); return }
   if(e.target.closest("[data-schcopy]")){ const P=schedDocs.get(schedShift(schedMonth,-1)); if(P) saveSched(schedMonth,{rows:structuredClone(P.rows||[]),cells:{}}); return }
-  if(e.target.closest("[data-schfill]")){ const ms=[...state.members.entries()].filter(([,m])=>(m.groups||[]).includes("Чуулган")).sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||"","mn"));
+  if(e.target.closest("[data-schfill]")){ const ms=[...state.members.entries()].filter(([,m])=>(m.groups||[]).includes(SCHED_GROUP)).sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||"","mn"));
     const rows=[]; ms.forEach(([id,m])=>{ const rs=(m.roles||[]).filter(x=>x&&x!=="Ахлагч"); (rs.length?rs:[""]).forEach(rl=>rows.push({id:newId(),name:m.name||"",role:rl,mid:id})) }); saveSched(schedMonth,{rows,cells:{}}); return }
 });
 function renderTeam(){
@@ -1075,7 +1076,7 @@ function renderTeam(){
     body=(canEditMembers()?`<div class="row" style="justify-content:flex-end;margin:-4px 0 6px"><button class="btn ghost small" data-gedit="${esc(teamFilter)}">✎ Засах</button></div>`:"")+ms.filter(([,m])=>has(m,teamFilter)).sort((a,b)=>isHeadOf(b[1],teamFilter)-isHeadOf(a[1],teamFilter)||(a[1].name||"").localeCompare(b[1].name||"","mn")).map(e=>item(e,teamFilter)).join("");
   } else body=ms.slice().sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||"","mn")).map(e=>item(e)).join("");
   const sx=el.querySelector(".hscroll")?.scrollLeft||0;
-  el.innerHTML=SCH+chips+`<div class="list" style="margin-top:0">${body}</div>`+edHtml;
+  el.innerHTML=(!teamFilter||teamFilter===SCHED_GROUP?SCH:"")+chips+`<div class="list" style="margin-top:0">${body}</div>`+edHtml;
   const hs=el.querySelector(".hscroll"); if(hs){hs.scrollLeft=sx; const on=hs.querySelector(".chip.on"); if(on&&!sx&&on.offsetLeft+on.offsetWidth>hs.clientWidth) hs.scrollLeft=on.offsetLeft;}
 }
 

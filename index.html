@@ -245,6 +245,7 @@ button.sl-link,button.ld-link{cursor:pointer;color:inherit;padding:0}
 .sched-t th.sc-dsh{background:#E9DDC2;color:#5a4527}.sched-t td.sc-ds{font-weight:700;color:#444;min-width:36px}.sched-t td.sc-ds.on{background:#F5D79E;color:#633806}
 .sched-t tr.rest td{background:#EFE6D2;color:#9a8b6e}.sched-t td.sc-rest{background:repeating-linear-gradient(45deg,#EADFC6,#EADFC6 6px,#F4ECDA 6px,#F4ECDA 12px)!important;color:#7d6c4d!important;font-weight:600;font-size:13px}
 .sched-leg i.r{background:#F5D79E}
+.st-ntfy{margin:14px 0 4px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.st-ntfy>summary{cursor:pointer;font-weight:700;list-style:none}.st-ntfy>summary::-webkit-details-marker{display:none}.st-ntfy>summary::after{content:" ▾";color:var(--muted)}.st-ntfy[open]>summary::after{content:" ▴"}.st-on{font-size:12px;font-weight:600;color:#166534}
 .tm-wrap{margin:4px 0 12px}.tm-wrap>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);font-weight:700}
 .tm-wrap>summary::-webkit-details-marker{display:none}.tm-cnt{background:var(--line);border-radius:999px;padding:0 8px;font-size:12px;font-weight:600}.tm-hint{margin-left:auto;font-size:12px;color:var(--muted);font-weight:500}.tm-hint::after{content:" ▾"}.tm-wrap[open]>summary{margin-bottom:10px}.tm-wrap[open] .tm-hint::after{content:" ▴"}
 .sch-edrow{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:-4px 0 8px}.sch-edhint{font-size:12px;color:var(--accent);font-weight:600;margin-right:auto}
@@ -371,7 +372,6 @@ button,a,.item,.chip,.song,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{-
   <!-- TEAM -->
   <section class="view" id="v-team">
     <div class="list" id="teamlist"></div>
-    <div id="ntfybox"></div>
     <div id="fbbox"></div>
   </section>
 </div>
@@ -658,7 +658,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797840000";
+const APP_BUILD="1797842000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -2681,7 +2681,7 @@ function renderNtfy(){
   if(!isOwner||mode!=="db"||!me){box.innerHTML="";return}
   if(!ntfyLoaded){ if(renderNtfy.busy) return; renderNtfy.busy=true; box.innerHTML=""; loadNtfy().then(()=>{renderNtfy.busy=false; if(ntfyLoaded) renderNtfy()}); return }
   const t=ntfyTopic;
-  box.innerHTML=`<h3 class="sub">📲 ${tr("Утасны мэдэгдэл")}</h3><div class="tm-card" style="margin-top:0">
+  box.innerHTML=`<div class="tm-card" style="margin:8px 0 0">
     ${t?`<div class="help" style="margin:0 0 8px">${tr("Засах эрхтэй хүмүүс засвар хийх, хүсэлт эсвэл санал илгээхэд таны утсанд мэдэгдэл ирнэ — апп хаалттай, утас түгжээтэй байсан ч.")}</div>
       <ol style="margin:0 0 10px;padding-left:20px;line-height:1.6;font-size:14px">
         <li>${tr("Утсандаа")} <b>ntfy</b> ${tr("апп суулгана")} (<a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone/iPad</a> · <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a>)</li>
@@ -2694,7 +2694,8 @@ function renderNtfy(){
       <button class="btn primary" id="nt-on">🔔 ${tr("Идэвхжүүлэх")}</button>`}
   </div>`;
 }
-document.getElementById("ntfybox")?.addEventListener("click",async e=>{
+document.addEventListener("click",async e=>{ // ⚙ тохиргоо доторх утасны мэдэгдэл
+  if(!e.target.closest("#ntfybox")) return;
   const b=e.target.closest("button"); if(!b||!isOwner) return;
   const setTopic=async on=>{ const topic=on?"magtaal-"+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join(""):null;
     try{ if(topic) await fdb.collection("meta").doc("notify").set({topic,on:true,updatedAt:Date.now()}); else await fdb.collection("meta").doc("notify").delete();
@@ -2948,10 +2949,12 @@ function openSettings(needKey){
     ${isOwner?`<h3 class="sub">Өгөгдөл оруулах</h3><div class="help" style="margin:0 0 8px">Claude дээрх аппын «⬇ Бүх өгөгдлийг хуулах» товчоор хуулсан текстээ энд буулгана.</div>
       <textarea class="in" id="st-imp" style="min-height:90px;font-size:12px" placeholder='{"songs":{…},"sets":{…},"members":{…}}'></textarea>
       <button class="btn" id="st-impbtn" style="width:100%;margin-top:6px">⬆ Оруулах</button><div id="st-impmsg" class="help" style="display:none"></div>`:""}
+    ${isOwner&&mode==="db"&&me?`<details class="st-ntfy"><summary>📲 ${tr("Утасны мэдэгдэл")}${ntfyTopic?` <span class="st-on">● ${tr("Идэвхтэй")}</span>`:""}</summary><div id="ntfybox"></div></details>`:""}
     <h3 class="sub">Зурагнаас таних (заавал биш)</h3>
     <div class="help" style="margin:0 0 8px">${needKey?"<b>Зураг таних функцэд Claude API түлхүүр хэрэгтэй.</b><br>":""}console.anthropic.com дээрээс авсан түлхүүрээ оруулна. Энэ төхөөрөмж дээр л хадгалагдана, хэнд ч харагдахгүй. Нэг дуу таниулахад ойролцоогоор хэдэн цент зарцуулна.</div>
     <input class="in" id="st-key" type="password" placeholder="sk-ant-..." value="${esc(k)}" autocomplete="off">
     <div class="row" style="margin-top:12px"><button class="btn" data-mclose style="flex:1">Хаах</button><button class="btn primary" id="st-save" style="flex:1">Хадгалах</button></div>`);
+  try{renderNtfy()}catch(e){}
   const bi=document.getElementById("st-in"); if(bi) bi.onclick=()=>{closeModal();signIn()};
   const bo=document.getElementById("st-out"); if(bo) bo.onclick=()=>{closeModal();auth.signOut()};
   const ib=document.getElementById("st-impbtn"); if(ib) ib.onclick=async()=>{

@@ -658,7 +658,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797842000";
+const APP_BUILD="1797843000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -1091,6 +1091,7 @@ function schedOpenSpecial(key){
     T.special[iso]={name:nm.slice(0,40),cells:cellsSp}; closeModal(); saveSched(T,tyr); if(iso.slice(0,7)!==schedMonth){ schedMonth=iso.slice(0,7); renderTeam() }
   };
 }
+function editorsListHtml(){ return [...state.editors.keys()].sort().map(em=>`<div class="sl-song"><span class="grow" style="flex:1;overflow:hidden;text-overflow:ellipsis" data-noi18n>${esc(em)}</span><button class="btn ghost small" data-unedit="${esc(em)}" aria-label="Хасах">✕</button></div>`).join("")||`<div class="help" style="margin:0">${tr("Одоогоор хэн ч алга.")}</div>` }
 function schedHtml(){
   const ym=schedMonth, mon=+ym.split("-")[1], yr=schedYear(), D=schedDocs.get(yr), W=schedWeekList(ym,D), can=canEditSched(), ed=can&&schedEditing, rows=(D&&D.rows)||[], cells=(D&&D.cells)||{}, SP=(D&&D.special)||{};
   const cols=schedCols(ym,D);
@@ -1172,10 +1173,8 @@ function renderTeam(){
   try{loadSched()}catch(e){}
   const SCH=(()=>{try{return schedHtml()}catch(e){return ""}})();
   if(mode==="db"&&!isEditor){el.innerHTML=SCH+'<div class="empty" style="margin-top:14px">Багийн мэдээлэл зөвхөн засах эрхтэй гишүүдэд харагдана.<br><br><button class="btn primary" onclick="signIn()">Google-ээр нэвтрэх</button></div>';return}
-  const edHtml=isOwner?`<h3 class="sub">Засах эрхтэй хүмүүс</h3>
-    <div class="help" style="margin:0 0 8px">Энд нэмсэн Gmail хаягтай хүн нэвтэрмэгц жагсаалт үүсгэж, засах боломжтой болно. Дууны сан, гишүүдийг зөвхөн та засна.</div>
-    ${[...state.editors.keys()].sort().map(em=>`<div class="sl-song"><span class="grow" style="flex:1;overflow:hidden;text-overflow:ellipsis">${esc(em)}</span><button class="btn ghost small" data-unedit="${esc(em)}">✕</button></div>`).join("")}
-    <div class="row" style="margin-top:8px"><input class="in" id="newEditor" type="email" placeholder="нэр@gmail.com" style="flex:1"><button class="btn primary" id="addEditor">Нэмэх</button></div>`:"";
+  const edHtml=""; // засах эрхтэй хүмүүсийг ⚙ тохиргоо руу шилжүүлсэн
+  try{ const el2=document.getElementById("edlist"); if(el2) el2.innerHTML=editorsListHtml(); const c2=document.getElementById("edcnt"); if(c2) c2.textContent=state.editors.size }catch(e){}
   const ms=[...state.members.entries()].sort((a,b)=>isHead(b[1])-isHead(a[1])||(a[1].name||"").localeCompare(b[1].name||"","mn"));
   if(!ms.length){el.innerHTML=SCH+'<div class="empty">Багийн гишүүд нэмэгдээгүй байна.<br>Вокалист, хөгжимчдөө <b>+</b> товчоор нэмээрэй.</div>'+edHtml;return}
   const badge=(m,g)=>{
@@ -2949,6 +2948,7 @@ function openSettings(needKey){
     ${isOwner?`<h3 class="sub">Өгөгдөл оруулах</h3><div class="help" style="margin:0 0 8px">Claude дээрх аппын «⬇ Бүх өгөгдлийг хуулах» товчоор хуулсан текстээ энд буулгана.</div>
       <textarea class="in" id="st-imp" style="min-height:90px;font-size:12px" placeholder='{"songs":{…},"sets":{…},"members":{…}}'></textarea>
       <button class="btn" id="st-impbtn" style="width:100%;margin-top:6px">⬆ Оруулах</button><div id="st-impmsg" class="help" style="display:none"></div>`:""}
+    ${isOwner&&mode==="db"&&me?`<details class="st-ntfy" id="edbox"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt" id="edcnt">${state.editors.size}</span></summary><div class="help" style="margin:8px 0">${tr("Энд нэмсэн Gmail хаягтай хүн нэвтэрмэгц жагсаалт үүсгэж, засах боломжтой болно. Дууны сан, гишүүдийг зөвхөн та засна.")}</div><div id="edlist">${editorsListHtml()}</div><div class="row" style="margin-top:8px"><input class="in" id="newEditor" type="email" placeholder="нэр@gmail.com" style="flex:1"><button class="btn primary" id="addEditor">${tr("Нэмэх")}</button></div></details>`:""}
     ${isOwner&&mode==="db"&&me?`<details class="st-ntfy"><summary>📲 ${tr("Утасны мэдэгдэл")}${ntfyTopic?` <span class="st-on">● ${tr("Идэвхтэй")}</span>`:""}</summary><div id="ntfybox"></div></details>`:""}
     <h3 class="sub">Зурагнаас таних (заавал биш)</h3>
     <div class="help" style="margin:0 0 8px">${needKey?"<b>Зураг таних функцэд Claude API түлхүүр хэрэгтэй.</b><br>":""}console.anthropic.com дээрээс авсан түлхүүрээ оруулна. Энэ төхөөрөмж дээр л хадгалагдана, хэнд ч харагдахгүй. Нэг дуу таниулахад ойролцоогоор хэдэн цент зарцуулна.</div>
@@ -2973,11 +2973,12 @@ function openSettings(needKey){
 }
 document.getElementById("setBtn").onclick=()=>openSettings(false);
 document.getElementById("authBtn").onclick=()=>me?openSettings(false):signIn();
-document.getElementById("teamlist").addEventListener("click",async e=>{
+document.addEventListener("click",async e=>{ // ⚙ тохиргоо доторх засах эрхтэй хүмүүс
+  if(!e.target.closest("#edbox")||!isOwner) return;
   if(e.target.id==="addEditor"){
     const v=document.getElementById("newEditor").value.trim().toLowerCase();
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){toast("Зөв и-мэйл хаяг оруулна уу");return}
-    try{await fdb.collection("editors").doc(v).set({addedAt:Date.now()});toast("Нэмлээ")}catch(err){handleWriteErr(err)}
+    try{await fdb.collection("editors").doc(v).set({addedAt:Date.now()});document.getElementById("newEditor").value="";toast("Нэмлээ")}catch(err){handleWriteErr(err)}
   }
   const u=e.target.closest("[data-unedit]");
   if(u){try{await fdb.collection("editors").doc(u.dataset.unedit).delete()}catch(err){handleWriteErr(err)}}

@@ -240,6 +240,11 @@ button.sl-link,button.ld-link{cursor:pointer;color:inherit;padding:0}
 .sched-t td.sc-ph a{color:inherit;text-decoration:none}
 .sched-leg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;font-size:12px;color:var(--muted)}
 .sched-leg span{display:inline-flex;align-items:center;gap:5px}.sched-leg i{display:inline-block;width:16px;height:14px;border-radius:3px;font-style:normal;font-size:10px;font-weight:800;text-align:center;line-height:14px;color:#222}
+.sched-ttl small{font-size:11px;color:var(--muted);margin-top:2px;display:flex;align-items:center;justify-content:center;gap:4px}
+.sch-wk{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:transparent;color:inherit;font-weight:700;line-height:1;padding:0;cursor:pointer}
+.sched-t th.sc-dsh{background:#d9d9d9}.sched-t td.sc-ds{font-weight:700;color:#444;min-width:36px}.sched-t td.sc-ds.on{background:#ffe599}
+.sched-t tr.rest td{background:#f1f1f1;color:#999}.sched-t td.sc-rest{background:repeating-linear-gradient(45deg,#eee,#eee 6px,#f7f7f7 6px,#f7f7f7 12px)!important;color:#777!important;font-weight:600;font-size:13px}
+.sched-leg i.r{background:#ffe599}
 .sched-leg i.p{background:#8e7cc3}.sched-leg i.v{background:#6d9eeb}.sched-leg i.L{background:#ffff00}.sched-hint{flex-basis:100%}
 .sl-trans.ins{margin:4px 0 4px 34px;padding:3px 10px;font-size:12px;width:auto}
 .sl-trans.start.ins{margin-left:0}
@@ -639,7 +644,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797786000";
+const APP_BUILD="1797786700";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -975,75 +980,85 @@ function leadsOf(m){if(!m)return [];if(Array.isArray(m.leadOf))return m.leadOf;r
 function isHeadOf(m,g){return leadsOf(m).includes(g)?1:0}
 function isHead(m){if(!m)return 0;if(leadsOf(m).length)return 1;return (!Array.isArray(m.leadOf)&&(m.roles||[]).includes("Ахлагч"))?1:0}
 let teamFilter=null, teamGroup=false;
-/* ---------------- Багийн хуваарь (Баг цэсний дээд хэсэг): хэн ч үзнэ, зөвхөн эзэмшигч засна ---------------- */
+/* ---------------- Багийн хуваарь (Баг цэсний дээд хэсэг): хэн ч үзнэ, зөвхөн эзэмшигч засна ----------------
+   Нэг ерөнхий сарын хуваарь (schedule/base). Сар солиход зөвхөн тухайн сарын долоо хоногийн тоо, огноо,
+   «Дахин сэргэлт» (амралтын сар)-аар амарч буй хүмүүс өөрчлөгдөнө. */
 let schedMonth=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")})();
 let schedDocs=new Map(), schedLoaded=false, schedUnsub=null;
 const SCHED_GROUP="Хамтын Туяа чуулган"; // хуваарь энэ чуулганы багийнх: «Бүгд» болон энэ чуулган дээр л харагдана
+const SCHED_ID="base";
 function canEditSched(){ return mode==="db"?isOwner:canWrite }
-function schedWeeks(ym){ // тухайн сартай давхцах Даваа–Ням долоо хоногууд, баганын шошго нь Ням гараг
+function schedWeeks(ym){ // тухайн сартай давхцах Даваа–Ням долоо хоногууд (Ням гарагаар нь)
   const [y,m]=ym.split("-").map(Number), first=new Date(y,m-1,1), last=new Date(y,m,0);
   const sun=new Date(first); sun.setDate(first.getDate()+((7-first.getDay())%7)); const out=[];
   for(let d=new Date(sun); ; d.setDate(d.getDate()+7)){ const mon=new Date(d); mon.setDate(d.getDate()-6); if(mon>last) break; out.push(new Date(d)) }
   return out }
+function schedWeekList(ym,D){ const W=schedWeeks(ym); const ov=D&&D.weeksN&&D.weeksN[ym]; if(!ov) return W; const out=W.slice(0,ov); while(out.length<ov){ const d=new Date(out[out.length-1]||new Date()); d.setDate(d.getDate()+7); out.push(d) } return out }
 function schedMonthLbl(ym){ const [y,m]=ym.split("-").map(Number); return `${y} оны ${m}-р сар` }
 function schedShift(ym,k){ const [y,m]=ym.split("-").map(Number); const d=new Date(y,m-1+k,1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0") }
+function schedRestList(v){ return String(v==null?"":v).split(/[,\s;/]+/).map(x=>parseInt(x,10)).filter(x=>x>=1&&x<=12) }
 function loadSched(){
   if(schedLoaded||mode==="loading") return; schedLoaded=true;
-  const local=()=>{ try{ const o=JSON.parse(localStorage.getItem("magtaal-sched")||"{}"); schedDocs=new Map(Object.entries(o)) }catch(e){} renderTeam() };
-  if(mode==="db"&&fdb){ try{ schedUnsub=fdb.collection("schedule").onSnapshot(sn=>{ const m=new Map(); for(const d of sn.docs) m.set(d.id,d.data()); schedDocs=m; renderTeam() },()=>local()) }catch(e){ local() } }
+  const local=()=>{ try{ const o=JSON.parse(localStorage.getItem("magtaal-sched2")||"null"); if(o) schedDocs=new Map([[SCHED_ID,o]]) }catch(e){} renderTeam() };
+  if(mode==="db"&&fdb){ try{ schedUnsub=fdb.collection("schedule").doc(SCHED_ID).onSnapshot(d=>{ schedDocs=new Map(d.exists?[[SCHED_ID,d.data()]]:[]); renderTeam() },()=>local()) }catch(e){ local() } }
   else local();
 }
-async function saveSched(ym,doc){
-  doc.updatedAt=Date.now(); schedDocs.set(ym,doc); renderTeam();
-  try{ const o={}; for(const [k,v] of schedDocs) o[k]=v; localStorage.setItem("magtaal-sched",JSON.stringify(o)) }catch(e){}
-  if(mode==="db"&&fdb){ try{ await fdb.collection("schedule").doc(ym).set(doc) }catch(e){ toast(tr("Хуваарийг хадгалж чадсангүй")+(e&&e.code==="permission-denied"?" — "+tr("Firestore дүрэмд schedule нэмэх хэрэгтэй"):"")) } }
+async function saveSched(doc){
+  doc.updatedAt=Date.now(); schedDocs.set(SCHED_ID,doc); renderTeam();
+  try{ localStorage.setItem("magtaal-sched2",JSON.stringify(doc)) }catch(e){}
+  if(mode==="db"&&fdb){ try{ await fdb.collection("schedule").doc(SCHED_ID).set(doc) }catch(e){ toast(tr("Хуваарийг хадгалж чадсангүй")) } }
 }
-function schedIsVocal(role){ return /vocal|вокал|дуучин|дуу/i.test(role||"") }
+function schedCur(){ return structuredClone(schedDocs.get(SCHED_ID)||{rows:[],cells:{}}) }
+function schedIsVocal(role){ return /vocal|вокал|дуучин/i.test(role||"") }
 function schedHtml(){
-  const ym=schedMonth, D=schedDocs.get(ym), W=schedWeeks(ym), ed=canEditSched(), rows=(D&&D.rows)||[], cells=(D&&D.cells)||{};
+  const ym=schedMonth, mon=+ym.split("-")[1], D=schedDocs.get(SCHED_ID), W=schedWeekList(ym,D), ed=canEditSched(), rows=(D&&D.rows)||[], cells=(D&&D.cells)||{};
   const showPhone=mode!=="db"||isEditor;
   const phoneOf=r=>{ if(!showPhone) return ""; const m=r.mid&&state.members.get(r.mid); if(m&&m.phone) return m.phone; for(const [,x] of state.members) if((x.name||"").trim().toLowerCase()===(r.name||"").trim().toLowerCase()&&x.phone) return x.phone; return "" };
-  const head=`<div class="sched-head"><button class="icon" data-schm="-1" aria-label="Өмнөх сар">‹</button><div class="sched-ttl"><span>📅 ${tr("Хуваарь")} · <span data-noi18n style="text-transform:none;letter-spacing:0">${esc(SCHED_GROUP)}</span></span><b data-noi18n>${schedMonthLbl(ym)}</b></div><button class="icon" data-schm="1" aria-label="Дараах сар">›</button></div>`;
+  const restOf=r=>{ const own=schedRestList(r.rest); if(own.length) return own; const sib=rows.find(x=>(x.name||"").trim()===(r.name||"").trim()&&schedRestList(x.rest).length); return sib?schedRestList(sib.rest):[] };
+  const head=`<div class="sched-head"><button class="icon" data-schm="-1" aria-label="Өмнөх сар">‹</button><div class="sched-ttl"><span>📅 ${tr("Хуваарь")} · <span data-noi18n style="text-transform:none;letter-spacing:0">${esc(SCHED_GROUP)}</span></span><b data-noi18n>${schedMonthLbl(ym)}</b><small>${W.length} ${tr("долоо хоног")}${ed?` <button class="sch-wk" data-schwk="-1" aria-label="Долоо хоног хасах">−</button><button class="sch-wk" data-schwk="1" aria-label="Долоо хоног нэмэх">+</button>`:""}</small></div><button class="icon" data-schm="1" aria-label="Дараах сар">›</button></div>`;
   if(!rows.length){
-    return `<div class="sched">${head}<div class="empty" style="padding:14px 8px">${tr("Энэ сарын хуваарь оруулаагүй байна.")}${ed?`<div class="row" style="justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap">${schedDocs.get(schedShift(ym,-1))?.rows?.length?`<button class="btn small" data-schcopy="1">⤵ ${tr("Өмнөх сарын жагсаалтыг хуулах")}</button>`:""}${[...state.members.values()].some(m=>(m.groups||[]).includes(SCHED_GROUP))?`<button class="btn small" data-schfill="1">👥 ${tr("Чуулганы гишүүдээс нэмэх")}</button>`:""}<button class="btn small" data-schadd="1">＋ ${tr("Мөр нэмэх")}</button></div>`:""}</div></div>`;
+    return `<div class="sched">${head}<div class="empty" style="padding:14px 8px">${tr("Хуваарь оруулаагүй байна.")}${ed?`<div class="row" style="justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap">${[...state.members.values()].some(m=>(m.groups||[]).includes(SCHED_GROUP))?`<button class="btn small" data-schfill="1">👥 ${tr("Чуулганы гишүүдээс нэмэх")}</button>`:""}<button class="btn small" data-schadd="1">＋ ${tr("Мөр нэмэх")}</button></div>`:""}</div></div>`;
   }
-  let n=0; const body=rows.map((r,i)=>{ const same=i>0&&(rows[i-1].name||"").trim()===(r.name||"").trim()&&r.name; const span=same?0:(()=>{let k=1; while(rows[i+k]&&(rows[i+k].name||"").trim()===(r.name||"").trim()) k++; return k})(); if(!same) n++;
-    const c=cells[r.id]||{}; const ph=same?"":phoneOf(r);
-    return `<tr>${same?"":`<td class="sc-n" rowspan="${span}">${n}</td><td class="sc-name" rowspan="${span}"${ed?` data-schrow="${r.id}"`:""} data-noi18n>${esc(r.name||"")}</td>`}<td class="sc-role"${ed?` data-schrow="${r.id}"`:""} data-noi18n>${esc(r.role||"")}</td>${W.map((d,wi)=>{const v=c[wi]||""; return `<td class="sc-c${v==="L"?" L":v?(schedIsVocal(r.role)?" v":" p"):""}"${ed?` data-schc="${r.id}:${wi}"`:""}>${v==="L"?"L":""}</td>`}).join("")}${showPhone?(same?"":`<td class="sc-ph" rowspan="${span}" data-noi18n>${ph?`<a href="tel:${esc(ph)}">${esc(ph)}</a>`:""}</td>`):""}</tr>` }).join("");
-  const thead=`<tr><th class="sc-n">#</th><th>${tr("Нэрс")}</th><th>${tr("Үйлчлэл")}</th>${W.map((d,wi)=>`<th class="sc-wk"><div>${wi+1}</div><small data-noi18n>${d.getMonth()+1}/${d.getDate()}</small></th>`).join("")}${showPhone?`<th>${tr("Дугаар")}</th>`:""}</tr>`;
-  const legend=`<div class="sched-leg"><span><i class="p"></i>${tr("Хөгжим")}</span><span><i class="v"></i>${tr("Вокал")}</span><span><i class="L">L</i>${tr("Удирдагч")}</span>${ed?`<span class="sched-hint">${tr("Нүдэн дээр дарж: хоосон → ■ → L")}</span>`:""}</div>`;
-  return `<div class="sched">${head}<div class="sched-wrap"><table class="sched-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${legend}${ed?`<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn small" data-schadd="1">＋ ${tr("Мөр нэмэх")}</button><button class="btn ghost small" data-schclear="1">🧹 ${tr("Энэ сарын тэмдэглэгээг арилгах")}</button></div>`:""}</div>`;
+  const resting=[]; let n=0;
+  const body=rows.map((r,i)=>{ const nm=(r.name||"").trim(); const same=i>0&&(rows[i-1].name||"").trim()===nm&&nm; const span=same?0:(()=>{let k=1; while(rows[i+k]&&(rows[i+k].name||"").trim()===nm) k++; return k})(); if(!same) n++;
+    const c=cells[r.id]||{}; const ph=same?"":phoneOf(r); const rl=restOf(r), rest=rl.includes(mon); if(rest&&!same) resting.push(nm);
+    return `<tr class="${rest?"rest":""}">${same?"":`<td class="sc-n" rowspan="${span}">${n}</td><td class="sc-name" rowspan="${span}"${ed?` data-schrow="${r.id}"`:""} data-noi18n>${esc(r.name||"")}</td>`}<td class="sc-role"${ed?` data-schrow="${r.id}"`:""} data-noi18n>${esc(r.role||"")}</td>${rest?(same?"":`<td class="sc-rest" colspan="${W.length}" rowspan="${span}">😴 ${tr("Дахин сэргэлт")}</td>`):W.map((d,wi)=>{const v=c[wi]||""; return `<td class="sc-c${v==="L"?" L":v?(schedIsVocal(r.role)?" v":" p"):""}"${ed?` data-schc="${r.id}:${wi}"`:""}>${v==="L"?"L":""}</td>`}).join("")}${showPhone?(same?"":`<td class="sc-ph" rowspan="${span}" data-noi18n>${ph?`<a href="tel:${esc(ph)}">${esc(ph)}</a>`:""}</td>`):""}${same?"":`<td class="sc-ds${rest?" on":""}" rowspan="${span}"${ed?` data-schrow="${r.id}"`:""} data-noi18n>${rl.join(", ")}</td>`}</tr>` }).join("");
+  const thead=`<tr><th class="sc-n">#</th><th>${tr("Нэрс")}</th><th>${tr("Үйлчлэл")}</th>${W.map((d,wi)=>`<th class="sc-wk"><div>${wi+1}</div><small data-noi18n>${d.getMonth()+1}/${d.getDate()}</small></th>`).join("")}${showPhone?`<th>${tr("Дугаар")}</th>`:""}<th class="sc-dsh" title="${tr("Дахин сэргэлт — амрах сар")}">${tr("ДаСэ")}</th></tr>`;
+  const legend=`<div class="sched-leg"><span><i class="p"></i>${tr("Хөгжим")}</span><span><i class="v"></i>${tr("Вокал")}</span><span><i class="L">L</i>${tr("Удирдагч")}</span><span><i class="r"></i>${tr("ДаСэ — Дахин сэргэлт (амрах сар)")}</span>${resting.length?`<span class="sched-hint">😴 ${tr("Энэ сард амарч байгаа")}: <b data-noi18n>${resting.map(esc).join(", ")}</b></span>`:""}${ed?`<span class="sched-hint">${tr("Нүдэн дээр дарж: хоосон → ■ → L. Нэр эсвэл ДаСэ дээр дарж засна.")}</span>`:""}</div>`;
+  return `<div class="sched">${head}<div class="sched-wrap"><table class="sched-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${legend}${ed?`<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn small" data-schadd="1">＋ ${tr("Мөр нэмэх")}</button><button class="btn ghost small" data-schclear="1">🧹 ${tr("Бүх тэмдэглэгээг арилгах")}</button></div>`:""}</div>`;
 }
 function schedOpenRow(rid){
-  const ym=schedMonth, D=structuredClone(schedDocs.get(ym)||{rows:[],cells:{}}); const isNew=!rid; const r=isNew?{id:newId(),name:"",role:""}:D.rows.find(x=>x.id===rid); if(!r) return; const idx=D.rows.indexOf(r);
+  const D=schedCur(); const isNew=!rid; const r=isNew?{id:newId(),name:"",role:""}:D.rows.find(x=>x.id===rid); if(!r) return; const idx=D.rows.indexOf(r);
+  const sib=D.rows.find(x=>(x.name||"").trim()===(r.name||"").trim()&&r.name&&schedRestList(x.rest).length);
+  const restNow=schedRestList(r.rest).length?schedRestList(r.rest):(sib?schedRestList(sib.rest):[]);
   const names=[...new Set([...state.members.values()].map(m=>m.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"mn"));
   openModal(`<h2>${isNew?tr("Мөр нэмэх"):tr("Мөр засах")}</h2>
     <div class="cp-lbl">${tr("Нэр")}</div><div><input class="in" id="sch-name" list="sch-names" value="${esc(r.name)}" autocomplete="off" style="width:100%"></div><datalist id="sch-names">${names.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
     <div class="cp-lbl" style="margin-top:10px">${tr("Үйлчлэл")}</div><div><input class="in" id="sch-role" list="sch-roles" value="${esc(r.role)}" placeholder="Vocal, Keyboard, Drum…" autocomplete="off" style="width:100%"></div><datalist id="sch-roles">${["Vocal","Keyboard","Acoustic","Guitar","Solo","Bass","Drum",...ROLES].filter((x,i,a)=>a.indexOf(x)===i).map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
+    <div class="cp-lbl" style="margin-top:10px">${tr("Дахин сэргэлт — амрах сар (1–12, хэд хэдэн бол таслалаар)")}</div><div><input class="in" id="sch-rest" inputmode="numeric" value="${esc(restNow.join(", "))}" placeholder="${tr("жишээ: 7")}" style="width:100%"></div>
     ${isNew?"":`<div class="row" style="gap:8px;margin-top:12px"><button class="btn small" id="sch-up" ${idx<=0?"disabled":""}>▲ ${tr("Дээш")}</button><button class="btn small" id="sch-dn" ${idx>=D.rows.length-1?"disabled":""}>▼ ${tr("Доош")}</button><span style="flex:1"></span><button class="btn danger small" id="sch-del">✕ ${tr("Устгах")}</button></div>`}
     <div class="row" style="gap:8px;margin-top:16px"><button class="btn" style="flex:1" onclick="closeModal()">${tr("Болих")}</button><button class="btn primary" style="flex:1" id="sch-ok">${tr("Хадгалах")}</button></div>`);
-  enterOk(document.getElementById("sch-role"),"sch-ok"); enterOk(document.getElementById("sch-name"),"sch-ok");
-  const box=document.getElementById("modalBox");
-  box.onclick=e=>{ const b=e.target.closest("button"); if(!b) return;
-    if(b.id==="sch-ok"){ const nm=document.getElementById("sch-name").value.trim(), rl=document.getElementById("sch-role").value.trim(); if(!nm){toast(tr("Нэр оруулна уу"));return}
+  ["sch-name","sch-role","sch-rest"].forEach(id=>enterOk(document.getElementById(id),"sch-ok"));
+  document.getElementById("modalBox").onclick=e=>{ const b=e.target.closest("button"); if(!b) return;
+    if(b.id==="sch-ok"){ const nm=document.getElementById("sch-name").value.trim(), rl=document.getElementById("sch-role").value.trim(), rs=schedRestList(document.getElementById("sch-rest").value); if(!nm){toast(tr("Нэр оруулна уу"));return}
       r.name=nm; r.role=rl; const mm=[...state.members.entries()].find(([,m])=>(m.name||"").trim().toLowerCase()===nm.toLowerCase()); if(mm) r.mid=mm[0]; else delete r.mid;
-      if(isNew){ // ижил нэртэй мөрийн доор нэмнэ
-        let at=-1; D.rows.forEach((x,k)=>{ if((x.name||"").trim()===nm) at=k }); if(at>=0) D.rows.splice(at+1,0,r); else D.rows.push(r) }
-      closeModal(); saveSched(ym,D); return }
-    if(b.id==="sch-del"){ D.rows.splice(idx,1); delete (D.cells||{})[r.id]; closeModal(); saveSched(ym,D); return }
-    if(b.id==="sch-up"||b.id==="sch-dn"){ const j=idx+(b.id==="sch-up"?-1:1); [D.rows[idx],D.rows[j]]=[D.rows[j],D.rows[idx]]; closeModal(); saveSched(ym,D); return }
+      if(isNew){ let at=-1; D.rows.forEach((x,k)=>{ if((x.name||"").trim()===nm) at=k }); if(at>=0) D.rows.splice(at+1,0,r); else D.rows.push(r) }
+      D.rows.forEach(x=>{ if((x.name||"").trim()===nm){ if(rs.length) x.rest=rs; else delete x.rest } }); // нэг хүний бүх мөрөнд адил
+      closeModal(); saveSched(D); return }
+    if(b.id==="sch-del"){ D.rows.splice(idx,1); delete (D.cells||{})[r.id]; closeModal(); saveSched(D); return }
+    if(b.id==="sch-up"||b.id==="sch-dn"){ const j=idx+(b.id==="sch-up"?-1:1); [D.rows[idx],D.rows[j]]=[D.rows[j],D.rows[idx]]; closeModal(); saveSched(D); return }
   };
 }
 document.getElementById("teamlist").addEventListener("click",e=>{
   const mv=e.target.closest("[data-schm]"); if(mv){ schedMonth=schedShift(schedMonth,+mv.dataset.schm); renderTeam(); return }
   if(!canEditSched()) return;
-  const c=e.target.closest("[data-schc]"); if(c){ const [rid,wi]=c.dataset.schc.split(":"); const ym=schedMonth, D=structuredClone(schedDocs.get(ym)||{rows:[],cells:{}}); D.cells=D.cells||{}; const row=D.cells[rid]=D.cells[rid]||{}; const v=row[wi]||""; const nv=v===""?"x":v==="x"?"L":""; if(nv) row[wi]=nv; else delete row[wi]; saveSched(ym,D); return }
+  const wk=e.target.closest("[data-schwk]"); if(wk){ const D=schedCur(); const n=schedWeekList(schedMonth,D).length+(+wk.dataset.schwk); if(n<1||n>6) return; D.weeksN=D.weeksN||{}; if(n===schedWeeks(schedMonth).length) delete D.weeksN[schedMonth]; else D.weeksN[schedMonth]=n; saveSched(D); return }
+  const c=e.target.closest("[data-schc]"); if(c){ const [rid,wi]=c.dataset.schc.split(":"); const D=schedCur(); D.cells=D.cells||{}; const row=D.cells[rid]=D.cells[rid]||{}; const v=row[wi]||""; const nv=v===""?"x":v==="x"?"L":""; if(nv) row[wi]=nv; else delete row[wi]; saveSched(D); return }
   const rr=e.target.closest("[data-schrow]"); if(rr){ schedOpenRow(rr.dataset.schrow); return }
   if(e.target.closest("[data-schadd]")){ schedOpenRow(null); return }
-  if(e.target.closest("[data-schclear]")){ confirmBox(tr("Энэ сарын бүх тэмдэглэгээг арилгах уу?"),tr("Нэрсийн жагсаалт үлдэнэ."),()=>{ const D=structuredClone(schedDocs.get(schedMonth)); D.cells={}; saveSched(schedMonth,D) }); return }
-  if(e.target.closest("[data-schcopy]")){ const P=schedDocs.get(schedShift(schedMonth,-1)); if(P) saveSched(schedMonth,{rows:structuredClone(P.rows||[]),cells:{}}); return }
+  if(e.target.closest("[data-schclear]")){ confirmBox(tr("Бүх тэмдэглэгээг арилгах уу?"),tr("Нэрсийн жагсаалт үлдэнэ."),()=>{ const D=schedCur(); D.cells={}; saveSched(D) }); return }
   if(e.target.closest("[data-schfill]")){ const ms=[...state.members.entries()].filter(([,m])=>(m.groups||[]).includes(SCHED_GROUP)).sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||"","mn"));
-    const rows=[]; ms.forEach(([id,m])=>{ const rs=(m.roles||[]).filter(x=>x&&x!=="Ахлагч"); (rs.length?rs:[""]).forEach(rl=>rows.push({id:newId(),name:m.name||"",role:rl,mid:id})) }); saveSched(schedMonth,{rows,cells:{}}); return }
+    const rows=[]; ms.forEach(([id,m])=>{ const rs=(m.roles||[]).filter(x=>x&&x!=="Ахлагч"&&x!=="Удирдагч"); (rs.length?rs:[""]).forEach(rl=>rows.push({id:newId(),name:m.name||"",role:rl,mid:id})) }); saveSched({rows,cells:{}}); return }
 });
 function renderTeam(){
   const el=document.getElementById("teamlist");

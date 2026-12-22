@@ -648,11 +648,18 @@ const FIREBASE_CONFIG = {
 const state={songs:new Map(),sets:new Map(),members:new Map(),editors:new Map(),groups:new Map()};
 const COLS=["songs","sets","members","groups"];
 let fdb=null, auth=null, me=null, isEditor=false, isOwner=false, mode="loading", canWrite=false;
-function canEditSongs(){return canEditMembers()}
-function fabVisible(){if(tab==="songs"&&typeof selMode!=="undefined"&&selMode)return false;if(tab==="sets")return canEditSet();return canWrite&&(tab==="songs"?canEditSongs():canEditMembers())}
+/* ---------- Засах эрхтэй хүн бүрийн эрх (эзэмшигч ⚙ дотор сонгоно) ---------- */
+const PERM_KEYS=[["sets","📋 Жагсаалт үүсгэх, засах",true],["groups","🗂 Дууны багц үүсгэх",true],["songs","🎵 Дуу нэмэх, засах",false],["sched","📅 Хуваарь засах",false],["shreq","🔔 Ээлжийн хүсэлт шийдэх",false],["members","👥 Багийн гишүүд засах",false]];
+const PERM_DEF=Object.fromEntries(PERM_KEYS.map(([k,,d])=>[k,d]));
+let myPerm={...PERM_DEF}, myName="", myEdUnsub=null;
+function perm(k){ if(mode!=="db"||isOwner) return true; return !!isEditor&&!!myPerm[k] }
+function edName(em){ const d=state.editors.get(em); return (d&&d.name)||"" }
+function canEditSongs(){return mode!=="db"||isOwner||perm("songs")}
+function fabVisible(){if(tab==="songs"&&typeof selMode!=="undefined"&&selMode)return false;if(tab==="sets")return canEditSet();return tab==="songs"?canEditSongs():canEditMembers()}
 function canPropose(){return mode==="db"&&!!me&&!isEditor}
-function canEditSet(){return canWrite||canPropose()}
-function canEditMembers(){return mode!=="db"||isOwner}
+function canEditSet(){return (canWrite&&perm("sets"))||canPropose()}
+function canSaveCol(col){ return col==="sets"?(canWrite&&perm("sets")):col==="songs"?canEditSongs():col==="members"?canEditMembers():col==="groups"?canGroup():canWrite }
+function canEditMembers(){return mode!=="db"||isOwner||perm("members")}
 /* ---------- Харагдах тохиргоо: эзэмшигч аль хэсгийг хэнд харуулахыг сонгоно ---------- */
 const VIS_KEYS=[["sched","📅 Хуваарь"],["shreq","🔔 Ээлжийн хүсэлтүүд"],["editors","✏️ Засах эрхтэй хүмүүс"],["members","👥 Багийн гишүүд"]];
 const VIS_DEF={guest:{sched:true,shreq:false,editors:false,members:false},editor:{sched:true,shreq:true,editors:false,members:true}};
@@ -709,11 +716,11 @@ async function autoLinkName(urlEl,nameEl){const u=urlEl.value.trim(); if(!isUrl(
   try{const r=await fetch("https://noembed.com/embed?url="+encodeURIComponent(u)); const j=await r.json(); if(j&&j.title&&!nameEl.value.trim()&&urlEl.value.trim()===u){nameEl.value=j.title; scheduleAutosave()}}catch(e){}}
 function getEdLinks(){const out=[]; for(const el of [document.getElementById("ed-link"),...document.querySelectorAll("#ed-links-more .ed-link-x")]){const v=el.value.trim(); if(v&&!out.includes(v)) out.push(v)} return out}
 /* Засах эрхтэй гишүүн жагсаалтын дууны үг/аккордыг шууд өөрчлөхгүй — эзэмшигчид хүсэлт илгээнэ */
-function lyricsByRequest(){return mode==="db"&&!isOwner&&isEditor&&!!me}
+function lyricsByRequest(){return mode==="db"&&!isOwner&&isEditor&&!!me&&!perm("songs")}
 /* ---- Багц (groups): эзэмшигч болон засах эрхтэй хүмүүс үүсгэнэ; зөвхөн өөрийнхөө үүсгэснийг засна ---- */
 function myEmail(){return String((me&&me.email)||"").toLowerCase()}
-function canGroup(){return mode!=="db"||isOwner||(isEditor&&canWrite)}
-function canManageGroup(g){if(!g) return false; if(mode!=="db"||isOwner) return true; return isEditor&&canWrite&&!!g.by&&g.by===myEmail()}
+function canGroup(){return mode!=="db"||isOwner||(isEditor&&perm("groups"))}
+function canManageGroup(g){if(!g) return false; if(mode!=="db"||isOwner) return true; return isEditor&&perm("groups")&&!!g.by&&g.by===myEmail()}
 function groupsSorted(){return [...state.groups].sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||""))}
 function groupSongIds(g){return (g&&g.songs||[]).filter(id=>state.songs.has(id))}
 let unsubMembers=null, unsubEditors=null, unsubReq=null, unsubSets=null;
@@ -729,7 +736,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797996000";
+const APP_BUILD="1798000000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -743,7 +750,7 @@ async function save(col,id,data){
     data.updatedAt=Date.now(); if(!data.createdAt) data.createdAt=createdOf(id,serverSets.get(id))||Date.now();
     drafts[id]=data; saveDrafts(); state.sets.set(id,data); renderAll(); return;
   }
-  if(!canWrite){toast("Засахын тулд нэвтэрнэ үү");return}
+  if(!canSaveCol(col)){toast(canWrite?tr("Танд үүнийг засах эрх алга"):"Засахын тулд нэвтэрнэ үү");return}
   data.updatedAt=Date.now();
   if(!data.createdAt) data.createdAt=createdOf(id,state[col].get(id))||Date.now();
   if(me) data.updatedBy=me.email;
@@ -758,7 +765,7 @@ async function remove(col,id,noUndo){
     if(drafts[id]&&!serverSets.has(id)){delete drafts[id];saveDrafts();overlayDrafts();renderAll();return}
     toast("Жагсаалт устгахыг зөвхөн эзэмшигч хийнэ");return;
   }
-  if(!canWrite){toast("Засахын тулд нэвтэрнэ үү");return}
+  if(!canSaveCol(col)){toast(canWrite?tr("Танд үүнийг засах эрх алга"):"Засахын тулд нэвтэрнэ үү");return}
   state[col].delete(id); renderAll();
   if(mode==="db"){ try{await fdb.collection(col).doc(id).delete(); notifyOwner(ntfyLine(col,id,prev,true))}catch(e){handleWriteErr(e)} }
   else lsSave();
@@ -851,6 +858,8 @@ function init(){
     if(u){ try{ await fdb.doc("meta/ownercheck").get(); isOwner=true; }catch(e){ isOwner=false; } }
     isEditor=isOwner;
     if(u&&!isOwner){ try{const d=await fdb.collection("editors").doc(u.email.toLowerCase()).get(); isEditor=d.exists}catch(e){isEditor=false} }
+    if(myEdUnsub){ try{myEdUnsub()}catch(e){} myEdUnsub=null } myPerm={...PERM_DEF}; myName="";
+    if(u&&isEditor&&!isOwner){ try{ myEdUnsub=fdb.collection("editors").doc(u.email.toLowerCase()).onSnapshot(d=>{ const x=d.exists?d.data():{}; myPerm={...PERM_DEF,...(x.perm||{})}; myName=x.name||""; renderAuth(); renderAll() },()=>{}) }catch(e){} }
     canWrite=isEditor;
     if(unsubMembers){unsubMembers();unsubMembers=null} if(unsubEditors){unsubEditors();unsubEditors=null}
     state.members=new Map(); state.editors=new Map();
@@ -925,7 +934,7 @@ function canBulk(){return mode==="db"?(isOwner&&canWrite):canWrite}
 function canSelect(){return canBulk()||canGroup()}
 function renderSelBar(){
   const b=document.getElementById("selBtn"); if(b) b.style.display=canSelect()&&!selMode&&state.songs.size?"":"none";
-  document.getElementById("selDel").style.display=canBulk()?"":"none"; document.getElementById("selSet").style.display=canWrite?"":"none"; document.getElementById("selTag").style.display=canGroup()?"":"none";
+  document.getElementById("selDel").style.display=canBulk()?"":"none"; document.getElementById("selSet").style.display=(canWrite&&perm("sets"))?"":"none"; document.getElementById("selTag").style.display=canGroup()?"":"none";
   const bar=document.getElementById("selbar"); if(!bar) return;
   bar.style.display=selMode?"":"none"; document.body.classList.toggle("sel-on",selMode); const fab=document.getElementById("fab"); if(fab) fab.style.display=fabVisible()?"":"none";
   if(selMode){ document.getElementById("selN").textContent="✓ "+selSongs.size;
@@ -1078,7 +1087,8 @@ let schedMonth=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getM
 let schedDocs=new Map(), schedLoaded=false, schedUnsub=null;
 const SCHED_GROUP="Хамтын Туяа чуулган"; // хуваарь энэ чуулганы багийнх: «Бүгд» болон энэ чуулган дээр л харагдана
 function schedYear(){ return schedMonth.slice(0,4) } // хуваарь он бүрт тусдаа: schedule/{он}
-function canEditSched(){ return mode==="db"?isOwner:canWrite }
+function canEditSched(){ return mode==="db"?(isOwner||perm("sched")):canWrite }
+function canDecideShift(){ return mode==="db"?(isOwner||perm("shreq")):canWrite }
 function schedWeeks(ym){ // тухайн сартай давхцах Даваа–Ням долоо хоногууд (Ням гарагаар нь)
   const [y,m]=ym.split("-").map(Number), first=new Date(y,m-1,1), last=new Date(y,m,0);
   const sun=new Date(first); sun.setDate(first.getDate()+((7-first.getDay())%7)); const out=[];
@@ -1118,12 +1128,12 @@ function visWho(k){ const a=vis.guest[k], b=vis.editor[k]; return a&&b?tr("Бү�
 function editorsRoHtml(){
   if(mode!=="db"||isOwner||!canSee("editors")) return "";
   const L=[...state.editors.keys()].sort();
-  return `<details class="tm-wrap"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt">${L.length}</span><span class="tm-hint">${tr("Харах")}</span></summary><div class="list" style="margin-top:0">${L.map(em=>`<div class="sl-song"><span class="grow" data-noi18n style="overflow:hidden;text-overflow:ellipsis">${esc(em)}</span></div>`).join("")||`<div class="help">${tr("Одоогоор хэн ч алга.")}</div>`}</div></details>`;
+  return `<details class="tm-wrap"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt">${L.length}</span><span class="tm-hint">${tr("Харах")}</span></summary><div class="list" style="margin-top:0">${L.map(em=>`<div class="sl-song"><span class="grow" data-noi18n style="overflow:hidden;text-overflow:ellipsis">${edName(em)?`<b>${esc(edName(em))}</b> · `:""}${esc(em)}</span></div>`).join("")||`<div class="help">${tr("Одоогоор хэн ч алга.")}</div>`}</div></details>`;
 }
 function shiftReqHtml(){
   if(mode==="db"?!canSee("shreq"):!canWrite) return "";
   const L=mode==="db"?shiftReqs:(()=>{try{return JSON.parse(localStorage.getItem("magtaal-shiftreq")||"[]")}catch(e){return []}})();
-  const dec=r=>r.state==="approved"||r.state==="rejected"||r.state==="done"; const own=canEditSched(); // зөвхөн эзэмшигч шийднэ
+  const dec=r=>r.state==="approved"||r.state==="rejected"||r.state==="done"; const own=canDecideShift(); // зөвхөн эзэмшигч шийднэ
   const open=L.filter(r=>!dec(r)), done=L.filter(dec);
   const badge=r=>r.state==="approved"?`<span class="shr-dec ok">✓ ${tr("Зөвшөөрсөн")}</span>`:r.state==="rejected"?`<span class="shr-dec no">✕ ${tr("Татгалзсан")}</span>`:r.state==="done"?`<span class="shr-dec done">${tr("Шийдсэн")}</span>`:`<span class="shr-dec wait">⏳ ${tr("Хүлээгдэж буй")}</span>`;
   const acts=r=>!own?"":dec(r)?`<button class="btn small" data-shset="${r.id}|new">↺ ${tr("Буцааж нээх")}</button><button class="btn ghost small" data-shdel="${r.id}" aria-label="Устгах">✕</button>`:`<button class="btn small shr-yes" data-shset="${r.id}|approved">✓ ${tr("Зөвшөөрөх")}</button><button class="btn small shr-no" data-shset="${r.id}|rejected">✕ ${tr("Татгалзах")}</button><button class="btn ghost small" data-shdel="${r.id}" aria-label="Устгах">🗑</button>`;
@@ -1174,7 +1184,8 @@ function schedOpenSpecial(key){
     T.special[iso]={name:nm.slice(0,40),cells:cellsSp}; closeModal(); saveSched(T,tyr); if(iso.slice(0,7)!==schedMonth){ schedMonth=iso.slice(0,7); renderTeam() }
   };
 }
-function editorsListHtml(){ return [...state.editors.keys()].sort().map(em=>`<div class="sl-song"><span class="grow" style="flex:1;overflow:hidden;text-overflow:ellipsis" data-noi18n>${esc(em)}</span><button class="btn ghost small" data-unedit="${esc(em)}" aria-label="Хасах">✕</button></div>`).join("")||`<div class="help" style="margin:0">${tr("Одоогоор хэн ч алга.")}</div>` }
+function permSummary(p){ const on=PERM_KEYS.filter(([k,,d])=>(p&&k in p)?p[k]:d); return on.length?on.map(([,l])=>l.split(" ")[0]).join(" "):tr("Зөвхөн харна") }
+function editorsListHtml(){ return [...state.editors.entries()].sort((a,b)=>((a[1].name||a[0]).localeCompare(b[1].name||b[0],"mn"))).map(([em,d])=>`<div class="sl-song ed-row"><span class="avatar">${esc(((d.name||em)[0]||"?").toUpperCase())}</span><span class="grow" style="flex:1;min-width:0"><div class="t" data-noi18n style="font-weight:700">${d.name?esc(d.name):`<span style="color:var(--muted);font-weight:500">${tr("Нэргүй")}</span>`}</div><div class="s" data-noi18n style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(em)}</div><div class="s" style="font-size:12px;margin-top:2px">${permSummary(d.perm)}</div></span><button class="btn small" data-edperm="${esc(em)}">✎ ${tr("Эрх")}</button><button class="btn ghost small" data-unedit="${esc(em)}" aria-label="Хасах">✕</button></div>`).join("")||`<div class="help" style="margin:0">${tr("Одоогоор хэн ч алга.")}</div>` }
 function schedHtml(){
   const ym=schedMonth, mon=+ym.split("-")[1], yr=schedYear(), D=schedDocs.get(yr), W=schedWeekList(ym,D), can=canEditSched(), ed=can&&schedEditing, rows=(D&&D.rows)||[], cells=(D&&D.cells)||{}, SP=(D&&D.special)||{};
   const cols=schedCols(ym,D);
@@ -1229,7 +1240,7 @@ document.getElementById("teamlist").addEventListener("click",e=>{
   const mv=e.target.closest("[data-schm]"); if(mv){ schedMonth=schedShift(schedMonth,+mv.dataset.schm); renderTeam(); return }
   if(e.target.closest("[data-shreq]")){ schedOpenRequest(); return }
   const sd=e.target.closest("[data-shset]"), sx=e.target.closest("[data-shdel]");
-  if(sd||sx){ if(!canEditSched()) return; // зөвхөн эзэмшигч зөвшөөрөх/татгалзах/устгах
+  if(sd||sx){ if(!canDecideShift()) return; // зөвхөн эзэмшигч зөвшөөрөх/татгалзах/устгах
     const [id,st]=sd?sd.dataset.shset.split("|"):[sx.dataset.shdel,null];
     if(mode==="db"&&fdb){ const r=shiftReqs.find(x=>x.id===id); if(!r) return; if(sx){ confirmBox(tr("Хүсэлтийг устгах уу?"),esc(r.name||""),()=>fdb.collection("shiftReq").doc(id).delete().catch(()=>toast(tr("Устгаж чадсангүй")))) } else fdb.collection("shiftReq").doc(id).update({state:st}).catch(()=>toast(tr("Хадгалж чадсангүй"))) }
     else { let L=JSON.parse(localStorage.getItem("magtaal-shiftreq")||"[]"); if(sx) L=L.filter(x=>x.id!==id); else L=L.map(x=>x.id===id?{...x,state:st}:x); localStorage.setItem("magtaal-shiftreq",JSON.stringify(L)); renderTeam() }
@@ -1325,7 +1336,7 @@ function setEditorCtx(on){
 }
 function openSetItemEditor(setId,idx){
   if(!canEditSongs()&&!lyricsByRequest()){toast("Дуу засахыг зөвхөн эзэмшигч хийнэ");return}
-  const s=state.sets.get(setId); const it=s&&s.items[idx]; if(!it||!canWrite) return;
+  const s=state.sets.get(setId); const it=s&&s.items[idx]; if(!it||!(canWrite&&perm("sets"))) return;
   const song=songOf(it); if(!song){toast("Дуу олдсонгүй");return}
   openEditor(it.songId);
   editCtx={setId,idx,songId:it.songId};
@@ -2117,7 +2128,7 @@ function openSet(id){ if(!setVisOk(state.sets.get(id))){toast(tr("Энэ жаг�
 function renderSetDetail(fillInputs){
   const s=state.sets.get(curSet); if(!s){hide("setSheet");return}
   document.getElementById("sd-title").textContent=s.name||"Жагсаалт";
-  const ro=!canEditSet(), roTeam=!canWrite;
+  const ro=!canEditSet(), roTeam=!(canWrite&&perm("sets"));
   if(fillInputs || document.activeElement?.id!=="sd-name") document.getElementById("sd-name").value=s.name||"";
   if(fillInputs || document.activeElement?.id!=="sd-date") document.getElementById("sd-date").value=s.date||"";
   if(fillInputs || document.activeElement?.id!=="sd-notes") document.getElementById("sd-notes").value=s.notes||"";
@@ -2719,7 +2730,7 @@ document.getElementById("ld-pray").onclick=()=>{
   if(!prayerOf(s)){ if(canEditSet()) openPrayerPicker(lead.setId); else toast(tr("Залбирлын аккорд бичигдээгүй байна")); return }
   prayOpen=!prayOpen; setPrayHide(!prayOpen); renderPrayerPanel();
 };
-function setPrayHide(h){ if(!canWrite) return; const s=state.sets.get(lead.setId); if(!prayerOf(s)||!!s.prayer.hide===h) return; quietSave=true; try{ saveSetFn(lead.setId,x=>{ if(x.prayer){ if(h) x.prayer.hide=true; else delete x.prayer.hide } }) } finally{ setTimeout(()=>quietSave=false,0) } }
+function setPrayHide(h){ if(!(canWrite&&perm("sets"))) return; const s=state.sets.get(lead.setId); if(!prayerOf(s)||!!s.prayer.hide===h) return; quietSave=true; try{ saveSetFn(lead.setId,x=>{ if(x.prayer){ if(h) x.prayer.hide=true; else delete x.prayer.hide } }) } finally{ setTimeout(()=>quietSave=false,0) } }
 document.getElementById("ld-praybox").addEventListener("click",e=>{
   if(e.target.closest("#ld-pfup")||e.target.closest("#ld-pfdn")){ prayFs=Math.min(140,Math.max(24,prayFs+(e.target.closest("#ld-pfup")?8:-8))); try{localStorage.setItem("prayFs",prayFs)}catch(_){ } renderPrayerPanel(); return }
   if(e.target.closest("#ld-pclose")){prayOpen=false;setPrayHide(true);renderPrayerPanel();return}
@@ -3036,7 +3047,7 @@ function openSettings(needKey){
       <textarea class="in" id="st-imp" style="min-height:90px;font-size:12px" placeholder='{"songs":{…},"sets":{…},"members":{…}}'></textarea>
       <button class="btn" id="st-impbtn" style="width:100%;margin-top:6px">⬆ Оруулах</button><div id="st-impmsg" class="help" style="display:none"></div>`:""}
     ${isOwner&&mode==="db"&&me?`<details class="st-ntfy" id="visbox"><summary>👁 ${tr("Харагдах тохиргоо")}</summary><div style="margin-top:8px">${visHtml()}</div></details>`:""}
-    ${isOwner&&mode==="db"&&me?`<details class="st-ntfy" id="edbox"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt" id="edcnt">${state.editors.size}</span></summary><div class="help" style="margin:8px 0">${tr("Энд нэмсэн Gmail хаягтай хүн нэвтэрмэгц жагсаалт үүсгэж, засах боломжтой болно. Дууны сан, гишүүдийг зөвхөн та засна.")}</div><div id="edlist">${editorsListHtml()}</div><div class="row" style="margin-top:8px"><input class="in" id="newEditor" type="email" placeholder="нэр@gmail.com" style="flex:1"><button class="btn primary" id="addEditor">${tr("Нэмэх")}</button></div></details>`:""}
+    ${isOwner&&mode==="db"&&me?`<details class="st-ntfy" id="edbox"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt" id="edcnt">${state.editors.size}</span></summary><div class="help" style="margin:8px 0">${tr("Энд нэмсэн Gmail хаягтай хүн нэвтэрмэгц засах эрхтэй болно. «✎ Эрх» товчоор хүн бүрийн нэр, юуг засахыг сонгоно.")}</div><div id="edlist">${editorsListHtml()}</div><div class="row" style="margin-top:8px"><input class="in" id="newEditorName" placeholder="${tr("Нэр")}" style="flex:1;min-width:110px"><input class="in" id="newEditor" type="email" placeholder="нэр@gmail.com" style="flex:2;min-width:160px"><button class="btn primary" id="addEditor">${tr("Нэмэх")}</button></div></details>`:""}
     ${isOwner&&mode==="db"&&me?`<details class="st-ntfy"><summary>📲 ${tr("Утасны мэдэгдэл")}${ntfyTopic?` <span class="st-on">● ${tr("Идэвхтэй")}</span>`:""}</summary><div id="ntfybox"></div></details>`:""}
     <h3 class="sub">Зурагнаас таних (заавал биш)</h3>
     <div class="help" style="margin:0 0 8px">${needKey?"<b>Зураг таних функцэд Claude API түлхүүр хэрэгтэй.</b><br>":""}console.anthropic.com дээрээс авсан түлхүүрээ оруулна. Энэ төхөөрөмж дээр л хадгалагдана, хэнд ч харагдахгүй. Нэг дуу таниулахад ойролцоогоор хэдэн цент зарцуулна.</div>
@@ -3066,11 +3077,24 @@ document.addEventListener("click",async e=>{ // ⚙ тохиргоо дотор�
   if(e.target.id==="addEditor"){
     const v=document.getElementById("newEditor").value.trim().toLowerCase();
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){toast("Зөв и-мэйл хаяг оруулна уу");return}
-    try{await fdb.collection("editors").doc(v).set({addedAt:Date.now()});document.getElementById("newEditor").value="";toast("Нэмлээ")}catch(err){handleWriteErr(err)}
+    const nm=(document.getElementById("newEditorName").value||"").trim().slice(0,60);
+    try{await fdb.collection("editors").doc(v).set({addedAt:Date.now(),name:nm,perm:{...PERM_DEF}});document.getElementById("newEditor").value="";document.getElementById("newEditorName").value="";toast("Нэмлээ")}catch(err){handleWriteErr(err)}
   }
+  const pe=e.target.closest("[data-edperm]"); if(pe){ openEditorPerm(pe.dataset.edperm); return }
   const u=e.target.closest("[data-unedit]");
-  if(u){try{await fdb.collection("editors").doc(u.dataset.unedit).delete()}catch(err){handleWriteErr(err)}}
+  if(u){ const em=u.dataset.unedit; confirmBox(tr("Засах эрхийг хасах уу?"),esc(edName(em)||em),async()=>{try{await fdb.collection("editors").doc(em).delete()}catch(err){handleWriteErr(err)}}) }
 });
+function openEditorPerm(em){
+  if(!isOwner) return; const d=state.editors.get(em)||{}; const p={...PERM_DEF,...(d.perm||{})};
+  openModal(`<h2>✎ ${tr("Засах эрх")}</h2><div class="help" data-noi18n style="margin:0 0 10px">${esc(em)}</div>
+    <div class="cp-lbl">${tr("Нэр")}</div><div><input class="in" id="ep-name" value="${esc(d.name||"")}" placeholder="${tr("Жишээ: Номуун")}" maxlength="60" style="width:100%"></div>
+    <div class="cp-lbl" style="margin-top:12px">${tr("Юуг засах эрхтэй вэ?")}</div>
+    <table class="vis-t"><tbody>${PERM_KEYS.map(([k,l])=>`<tr><td data-noi18n>${tr(l)}</td><td style="text-align:right"><label class="vis-sw"><input type="checkbox" data-ep="${k}" ${p[k]?"checked":""}><span></span></label></td></tr>`).join("")}</tbody></table>
+    <div class="help" style="margin:8px 0 0">${tr("Унтраасан зүйлийг тэр хүн зөвхөн харна. Энэ цонх зөвхөн танд харагдана.")}</div>
+    <div class="row" style="gap:8px;margin-top:16px"><button class="btn" style="flex:1" onclick="closeModal()">${tr("Болих")}</button><button class="btn primary" style="flex:1" id="ep-ok">${tr("Хадгалах")}</button></div>`);
+  document.getElementById("ep-ok").onclick=async()=>{ const name=document.getElementById("ep-name").value.trim().slice(0,60); const perm={}; document.querySelectorAll("[data-ep]").forEach(c=>perm[c.dataset.ep]=c.checked);
+    try{ await fdb.collection("editors").doc(em).set({name,perm},{merge:true}); closeModal(); toast(tr("Хадгаллаа")) }catch(err){ handleWriteErr(err) } };
+}
 
 /* ---------------- Хэл / Language (MN ⇄ EN) ---------------- */
 const I18N={

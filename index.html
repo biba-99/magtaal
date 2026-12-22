@@ -651,8 +651,8 @@ function canPropose(){return mode==="db"&&!!me&&!isEditor}
 function canEditSet(){return canWrite||canPropose()}
 function canEditMembers(){return mode!=="db"||isOwner}
 /* ---------- Харагдах тохиргоо: эзэмшигч аль хэсгийг хэнд харуулахыг сонгоно ---------- */
-const VIS_KEYS=[["sched","📅 Хуваарь"],["shreq","🔔 Ээлжийн хүсэлтүүд"],["editors","✏️ Засах эрхтэй хүмүүс"],["members","👥 Багийн гишүүд"]];
-const VIS_DEF={guest:{sched:true,shreq:false,editors:false,members:false},editor:{sched:true,shreq:true,editors:false,members:true}};
+const VIS_KEYS=[["sched","📅 Хуваарь"],["shreq","🔔 Ээлжийн хүсэлтүүд"],["editors","✏️ Засах эрхтэй хүмүүс"],["members","👥 Багийн гишүүд"],["sets","📋 Жагсаалт"]];
+const VIS_DEF={guest:{sched:true,shreq:false,editors:false,members:false,sets:true},editor:{sched:true,shreq:true,editors:false,members:true,sets:true}};
 let vis=structuredClone(VIS_DEF), visUnsub=null;
 function canSee(k){ if(mode!=="db") return true; if(isOwner) return true; return !!(isEditor?vis.editor:vis.guest)[k] }
 function applyVisSubs(){
@@ -666,6 +666,8 @@ function applyVisSubs(){
   if(!wantE&&unsubEditors){ unsubEditors(); unsubEditors=null; state.editors=new Map() }
   if(!canSee("shreq")&&shiftUnsub){ try{shiftUnsub()}catch(e){} shiftUnsub=null; shiftReqs=[] }
   if(canSee("shreq")) loadShiftReqs();
+  if(canSee("sets")&&!unsubSets) unsubSets=subscribe("sets",()=>{ unsubSets=null });
+  if(!canSee("sets")&&unsubSets){ unsubSets(); unsubSets=null; serverSets=new Map(); try{overlayDrafts()}catch(e){} }
   if(!canSee("sched")&&schedLoaded){ try{schedUnsub&&schedUnsub()}catch(e){} schedUnsub=null; schedLoaded=false; schedDocs=new Map() }
 }
 function watchVis(){
@@ -679,7 +681,7 @@ function visHtml(){
 document.addEventListener("change",async e=>{
   const c=e.target.closest("[data-vis]"); if(!c||!isOwner||!fdb) return;
   const [g,k]=c.dataset.vis.split("|"); const prev=vis[g][k]; vis[g][k]=c.checked;
-  try{ await fdb.doc("config/visibility").set({[g]:{[k]:c.checked}},{merge:true}); toast(tr("Хадгаллаа")) }
+  try{ await fdb.doc("config/visibility").set({guest:{...vis.guest},editor:{...vis.editor}}); toast(tr("Хадгаллаа")) }
   catch(err){ vis[g][k]=prev; c.checked=prev; toast(tr("Хадгалж чадсангүй")) }
   renderAll();
 });
@@ -713,7 +715,7 @@ function canGroup(){return mode!=="db"||isOwner||(isEditor&&canWrite)}
 function canManageGroup(g){if(!g) return false; if(mode!=="db"||isOwner) return true; return isEditor&&canWrite&&!!g.by&&g.by===myEmail()}
 function groupsSorted(){return [...state.groups].sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||""))}
 function groupSongIds(g){return (g&&g.songs||[]).filter(id=>state.songs.has(id))}
-let unsubMembers=null, unsubEditors=null, unsubReq=null;
+let unsubMembers=null, unsubEditors=null, unsubReq=null, unsubSets=null;
 /* ---- Засварын хүсэлт (proposals) ---- */
 let drafts={}, serverSets=new Map(), pendReqs=new Map(), myReqs=new Map();
 const DRAFT_LS="magtaal-drafts-v1";
@@ -726,7 +728,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797990000";
+const APP_BUILD="1797995000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -839,7 +841,7 @@ function init(){
   fdb=firebase.firestore(); auth=firebase.auth();
   mode="db"; setStatus("");
   const timer=setTimeout(()=>{if(!state.songs.size){showNotice("Сантай холбогдох хүлээгдэж байна. Интернэтээ шалгана уу.")}},10000);
-  subscribe("songs"); subscribe("sets"); subscribe("groups",()=>{});
+  subscribe("songs"); unsubSets=subscribe("sets",()=>{ unsubSets=null }); subscribe("groups",()=>{});
   fdb.collection("songs").limit(1).get().then(()=>clearTimeout(timer)).catch(()=>{});
   document.getElementById("authBtn").style.display="";
   auth.getRedirectResult().catch(e=>toast("Нэвтэрч чадсангүй: "+(e.message||e.code)));
@@ -908,6 +910,7 @@ function songsSorted(){return [...state.songs.entries()].sort((a,b)=>createdOf(b
 
 function renderAll(){
   loadRoles();
+  try{ const sb=document.querySelector('.tabs [data-tab="sets"]'); const ok=canSee("sets"); if(sb){ sb.style.display=ok?"":"none"; if(!ok&&tab==="sets") document.querySelector('.tabs [data-tab="songs"]').click() } if(!ok){ if(document.getElementById("lead").classList.contains("on")) closeLead(); if(document.getElementById("setSheet").classList.contains("on")) hide("setSheet") } }catch(e){}
   renderSongs(); renderSets(); renderTeam(); renderFeedback(); renderNtfy();
   if(document.getElementById("songSheet").classList.contains("on")) renderSongView();
   if(document.getElementById("setSheet").classList.contains("on")) renderSetDetail(false);

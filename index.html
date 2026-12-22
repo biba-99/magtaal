@@ -357,6 +357,20 @@ button,a,.item,.chip,.song,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{-
 .pressed{transform:scale(.96)!important;box-shadow:inset 0 0 0 100vmax rgba(180,83,42,.2)!important;filter:brightness(.93)}
 @media (prefers-color-scheme: dark){.pressed{box-shadow:inset 0 0 0 100vmax rgba(228,138,92,.28)!important;filter:brightness(1.2)}}
 .pressed.item,.pressed.song,.pressed.tm-card,.pressed.ld-item{transform:scale(.985)!important}
+/* ---- Маягтууд, мөргөлийн дараах яриа ---- */
+textarea.in.fm-ta{min-height:0;font-family:inherit;font-size:16px;line-height:1.4;resize:vertical}
+.fm-hd{font-weight:700;margin:18px 0 6px;font-size:14px}.fm-f{margin-top:4px}.fm-f .chips{flex-wrap:wrap}.fm-f .chip{padding:9px 14px;font-size:14px}
+.fm-f.sc{display:flex;align-items:center;gap:10px;margin-top:8px}.fm-f.sc label{flex:1;margin:0;color:var(--ink);font-size:14px}.fm-f.sc .fm-seg{width:210px;flex:none}
+.fm-seg{display:flex;gap:4px}.fm-seg button{flex:1;min-width:0;height:42px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:700;padding:0}.fm-seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.fm-song{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}.fm-st{margin-bottom:8px}.fm-st small{color:var(--accent);font-weight:700}.fm-hard{margin-top:8px}
+.fm-ck{display:flex;align-items:center;gap:10px;padding:9px 0;min-height:40px;font-size:15px}.fm-ck input{width:20px;height:20px;flex:none;accent-color:var(--accent)}.fm-ck span{flex:1}.fm-ck small{color:var(--muted)}
+.fm-kv{display:grid;gap:8px;margin-top:10px;font-size:14px}.fm-kv small,.fm-lead>small{color:var(--muted);font-size:12px}.fm-sg{display:flex;gap:10px;align-items:center}
+.fm-lv{flex:none;width:34px;text-align:center;border-radius:8px;padding:2px 0;font-weight:700;font-size:13px;background:var(--accent-soft);color:var(--accent)}.fm-lv.lo{background:#FDE2E2;color:#991B1B}.fm-lv.hi{background:#DCFCE7;color:#166534}.fm-lv.no{background:var(--line);color:var(--muted)}
+.fm-lead{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}.fm-ar{margin-left:auto;color:var(--muted)}details.shr>summary::-webkit-details-marker{display:none}
+.fm-bar{height:6px;border-radius:9px;background:var(--line);margin-top:6px;overflow:hidden}.fm-bar i{display:block;height:100%;background:var(--ok)}
+.tk-q{margin-bottom:12px}.tk-q>button{border:0;background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:9px 13px;font-weight:600;font-size:14px;text-align:left}.tk-q.on>button{border-color:var(--accent);color:var(--accent)}
+.tk-b{position:relative;width:fit-content;max-width:85%;margin:6px 0 0 22px;padding:7px 30px 8px 12px;border-radius:14px;background:var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}.tk-b.me{margin-left:auto;background:var(--accent-soft)}.tk-b small{display:block;color:var(--muted);font-size:11px}.tk-b button{position:absolute;right:2px;top:2px;border:0;background:none;color:var(--muted);width:28px;height:28px;font-size:12px}
+.tk-in{border-top:1px dashed var(--line);padding-top:10px}.tk-now{font-size:13px;color:var(--accent);font-weight:600;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -387,6 +401,7 @@ button,a,.item,.chip,.song,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{-
   <!-- TEAM -->
   <section class="view" id="v-team">
     <div class="list" id="teamlist"></div>
+    <div id="formsbox"></div>
     <div id="fbbox"></div>
   </section>
 </div>
@@ -671,8 +686,8 @@ function canEditSet(){return (canWrite&&perm("sets"))||canPropose()}
 function canSaveCol(col){ return col==="sets"?(canWrite&&perm("sets")):col==="songs"?canEditSongs():col==="members"?canEditMembers():col==="groups"?canGroup():canWrite }
 function canEditMembers(){return mode!=="db"||isOwner||perm("members")}
 /* ---------- Харагдах тохиргоо: эзэмшигч аль хэсгийг хэнд харуулахыг сонгоно ---------- */
-const VIS_KEYS=[["sched","📅 Хуваарь"],["shreq","🔔 Ээлжийн хүсэлтүүд"],["editors","✏️ Засах эрхтэй хүмүүс"],["members","👥 Багийн гишүүд"],["enc","🏕 Энкаунт хуваарь"]];
-const VIS_DEF={guest:{sched:true,shreq:false,editors:false,members:false,enc:true},editor:{sched:true,shreq:true,editors:false,members:true,enc:true}};
+const VIS_KEYS=[["sched","📅 Хуваарь"],["shreq","🔔 Ээлжийн хүсэлтүүд"],["editors","✏️ Засах эрхтэй хүмүүс"],["members","👥 Багийн гишүүд"],["enc","🏕 Энкаунт хуваарь"],["forms","📝 Маягтууд"],["talk","☕ Мөргөлийн дараах яриа"]];
+const VIS_DEF={guest:{sched:true,shreq:false,editors:false,members:false,enc:true,forms:false,talk:false},editor:{sched:true,shreq:true,editors:false,members:true,enc:true,forms:true,talk:true}};
 let vis=structuredClone(VIS_DEF), visUnsub=null;
 function canSee(k){ if(mode!=="db") return true; if(isOwner) return true; return !!(isEditor?vis.editor:vis.guest)[k] }
 function applyVisSubs(){
@@ -746,7 +761,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798006000";
+const APP_BUILD="1798099200";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -932,7 +947,7 @@ function renderAll(){
   loadRoles();
   try{ applyAutoSun() }catch(e){}
   try{ if(curSet&&state.sets.get(curSet)&&!setVisOk(state.sets.get(curSet))){ if(document.getElementById("lead").classList.contains("on")) closeLead(); if(document.getElementById("setSheet").classList.contains("on")) hide("setSheet") } }catch(e){}
-  renderSongs(); renderSets(); renderTeam(); renderFeedback(); renderNtfy();
+  renderSongs(); renderSets(); renderTeam(); renderForms(); renderFeedback(); renderNtfy();
   if(document.getElementById("songSheet").classList.contains("on")) renderSongView();
   if(document.getElementById("setSheet").classList.contains("on")) renderSetDetail(false);
   if(document.getElementById("lead").classList.contains("on")) renderLead();
@@ -2882,6 +2897,224 @@ document.addEventListener("click",async e=>{ // ⚙ тохиргоо дотор�
   if(b.id==="nt-copy"){ try{await navigator.clipboard.writeText(ntfyTopic);toast(tr("Хуулсан"))}catch(err){document.getElementById("nt-topic").select()} return }
   if(b.id==="nt-test"){ b.disabled=true; const ok=await ntfySend("Магтаалын баг","🔔 Туршилтын мэдэгдэл — тохиргоо ажиллаж байна!",ntfyTopic); b.disabled=false; toast(ok?tr("Илгээлээ — утсаа шалгаарай"):tr("Илгээж чадсангүй")) }
 });
+/* ================== Маягтууд + Мөргөлийн дараах яриа (Баг цэсэнд нуугдсан) ==================
+   formSub/{id} — илгээсэн маягт (ахлагч + илгээсэн хүн өөрөө уншина)
+   onboard/{id} — шинэ гишүүний эхний 90 хоног (ахлагч + бүртгэсэн Gmail-үүд)
+   talk/{id}    — мөргөлийн дараах яриа (config/visibility → talk) */
+const FM_LS="magtaal-forms-v1", FM_DRAFT="magtaal-form-draft-v1";
+const ROMAN=["I","II","III","IV","V"];
+const RD_LV=["Сонссон","Бүтцийг нь мэднэ","Аккорд харж тоглоно / дуулна","Зогсолтгүй, шилжилтийг мэднэ","Удирдаж чадна"];
+let fmSubs=[], fmOn=[], fmTalk=[], fmUn=[], fmSig="", fmErr={}, fmOpen=false, tkOpen=false, tkWeek=null, tkQ="0";
+const fmBoss=()=>mode!=="db"||isOwner;
+const fmP=s=>{ try{ return JSON.parse(s||"{}")||{} }catch(e){ return {} } };
+const fmAuthor=()=>myName||(me&&me.displayName)||(()=>{ try{ return localStorage.getItem("magtaal-form-name")||"" }catch(e){ return "" } })();
+const fmDate=iso=>{ if(!iso) return ""; const [y,m,d]=String(iso).split("-"); return d?`${y}.${m}.${d}`:`${y}.${m}` };
+const fmAdd=(iso,n)=>{ const [y,m,d]=iso.split("-").map(Number); return schedIso(new Date(y,m-1,d+n)) };
+/* сар нэмэх: 1/31 + 1 сар = 2-р сарын сүүлийн өдөр */
+const fmMonth=iso=>{ const [y,m,d]=iso.split("-").map(Number); return schedIso(new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate()))) };
+const lastSunday=()=>{ const d=new Date(); d.setDate(d.getDate()-d.getDay()); return schedIso(d) };
+
+const FM_KINDS={
+ ready:{i:"🎯",t:"Энэ долоо хоногийн бэлтгэл",s:"Дуу бүр дээр I–V гэж дарна. 1 минут."},
+ year:{i:"🌤",t:"Жилийн яриа",s:"Уулзахын өмнө бодоод ирэх хэдэн асуулт.",f:[
+  ["a","Сүүлийн үед хэр байна даа? Амьдрал, гэр бүл, ажил, итгэл…","long"],
+  ["b","Сард хэдэн Ням гарагт үйлчилбэл танд зүгээр вэ?","one",["1","2","3"]],
+  ["c","Аль үйлчлэл дээрээ өсмөөр, эсвэл юуг шинээр үзмээр байна?","short"],
+  ["d","Одоо юу нь хамгийн хэцүү байна?","long"],
+  ["e","Энэ жил сурмаар байгаа нэг зүйл","short"],
+  ["f","Бид юугаар туслах вэ?","many",["Хичээл","Зөвлөгч","Видео хичээл","Хамт дасгал хийх","Цаг чөлөө"]],
+  ["g","Ахлагч юуг илүү сайн хийж болох вэ?","long"],
+  ["h","Цаашид?","one",["Үргэлжлүүлнэ","1 сар амармаар байна","Багаас гармаар байна"]]]},
+ rest:{i:"😴",t:"Амрах / багаас гарах",s:"Товчхон бичээд илгээхэд ахлагч тантай ярилцана.",f:[
+  ["a","Та юу хүсэж байна?","one",["1 сар амармаар байна","Багаас гармаар байна"]],
+  ["b","Хэзээнээс?","date"],
+  ["c","Тэр хугацаанд хуваарьт орсон өдөр байгаа юу?","short"],
+  ["d","Таны оронд хэн үйлчилж болох вэ?","short"],
+  ["e","Ахлагчид хэлэх зүйл (заавал биш, зөвхөн хүссэнээ бичнэ)","long"]],
+  lead:["Биечлэн баярлалаа гэж хэлсэн","Хуваариас нь чөлөөлж, орлох хүн олсон","Хэрэгтэй зүйлсийг хүлээлцсэн (хөгжим, түлхүүр, эрх)","Багт хэрхэн хэлэхээ тохирсон","Дахин ярилцах өдрөө тохирсон"]},
+ listen:{i:"🎧",t:"Хөгжмийн сонсголт",s:"Шинэ хүнийг сонсох үед бөглөнө. Зөвхөн ахлагч харна.",boss:true,f:[
+  ["n","Хэнийг сонсож байна?","short"],["r","Үүрэг","short"],["s","Тоглосон, дуулсан дуу","short"],
+  ["_1","1 = эрт байна · 3 = ихэнх Ням гарагт бэлэн · 5 = бусдыг хөтөлж чадна","head"],
+  ["a","Хэмнэл тогтвортой","scale"],["b","Нот, аялгуу зөв","scale"],["c","Зөөлөн, хүчтэйг ялгаж тоглодог","scale"],["d","Бусдыг сонсож нийлдэг","scale"],["e","Өгсөн дуундаа бэлдсэн","scale"],["f","Зөвлөгөө авч өөрчилдөг","scale"],
+  ["_2","Дуучин бол","head"],["g","Аялгууг ганцаараа барьдаг","scale"],["h","Хоолой хувааж дуулдаг","scale"],["i","Амьсгал, хоолойн хяналт","scale"],
+  ["_3","Хөгжимчин бол","head"],["j","Аккорд харж тоглодог","scale"],["k","Хамтлагийн дунд зайгаа мэддэг","scale"],
+  ["l","Хүний хувьд","many",["Чуулгандаа тогтмол ирдэг","Сурах хүсэлтэй","Хүнтэй эелдэг","Цаг гаргахад бэлэн"]],
+  ["m","Хоёр давуу тал","long"],["o","Дараагийн нэг, хоёр алхам","long"],
+  ["p","Хариу","one",["Тийм","Одоохондоо биш","Өөр үйлчлэл"]],["q","Хариу хэлэх өдөр","date"]]}
+};
+const ON_SEC=[
+ ["Анхны бэлтгэлээс өмнө",[["c1","Ахлагчтай кофе ууж танилцсан","А"],["c2","Гарын авлагыг уншиж, тохиролцоонд гарын үсэг зурсан","Ш"],["c3","Апп-д нэвтэрч, хуваариа харж чаддаг болсон","А Ш"],["c4","Дуу, аккорд, бичлэгээ апп-аас олж чаддаг","З"],["c5","Тайз, хөгжим, пульттэй танилцсан","З"]]],
+ ["Дагаж суралцах — 8 бэлтгэл",[["s1","1","З"],["s2","2","З"],["s3","3","З"],["s4","4","З"],["s5","5","З"],["s6","6","З"],["s7","7","З"],["s8","8","З"]]],
+ ["Анхны үйлчлэл",[["f1","Анхаарах нэг зүйлийг нь хэлж өгсөн","А"],["f2","Мөргөлийн өмнө урам хайрласан","А"],["f3","Долоо хоногийн дундуур: нэг магтаал, нэг алхам","А"]]],
+ ["30 дахь өдөр",[["d1","Ахлагчтай уулзсан","А Ш"],["d2","Нэг мөргөлийн бичлэгээ өөрөө сонссон","Ш"]]],
+ ["60 дахь өдөр",[["e1","Сард хэдэн удаа үйлчлэхээ ярилцсан","А Ш"],["e2","Зөвлөгч юу сайн байгааг нь хэлсэн","З"]]],
+ ["90 дэх өдөр",[["g1","Багтаа дассан эсэхээ ярилцсан","А Ш"],["g2","Дараа нь сурах нэг зүйлээ сонгосон","Ш"]]]
+];
+const TK_Q=[["👏","Юу сайхан болов?"],["🛠","Юуг засах вэ?"],["🔎","Юу дутсан бэ?"],["❓","Юу ойлгомжгүй байв?"],["🙏","Хэнд баярлалаа гэж хэлэх вэ?"],["📌","Дараагийн алхам: юуг, хэн, хэзээ?"]];
+
+/* ---------- Сан ---------- */
+function fmLocal(){ const o=fmP((()=>{try{return localStorage.getItem(FM_LS)}catch(e){return ""}})()); return {formSub:[],onboard:[],talk:[],...o} }
+function fmApplyLocal(){ const o=fmLocal(); fmSubs=o.formSub; fmOn=o.onboard; fmTalk=o.talk }
+async function fmPut(col,id,data,merge){
+  if(mode==="db"&&fdb){ const r=fdb.collection(col).doc(id); return merge?r.update(data):r.set(data) }
+  const o=fmLocal(), L=o[col], k=L.findIndex(x=>x.id===id); if(k<0) L.unshift({id,...data}); else L[k]=merge?{...L[k],...data}:{id,...data};
+  localStorage.setItem(FM_LS,JSON.stringify(o)); fmApplyLocal(); renderForms();
+}
+async function fmDel(col,id){
+  if(mode==="db"&&fdb) return fdb.collection(col).doc(id).delete();
+  const o=fmLocal(); o[col]=o[col].filter(x=>x.id!==id); localStorage.setItem(FM_LS,JSON.stringify(o)); fmApplyLocal(); renderForms();
+}
+function fmWatch(){
+  if(mode==="local"){ if(fmSig!=="local"){ fmSig="local"; fmApplyLocal() } return }
+  if(mode!=="db"||!fdb) return;
+  const em=myEmail(), fo=canSee("forms"), ta=canSee("talk"), sig=[em,isOwner,isEditor,fo,ta].join("|"); if(sig===fmSig) return; fmSig=sig;
+  fmUn.forEach(u=>{try{u()}catch(e){}}); fmUn=[]; fmSubs=[]; fmOn=[]; fmTalk=[]; fmErr={};
+  const sub=(k,q,set)=>{ try{ fmUn.push(q.onSnapshot(sn=>{ delete fmErr[k]; set(sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))); renderForms(); renderFbBadge() },e=>{ fmErr[k]=e&&e.code||"err"; renderForms() })) }catch(e){} };
+  if(fo&&em){ const s=fdb.collection("formSub"), o=fdb.collection("onboard");
+    sub("formSub",isOwner?s:s.where("by","==",em),L=>fmSubs=L); sub("onboard",isOwner?o:o.where("emails","array-contains",em),L=>fmOn=L) }
+  if(ta) sub("talk",fdb.collection("talk").orderBy("createdAt","desc").limit(300),L=>fmTalk=L);
+}
+function fmFail(e){ toast(e&&e.code==="permission-denied"?tr("Илгээх эрх алга — ахлагчид хэлнэ үү"):tr("Илгээж чадсангүй — дахин оролдоно уу")) }
+
+/* ---------- Баг цэс дэх харагдац ---------- */
+function fmNew(){ return isOwner?fmSubs.filter(x=>x.state==="new"&&x.by!==myEmail()).length:0 }
+function renderForms(){
+  const el=document.getElementById("formsbox"); if(!el) return; fmWatch();
+  if(mode==="loading"){ el.innerHTML=""; return }
+  const act=document.activeElement, ti=act&&act.id==="tk-in"?[act.selectionStart,act.selectionEnd]:null, dr=document.getElementById("tk-in")?.value||"", dn=document.getElementById("tk-name")?.value;
+  const open=new Set([...el.querySelectorAll("details[data-k][open]")].map(d=>d.dataset.k));
+  el.innerHTML=(canSee("forms")?formsHtml(open):"")+(canSee("talk")?talkHtml():"");
+  const w=document.getElementById("fm-wrap"), t=document.getElementById("tk-wrap");
+  const hint=(d,v)=>{ const h=d.querySelector(".tm-hint"); if(h) h.textContent=v?tr("Нуух"):tr("Харах") };
+  if(w) w.ontoggle=()=>{ fmOpen=w.open; hint(w,fmOpen) };
+  if(t) t.ontoggle=()=>{ tkOpen=t.open; hint(t,tkOpen) };
+  const ta=document.getElementById("tk-in"); if(ta){ ta.value=dr; if(dn!=null&&document.getElementById("tk-name")) document.getElementById("tk-name").value=dn; if(ti){ ta.focus(); try{ta.setSelectionRange(...ti)}catch(e){} } }
+}
+function fmRulesNote(k){ return fmErr[k]?`<div class="help" style="margin:0 0 10px">${isOwner?tr("Firebase дээр энэ хэсгийн дүрэм нэмэгдээгүй байна. Rules хэсэгт шинэ дүрмээ нэмээд Publish дарна уу."):tr("Энэ хэсэг одоохондоо нээгдээгүй байна.")}</div>`:"" }
+function formsHtml(open){
+  const boss=fmBoss(), n=fmNew();
+  const btn=(k,i,t,s)=>`<button class="item" data-fm="${k}"><span style="font-size:22px">${i}</span><span class="grow"><div class="t" style="white-space:normal">${tr(t)}</div><div class="s">${tr(s)}</div></span></button>`;
+  const cards=Object.entries(FM_KINDS).filter(([,f])=>!f.boss||boss).map(([k,f])=>btn(k,f.i,f.t,f.s)).join("");
+  const mine=!boss&&fmSubs.length?`<details class="shreq-done" data-k="mine" ${open.has("mine")?"open":""}><summary>${tr("Миний илгээсэн")} (${fmSubs.length})</summary>${fmSubs.map(x=>subCard(x,false,open)).join("")}</details>`:"";
+  const fresh=fmSubs.filter(x=>x.state==="new"), old=fmSubs.filter(x=>x.state!=="new");
+  const inbox=boss?`<div class="shreq-h" style="margin-top:14px">📥 ${tr("Ирсэн маягт")}${fresh.length?` <span class="shreq-n">${fresh.length}</span>`:""}<span class="shreq-lock">🔒 ${tr("Зөвхөн танд харагдана")}</span></div>${fresh.length?fresh.map(x=>subCard(x,true,open)).join(""):`<div class="shreq-empty">${tr("Шинэ маягт алга.")}</div>`}${old.length?`<details class="shreq-done" data-k="old" ${open.has("old")?"open":""}><summary>${tr("Үзсэн")} (${old.length})</summary>${old.map(x=>subCard(x,true,open)).join("")}</details>`:""}`:"";
+  const onb=boss||fmOn.length?`<div class="shreq-h" style="margin-top:14px">🌱 ${tr("Шинэ гишүүний эхний 90 хоног")}</div>${fmOn.map(o=>onCard(o)).join("")||`<div class="shreq-empty">${tr("Одоогоор шинэ гишүүн алга.")}</div>`}${boss?`<button class="btn small" data-onnew="1">＋ ${tr("Шинэ гишүүн нэмэх")}</button>`:""}`:"";
+  return `<details class="tm-wrap" id="fm-wrap" ${fmOpen?"open":""}><summary>📝 ${tr("Маягтууд")}${n?` <span class="shreq-n">${n}</span>`:""}<span class="tm-hint">${fmOpen?tr("Нуух"):tr("Харах")}</span></summary>${fmRulesNote("formSub")}<div class="list" style="margin-top:0">${cards}</div>${mine}${onb}${inbox}</details>`;
+}
+function fmVal(f,v){ const [,,ty]=f; if(v==null||v===""||(Array.isArray(v)&&!v.length)) return ""; if(ty==="date") return fmDate(v); if(ty==="scale") return `${v} / 5`; return Array.isArray(v)?v.join(", "):String(v) }
+function subCard(x,boss,open){
+  const F=FM_KINDS[x.kind]; if(!F) return ""; const b=fmP(x.body), L=fmP(x.lead); let inner="";
+  if(x.kind==="ready"){ const s=b.songs||[], low=s.filter(q=>q.v&&q.v<3).length;
+    inner=`<div class="fm-kv">${s.map(q=>`<div class="fm-sg"><span class="fm-lv${q.v?(q.v<3?" lo":q.v>3?" hi":""):" no"}">${q.v?ROMAN[q.v-1]:"–"}</span><span data-noi18n>${esc(q.t)}${q.n?` <small>${esc(q.n)}</small>`:""}</span></div>`).join("")}</div>${b.note?`<div class="shr-r" data-noi18n>${esc(b.note)}</div>`:""}`;
+    var tag=low?`<span class="shr-st no">${low} ${tr("дуу III-д хүрээгүй")}</span>`:s.length&&s.every(q=>q.v)?`<span class="shr-st ok">✓ ${tr("Бэлэн")}</span>`:"";
+  } else { inner=`<div class="fm-kv">${F.f.map(f=>{ if(f[2]==="head") return ""; const v=fmVal(f,b[f[0]]); return v?`<div><small>${tr(f[1])}</small><div data-noi18n style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(v)}</div></div>`:"" }).join("")}</div>`;
+    var tag=(x.kind==="rest"&&b.a)||(x.kind==="listen"&&b.p)?`<span class="shr-st">${esc(b.a&&x.kind==="rest"?b.a:b.p)}</span>`:"";
+    if(boss&&F.lead) inner+=`<div class="fm-lead"><small>${tr("Ахлагчийн хийх зүйл")}</small>${F.lead.map((t,i)=>`<label class="fm-ck"><input type="checkbox" data-fmlead="${x.id}|${i}" ${L[i]?"checked":""}> <span>${tr(t)}</span></label>`).join("")}</div>`;
+  }
+  return `<details class="shr" data-k="${esc(x.id)}" ${open&&open.has(x.id)?"open":""}><summary class="shr-top" style="cursor:pointer;list-style:none"><span>${F.i}</span><b data-noi18n>${esc(x.kind==="listen"&&b.n?b.n:x.name||"")}</b><span class="shr-d">${tr(F.t)}${b.week?` · ${fmDate(b.week)}`:""}</span>${tag}<span class="fm-ar">▾</span></summary>${inner}<div class="shr-foot"><span data-noi18n>${fmtTime(x.createdAt)}</span><span style="flex:1"></span>${boss?`${x.state==="new"?`<button class="btn small" data-fmread="${x.id}">✓ ${tr("Үзсэн")}</button>`:""}<button class="btn ghost small" data-fmdel="${x.id}" aria-label="Устгах">🗑</button>`:""}</div></details>`;
+}
+function onCard(o){ const all=ON_SEC.flatMap(s=>s[1]), n=all.filter(c=>(o.checks||{})[c[0]]).length;
+  return `<button class="item" data-on="${o.id}" style="margin-bottom:8px"><span class="avatar">${esc((o.name||"?")[0].toUpperCase())}</span><span class="grow"><div class="t" data-noi18n>${esc(o.name)}</div><div class="s">${o.mentor?tr("Зөвлөгч")+": "+esc(o.mentor)+" · ":""}${n} / ${all.length}</div><div class="fm-bar"><i style="width:${Math.round(n/all.length*100)}%"></i></div></span></button>` }
+
+/* ---------- Маягт бөглөх ---------- */
+let fmCur=null;
+function fmDraft(k,v){ try{ const o=fmP(localStorage.getItem(FM_DRAFT)); if(v===undefined) return o[k]||{}; if(v===null) delete o[k]; else o[k]=v; localStorage.setItem(FM_DRAFT,JSON.stringify(o)) }catch(e){} return {} }
+function fmReadySets(){ const t=schedIso(new Date()); const L=visSets().filter(([,s])=>(s.items||[]).length); const up=L.filter(([,s])=>(s.date||"")>=t).sort((a,b)=>a[1].date.localeCompare(b[1].date)); return [...up,...L.filter(x=>!up.includes(x))].slice(0,12) }
+function fmField(f,v){ const [k,l,ty,o]=f;
+  if(ty==="head") return `<div class="fm-hd">${tr(l)}</div>`;
+  const chip=(x,on,lab)=>`<button type="button" class="chip${on?" on":""}" data-fv="${k}|${esc(x)}">${lab||tr(x)}</button>`;
+  const c=ty==="long"?`<textarea class="in fm-ta" data-fk="${k}" rows="3" maxlength="1000">${esc(v||"")}</textarea>`:ty==="date"?`<input class="in" type="date" data-fk="${k}" value="${esc(v||"")}">`:ty==="short"?`<input class="in" data-fk="${k}" maxlength="200" value="${esc(v||"")}">`:ty==="scale"?`<div class="fm-seg">${[1,2,3,4,5].map(n=>`<button type="button" class="${v==n?"on":""}" data-fv="${k}|${n}">${n}</button>`).join("")}</div>`:`<div class="chips" style="margin:0">${o.map(x=>chip(x,ty==="many"?(v||[]).includes(x):v===x)).join("")}</div>`;
+  return `<div class="fm-f${ty==="scale"?" sc":""}"><label class="f">${tr(l)}</label>${c}</div>` }
+function openForm(k){
+  document.getElementById("modalBox").onclick=null; const F=FM_KINDS[k]; fmCur={k,d:fmDraft(k)}; const nm=fmCur.d._name||fmAuthor();
+  const names=[...new Set([...state.members.values()].map(m=>m.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"mn"));
+  openModal(`<h2>${F.i} ${tr(F.t)}</h2><div class="help" style="margin:0 0 4px">${F.boss?tr("Зөвхөн танд хадгалагдана."):tr("Зөвхөн ахлагч уншина. Бүгдийг бөглөх албагүй.")}</div>${F.boss?"":`<label class="f">${tr("Таны нэр")}</label><input class="in" id="fm-name" list="fm-names" maxlength="60" value="${esc(nm)}" autocomplete="off"><datalist id="fm-names">${names.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`}<div id="fm-body"></div>
+    <div class="row" style="gap:8px;margin-top:16px"><button class="btn" style="flex:1" data-mclose>${tr("Дараа үргэлжлүүлэх")}</button><button class="btn primary" style="flex:1" id="fm-send">${F.boss?tr("Хадгалах"):tr("Илгээх")}</button></div>`);
+  document.getElementById("modalBox").scrollTop=0; fmPaint();
+}
+function fmPaint(){
+  const {k,d}=fmCur, box=document.getElementById("fm-body"); if(!box) return;
+  if(k!=="ready"){ box.innerHTML=FM_KINDS[k].f.map(f=>fmField(f,d[f[0]])).join("")+(k==="rest"&&d.b&&String(d.a||"").startsWith("1")?`<div class="help">${tr("Буцаж үйлчлэх өдөр")}: <b data-noi18n>${fmDate(fmMonth(d.b))}</b></div>`:""); return }
+  const S=fmReadySets(); if(!d.set||!state.sets.get(d.set)) d.set=S[0]&&S[0][0]; const s=d.set&&state.sets.get(d.set); d.v=d.v||{}; d.n=d.n||{};
+  const songs=s?(s.items||[]).map(it=>({id:it.songId,s:songOf(it)})).filter(x=>x.s):[];
+  box.innerHTML=(S.length?`<label class="f">${tr("Аль жагсаалт?")}</label><select class="in" data-fk="set">${S.map(([id,x])=>`<option value="${esc(id)}" ${id===d.set?"selected":""}>${esc((x.name||"")+(x.date?" · "+fmDate(x.date):""))}</option>`).join("")}</select>`:`<div class="empty" style="padding:16px">${tr("Дуутай жагсаалт алга. Жагсаалт орсны дараа энд дуунууд өөрөө гарч ирнэ.")}</div>`)
+   +(songs.length?`<div class="help" style="margin:10px 0">${ROMAN.map((r,i)=>`<b data-noi18n>${r}</b> ${tr(RD_LV[i])}`).join(" · ")}<br>${tr("Бэлтгэл дээр III, Ням гарагт IV эсвэл V байвал сайн.")}</div>`:"")
+   +songs.map(x=>`<div class="fm-song"><div class="fm-st"><b data-noi18n>${esc(x.s.title||"")}</b>${x.s.key?` <small data-noi18n>${esc(x.s.key)}</small>`:""}</div><div class="fm-seg" data-noi18n>${ROMAN.map((r,i)=>`<button type="button" class="${d.v[x.id]===i+1?"on":""}" data-rd="${esc(x.id)}|${i+1}" aria-label="${r} ${esc(RD_LV[i])}">${r}</button>`).join("")}</div>${d.v[x.id]&&d.v[x.id]<4?`<input class="in fm-hard" data-rn="${esc(x.id)}" maxlength="120" placeholder="${tr("Хэцүү хэсэг байвал…")}" value="${esc(d.n[x.id]||"")}">`:""}</div>`).join("")
+   +(songs.length?`<label class="f">${tr("Тусламж хэрэгтэй юу? (заавал биш)")}</label><textarea class="in fm-ta" data-fk="note" rows="2" maxlength="500">${esc(d.note||"")}</textarea>`:"");
+}
+const fmKeep=()=>{ if(fmCur&&fmCur.k) fmDraft(fmCur.k,fmCur.d) };
+document.getElementById("modalBox").addEventListener("input",e=>{ if(!fmCur||!document.getElementById("fm-body")) return; const t=e.target;
+  if(t.id==="fm-name"){ fmCur.d._name=t.value; fmKeep(); return }
+  if(t.dataset.rn){ fmCur.d.n[t.dataset.rn]=t.value; fmKeep(); return }
+  if(t.dataset.fk){ fmCur.d[t.dataset.fk]=t.value; fmKeep(); if(t.dataset.fk==="set"||t.type==="date") fmPaint() } });
+document.getElementById("modalBox").addEventListener("click",async e=>{
+  if(!fmCur||!document.getElementById("fm-body")) return; const b=e.target.closest("button"); if(!b) return; const {k,d}=fmCur;
+  if(b.dataset.rd){ const [id,v]=b.dataset.rd.split("|"); if(d.v[id]===+v) delete d.v[id]; else d.v[id]=+v; fmKeep(); fmPaint(); return }
+  if(b.dataset.fv){ const i=b.dataset.fv.indexOf("|"), key=b.dataset.fv.slice(0,i), v=b.dataset.fv.slice(i+1), f=FM_KINDS[k].f.find(x=>x[0]===key);
+    if(f[2]==="many"){ const L=d[key]||[]; d[key]=L.includes(v)?L.filter(x=>x!==v):[...L,v] } else { const nv=f[2]==="scale"?+v:v; d[key]=d[key]===nv?"":nv }
+    fmKeep(); fmPaint(); return }
+  if(b.id!=="fm-send") return;
+  const F=FM_KINDS[k], name=(F.boss?(d.n||""):(document.getElementById("fm-name").value)).trim().slice(0,80); if(!name){ toast(tr("Нэрээ бичнэ үү")); return }
+  let body;
+  if(k==="ready"){ const s=d.set&&state.sets.get(d.set); const songs=s?(s.items||[]).map(it=>({t:(songOf(it)||{}).title||"",v:d.v[it.songId]||0,n:(d.n[it.songId]||"").trim()})).filter(x=>x.t):[]; if(!songs.some(x=>x.v)){ toast(tr("Ядаж нэг дуугаа үнэлнэ үү")); return } body={week:s.date||"",set:s.name||"",songs,note:(d.note||"").trim()} }
+  else { body={}; F.f.forEach(f=>{ const v=d[f[0]]; if(f[2]!=="head"&&v!=null&&v!==""&&!(Array.isArray(v)&&!v.length)) body[f[0]]=typeof v==="string"?v.trim():v }); if(!Object.keys(body).length||(k==="rest"&&!body.a)){ toast(k==="rest"?tr("Юу хүсэж байгаагаа сонгоно уу"):tr("Ядаж нэг асуултад хариулна уу")); return } }
+  const js=JSON.stringify(body); if(js.length>9000){ toast(tr("Хэт урт байна — товчилно уу")); return }
+  b.disabled=true;
+  try{ await fmPut("formSub",newId(),{kind:k,name,body:js,by:myEmail(),createdAt:Date.now(),state:F.boss?"seen":"new"});
+    try{ if(!F.boss) localStorage.setItem("magtaal-form-name",name) }catch(_){}
+    fmDraft(k,null); fmCur=null; closeModal(); toast(F.boss?tr("Хадгаллаа"):tr("Илгээлээ. Баярлалаа!")); if(!F.boss) notifyOwner(`📝 ${F.t}: ${name}`,true);
+  }catch(err){ b.disabled=false; fmFail(err) }
+});
+
+/* ---------- Шинэ гишүүний 90 хоног ---------- */
+function openOnEdit(id){
+  const o=id?fmOn.find(x=>x.id===id):{}; if(!o) return; fmCur=null;
+  openModal(`<h2>🌱 ${id?tr("Мэдээлэл засах"):tr("Шинэ гишүүн")}</h2><label class="f">${tr("Нэр")}</label><input class="in" id="on-n" maxlength="60" value="${esc(o.name||"")}"><label class="f">${tr("Зөвлөгч")}</label><input class="in" id="on-m" maxlength="60" value="${esc(o.mentor||"")}">
+    <label class="f">${tr("Анх үйлчлэх Ням гараг (тодорхой болсны дараа)")}</label><input class="in" type="date" id="on-f" value="${esc(o.first||"")}">
+    <label class="f">${tr("Хамт тэмдэглэх хүмүүсийн Gmail (таслалаар, заавал биш)")}</label><input class="in" id="on-e" inputmode="email" autocapitalize="off" value="${esc((o.emails||[]).join(", "))}"><div class="help">${tr("Шинэ гишүүн, зөвлөгч хоёрын Gmail-ийг бичвэл тэд өөрсдөө нэвтэрч тэмдэглэнэ.")}</div>
+    <div class="row" style="gap:8px;margin-top:16px">${id?`<button class="btn danger" id="on-del">🗑</button>`:""}<button class="btn" data-mclose style="flex:1">${tr("Болих")}</button><button class="btn primary" id="on-ok" style="flex:1">${tr("Хадгалах")}</button></div>`);
+  document.getElementById("on-ok").onclick=async()=>{ const g=i=>document.getElementById(i).value.trim(); if(!g("on-n")){ toast(tr("Нэрээ бичнэ үү")); return }
+    const d={name:g("on-n"),mentor:g("on-m"),first:g("on-f"),emails:[...new Set(g("on-e").toLowerCase().split(/[,\s;]+/).filter(x=>/@/.test(x)))].slice(0,5)};
+    try{ if(id) await fmPut("onboard",id,d,true); else await fmPut("onboard",newId(),{...d,checks:{},createdAt:Date.now()}); closeModal(); toast(tr("Хадгаллаа")) }catch(e){ fmFail(e) } };
+  if(id) document.getElementById("on-del").onclick=()=>confirmBox(tr("Устгах уу?"),o.name,()=>fmDel("onboard",id).catch(fmFail));
+}
+function openOn(id){
+  const o=fmOn.find(x=>x.id===id); if(!o) return; fmCur=null; const C=o.checks||{}; const day=[30,60,90];
+  openModal(`<div class="row"><h2 style="flex:1">🌱 <span data-noi18n>${esc(o.name)}</span></h2>${fmBoss()?`<button class="btn small" id="on-ed">✎ ${tr("Засах")}</button>`:""}</div><div class="help" style="margin:4px 0">${o.mentor?`${tr("Зөвлөгч")}: <b data-noi18n>${esc(o.mentor)}</b><br>`:""}${tr("А = ахлагч · З = зөвлөгч · Ш = шинэ гишүүн")}</div>
+   ${ON_SEC.map(([t,L],i)=>`<div class="fm-hd">${tr(t)}${o.first&&i===2?` · <span data-noi18n>${fmDate(o.first)}</span>`:""}${o.first&&i>2?` · <span data-noi18n>${fmDate(fmAdd(o.first,day[i-3]))}</span>`:""}</div>${i===1?`<div class="fm-seg">${L.map(([k,n])=>`<button type="button" class="${C[k]?"on":""}" data-onc="${k}">${n}</button>`).join("")}</div>`:L.map(([k,n,w])=>`<label class="fm-ck"><input type="checkbox" data-onc="${k}" ${C[k]?"checked":""}> <span>${tr(n)}</span><small data-noi18n>${w}</small></label>`).join("")}`).join("")}
+   <div class="row" style="margin-top:16px"><button class="btn" data-mclose style="flex:1">${tr("Хаах")}</button></div>`);
+  if(fmBoss()) document.getElementById("on-ed").onclick=()=>openOnEdit(id);
+  document.querySelectorAll("#modalBox [data-onc]").forEach(x=>x.addEventListener(x.tagName==="INPUT"?"change":"click",()=>{ const k=x.dataset.onc, v=!C[k]; if(v) C[k]=true; else delete C[k]; if(x.tagName==="BUTTON") x.classList.toggle("on",v);
+    fmPut("onboard",id,{checks:{...C}},true).catch(fmFail) }));
+}
+
+/* ---------- Мөргөлийн дараах яриа ---------- */
+function talkHtml(){
+  tkWeek=tkWeek||lastSunday(); const L=fmTalk.filter(m=>m.week===tkWeek).sort((a,b)=>a.createdAt-b.createdAt), em=myEmail();
+  const bub=m=>{ const own=mode!=="db"||(em&&m.by===em); return `<div class="tk-b${own?" me":""}"><small data-noi18n>${esc(m.name||"")}</small><div data-noi18n>${esc(m.text)}</div>${own||isOwner?`<button data-tkdel="${m.id}" aria-label="Устгах">✕</button>`:""}</div>` };
+  const q=TK_Q.map(([i,t],k)=>{ const A=L.filter(m=>m.q===String(k)); return `<div class="tk-q${tkQ===String(k)?" on":""}"><button data-tkq="${k}">${i} ${tr(t)}</button>${A.map(bub).join("")}</div>` }).join("");
+  return `<details class="tm-wrap" id="tk-wrap" ${tkOpen?"open":""}><summary>☕ ${tr("Мөргөлийн дараах яриа")}${L.length?` <span class="tm-cnt">${L.length}</span>`:""}<span class="tm-hint">${tkOpen?tr("Нуух"):tr("Харах")}</span></summary>${fmRulesNote("talk")}<div class="tk">
+   <div class="sched-head"><button class="icon" data-tkw="-7" aria-label="Өмнөх Ням гараг">‹</button><div class="sched-ttl"><b data-noi18n>${fmDate(tkWeek)}</b><small>${tr("Ням гараг")}</small></div><button class="icon" data-tkw="7" aria-label="Дараах Ням гараг" ${tkWeek>=lastSunday()?"disabled style=\"opacity:.35\"":""}>›</button></div>
+   <div class="help" style="margin:0 0 10px">${tr("Сайхан болсноос нь эхэлье. Хүнийг биш, болсон зүйлийг ярина.")}</div>${q}
+   <div class="tk-in"><div class="tk-now">${TK_Q[+tkQ][0]} ${tr(TK_Q[+tkQ][1])}</div>${mode==="db"&&!fmAuthor()?`<input class="in" id="tk-name" maxlength="60" placeholder="${tr("Таны нэр")}" style="margin-bottom:8px">`:""}<div class="row" style="align-items:flex-end"><textarea class="in fm-ta" id="tk-in" rows="2" maxlength="800" placeholder="${tr("Бодлоо бичээрэй…")}"></textarea><button class="btn primary" id="tk-send">${tr("Илгээх")}</button></div></div></div></details>`;
+}
+document.getElementById("formsbox").addEventListener("click",async e=>{
+  const b=e.target.closest("button"); if(!b) return; const D=b.dataset;
+  if(D.fm) return openForm(D.fm);
+  if(D.onnew) return openOnEdit(null);
+  if(D.on) return openOn(D.on);
+  if(D.fmread) return fmPut("formSub",D.fmread,{state:"seen"},true).catch(fmFail);
+  if(D.fmdel) return confirmBox(tr("Маягтыг устгах уу?"),"",()=>fmDel("formSub",D.fmdel).catch(fmFail));
+  if(D.tkw){ tkWeek=fmAdd(tkWeek,+D.tkw); renderForms(); return }
+  if(D.tkq){ tkQ=D.tkq; renderForms(); document.getElementById("tk-in").focus(); return }
+  if(D.tkdel) return confirmBox(tr("Устгах уу?"),"",()=>fmDel("talk",D.tkdel).catch(fmFail));
+  if(b.id==="tk-send"){ const t=document.getElementById("tk-in"), text=t.value.trim(), name=(document.getElementById("tk-name")?.value||fmAuthor()||(mode==="db"?"":tr("Би"))).trim().slice(0,80);
+    if(!text){ toast(tr("Бодлоо бичээрэй")); return } if(!name){ toast(tr("Нэрээ бичнэ үү")); return }
+    b.disabled=true; try{ await fmPut("talk",newId(),{week:tkWeek,q:tkQ,text:text.slice(0,800),name,by:myEmail(),createdAt:Date.now()}); try{localStorage.setItem("magtaal-form-name",name)}catch(_){} const t2=document.getElementById("tk-in"); if(t2) t2.value="" }catch(err){ fmFail(err) }
+    const b2=document.getElementById("tk-send"); if(b2) b2.disabled=false; }
+});
+document.getElementById("formsbox").addEventListener("change",e=>{ const v=e.target.dataset.fmlead; if(!v) return; const [id,i]=v.split("|"), x=fmSubs.find(y=>y.id===id); if(!x) return; const L=fmP(x.lead); if(e.target.checked) L[i]=1; else delete L[i]; fmPut("formSub",id,{lead:JSON.stringify(L)},true).catch(fmFail) });
+
 /* ---------------- Санал хүсэлт ---------------- */
 let fbUnsub=null, fbList=new Map();
 function renderFeedback(){
@@ -2906,7 +3139,7 @@ function renderFeedback(){
 }
 function renderFbBadge(){
   const btn=document.querySelector('.tabs [data-tab="team"]'); if(!btn) return;
-  const n=isOwner?[...fbList.values()].filter(f=>f.status==="new").length:0; let b=btn.querySelector(".nbadge");
+  const n=isOwner?[...fbList.values()].filter(f=>f.status==="new").length+fmNew():0; let b=btn.querySelector(".nbadge");
   if(n){ if(!b){b=document.createElement("span");b.className="nbadge";b.setAttribute("data-noi18n","");btn.appendChild(b)} b.textContent=n>9?"9+":String(n) } else if(b) b.remove();
 }
 document.getElementById("fbbox").addEventListener("click",async e=>{
@@ -3178,6 +3411,9 @@ function openEditorPerm(em){
 
 /* ---------------- Хэл / Language (MN ⇄ EN) ---------------- */
 const I18N={
+"Маягтууд":"Forms","📝 Маягтууд":"📝 Forms","☕ Мөргөлийн дараах яриа":"☕ After-service chat","Мөргөлийн дараах яриа":"After-service chat","Энэ долоо хоногийн бэлтгэл":"This week's prep","Дуу бүр дээр I–V гэж дарна. 1 минут.":"Tap I–V for each song. One minute.","Жилийн яриа":"Yearly chat","Уулзахын өмнө бодоод ирэх хэдэн асуулт.":"A few questions to think about before we meet.","Амрах / багаас гарах":"Rest / stepping down","Товчхон бичээд илгээхэд ахлагч тантай ярилцана.":"Send a short note and your leader will talk with you.","Хөгжмийн сонсголт":"Musical assessment","Шинэ хүнийг сонсох үед бөглөнө. Зөвхөн ахлагч харна.":"Fill in while hearing a new person. Leader only.",
+"Шинэ гишүүний эхний 90 хоног":"New member: first 90 days","＋ Шинэ гишүүн нэмэх":"＋ Add new member","Шинэ гишүүн нэмэх":"Add new member","Одоогоор шинэ гишүүн алга.":"No new members yet.","Ирсэн маягт":"Received forms","Шинэ маягт алга.":"No new forms.","Үзсэн":"Seen","Миний илгээсэн":"Sent by me","Зөвхөн танд харагдана":"Only you can see this","Зөвхөн ахлагч уншина. Бүгдийг бөглөх албагүй.":"Only the leader reads this. You can skip questions.","Зөвхөн танд хадгалагдана.":"Saved for you only.","Дараа үргэлжлүүлэх":"Finish later","Аль жагсаалт?":"Which setlist?","Бэлтгэл дээр III, Ням гарагт IV эсвэл V байвал сайн.":"Aim for III by rehearsal, IV or V by Sunday.","Хэцүү хэсэг байвал…":"Any hard spot…","Тусламж хэрэгтэй юу? (заавал биш)":"Need any help? (optional)","Сонссон":"Heard it","Бүтцийг нь мэднэ":"Know the form","Аккорд харж тоглоно / дуулна":"Can play/sing with the chart","Зогсолтгүй, шилжилтийг мэднэ":"No stops, know transitions","Удирдаж чадна":"Could lead it",
+"Сайхан болсноос нь эхэлье. Хүнийг биш, болсон зүйлийг ярина.":"Start with what went well. Talk about the moment, not the person.","Юу сайхан болов?":"What went well?","Юуг засах вэ?":"What should we fix?","Юу дутсан бэ?":"What was missing?","Юу ойлгомжгүй байв?":"What was confusing?","Хэнд баярлалаа гэж хэлэх вэ?":"Who should we thank?","Дараагийн алхам: юуг, хэн, хэзээ?":"Next step: what, who, when?","Бодлоо бичээрэй…":"Write your thoughts…","Бодлоо бичээрэй":"Write your thoughts","Ням гараг":"Sunday","Илгээлээ. Баярлалаа!":"Sent. Thank you!","Зөвлөгч":"Mentor","Ахлагчийн хийх зүйл":"Leader's checklist",
 "Магтаалын":"Worship","баг":"Team","Магтаалын баг":"Worship Team",
 "Дуунууд":"Songs","Жагсаалт":"Setlists","Баг":"Team",
 "Жагсаалтыг харахын тулд нэвтэрнэ үү.":"Sign in to see the setlists.","Хүсэлт илгээх":"Send request","☑ Сонгох":"☑ Select","сонгосон":"selected","Бүгдийг сонгох":"Select all","Сонголтыг арилгах":"Clear selection","Арилгах":"Clear","Дууны нэр (холбоосын)":"Song title (for this link)","Холбоос сонгох":"Choose a link","＋ Холбоос нэмэх":"＋ Add link","Холбоос нээх":"Open link","Санал хүсэлт":"Feedback","Апптай холбоотой санал, хүсэлт, алдаагаа бичээрэй. Зөвхөн эзэмшигч уншина.":"Share ideas, requests or bugs about the app. Only the owner reads them.","Таны санал…":"Your feedback…","Нэр (заавал биш)":"Name (optional)","Илгээх":"Send","Ирсэн санал хүсэлт":"Received feedback","Нэр бичээгүй":"Anonymous","Уншсан":"Read","Одоогоор санал ирээгүй байна":"No feedback yet","Саналаа бичнэ үү":"Write your feedback first","Интернэтэд холбогдсон үед илгээнэ үү":"Connect to the internet to send","Баярлалаа! Таны санал илгээгдлээ":"Thank you! Your feedback was sent","Энэ саналыг устгах уу?":"Delete this feedback?","гишүүн":"members","Бусад":"Other","Таны засвар хүсэлт болж эзэмшигчид очно.":"Your edit will be sent to the owner as a request.","Эзэмшигч зөвшөөрсний дараа жагсаалтад өөрчлөгдөнө.":"It changes in the setlist once the owner approves.","Хаахад хүсэлт илгээгдэнэ":"Request will be sent when you close","Дууны үг засах хүсэлт":"Lyrics edit request","дууны үг засах":"lyrics edit","Энэ дуу жагсаалтаас хасагдсан байна.":"This song has been removed from the setlist.","Аккордтой нь харах":"Show with chords","Зөвшөөрлөө — дууны үг шинэчлэгдлээ":"Approved — lyrics updated","Зөвхөн аккорд өөрчлөгдсөн":"Only chords changed","Энэ багцыг зөвхөн үүсгэсэн хүн засна":"Only the person who created this group can change it","Багцын нэр":"Group name","Ийм нэртэй багц аль хэдийн байна":"A group with this name already exists","Нэр солигдлоо":"Renamed","Багцыг устгах":"Delete group","багцыг устгах уу?":"— delete this group?","дуу энэ багцаас гарна. Дуунууд өөрсдөө устахгүй. «↶ Буцаах»-аар сэргээж болно.":"songs will leave this group. The songs themselves are not deleted. You can restore with «↶ Undo».","багц устгагдлаа":"group deleted","Үг, аккорд, ая":"Lyrics, chords and key","нь зөвхөн энэ жагсаалтад өөрчлөгдөнө.":"change only in this setlist.","Нэр, зохиогч, BPM, холбоос":"Title, author, BPM and link","нь дууны санд засагдаж, бүх жагсаалтад шууд харагдана.":"are saved to the library and show in every setlist.","Зөвхөн энэ дуу":"This song only","Зөвхөн энэ дууг харах":"Show this song only","Багцын бүх дууг нэмэх":"Add every song in the group","дуу нэмлээ":"songs added","🏷 Багц":"🏷 Group","дууг багцад нэмэх":"songs — add to a group","Шинэ багцын нэр":"New group name","Жишээ: Христийн мэндэлсний баяр":"e.g. Christmas","Байгаа багцад нэмэх":"Add to an existing group","Сонгосон дуунуудыг багцаас хасах":"Remove the selected songs from a group","Багцын нэр бичнэ үү":"Enter a group name","дууг багцад нэмлээ":"songs added to group","дууг багцаас хаслаа":"songs removed from group","＋ Жагсаалт":"＋ Setlist","дууг аль жагсаалтад нэмэх вэ?":"songs — add to which setlist?","дуу жагсаалтад нэмлээ":"songs added to the setlist","🗑 Устгах":"🗑 Delete","дууг устгах уу?":"songs — delete?","дуу жагсаалтад ашиглагдаж байгаа тул тэндээс алга болно.":"of them are used in setlists and will disappear there.","«↶ Буцаах»-аар сэргээж болно.":"You can restore with «↶ Undo».","дуу устгалаа":"songs deleted","Зарим дууг устгаж чадсангүй":"Some songs couldn't be deleted","Зураг, PDF-ээс таниулж оруулах":"Import from a photo or PDF","PDF-ийг уншиж байна…":"Reading the PDF…","PDF файлыг нээж чадсангүй. Хуудсыг зураг (скриншот) болгоод оруулна уу.":"Couldn't open the PDF. Take a screenshot of the page and add that instead.","PDF-д хуудас олдсонгүй":"No pages found in the PDF","Ижил хэсгүүдэд мөн засагдлаа":"Also updated in matching sections","📷 Зурагнаас таниулах":"📷 Recognize from a photo","Зургийг таны Claude бүртгэлээр таниулна — нэмэлт төлбөр, түлхүүр хэрэггүй.":"The photo is read with your Claude account — no extra cost or key.","Claude дээр нээх ↗":"Open in Claude ↗","Өөрийн API түлхүүрээр":"Use my own API key","📋 Апп руу хуулах":"📋 Copy to the app","Хуулсан — апп дээр «📋 Хуулж оруулах»-д буулгана уу":"Copied — paste it in the app under «📋 Paste import»","Үг шинэчлэгдлээ":"Lyrics updated","⟳ Сангаас үг шинэчлэх (":"⟳ Update lyrics from library (","Жагсаалтын хувилбарууд шинэчлэгдлээ":"Setlist versions updated","Байрлал (аль дуунуудын хооронд)":"Position (between which songs)","⇄ — тэнд байгаа шилжилттэй байраа солино":"⇄ — swaps with the transition already there","▶ Автомат гүйлгэх":"▶ Auto-scroll","⏸ Зогсоох":"⏸ Pause","хурд":"speed","Жагсаалтын төгсгөл":"End of setlist","Шилжилт":"Transition","＋ Шилжилт (аккорд, өгүүлбэр)":"＋ Transition (chords, text)","Өгүүлбэр / тайлбар":"Text / note","Цуцлах":"Cancel","жагсаалтад засвар хийсэн. Илгээвэл эзэмшигч хянаж зөвшөөрнө.":"setlist(s) edited. Send it and the owner will review it.","📨 Засварын хүсэлт (":"📨 Edit requests (","шинэ жагсаалт":"new setlist","засвар":"edit","Хянах ›":"Review ›","Таны илгээсэн хүсэлтүүд":"Your requests","Хүлээгдэж байна":"Pending","Зөвшөөрсөн ✓":"Approved ✓","Татгалзсан":"Declined","Татгалзах":"Decline","Зөвшөөрөх":"Approve","✎ Ноорог":"✎ Draft","Шинэ жагсаалт үүсгэх хүсэлт":"Request to create a new setlist","Нэр":"Name","Огноо":"Date","шинэ":"new","ая":"key","тэмдэглэл":"note","шилжилт":"transition","дууны хувилбар":"song version","дараалал өөрчлөгдсөн":"order changed","Хасагдсан":"Removed","Багийн бүрэлдэхүүн өөрчлөгдсөн":"Team changed","Тэмдэглэл":"Notes","Хүсэлт илгээснээс хойш жагсаалт өөрчлөгдсөн. Зөвшөөрвөл тэр өөрчлөлтийг дарж бичнэ.":"The setlist changed after this request was sent. Approving will overwrite those changes.","Энэ жагсаалт устгагдсан байна. Зөвшөөрвөл дахин үүснэ.":"This setlist was deleted. Approving will recreate it.","Засвараа цуцлах уу?":"Discard your edits?","Илгээгээгүй өөрчлөлтүүд устна.":"Unsent changes will be lost.","Хүсэлт илгээлээ — эзэмшигч хянаад зөвшөөрнө":"Request sent — the owner will review it","Илгээж чадсангүй — дахин оролдоно уу":"Couldn't send — please try again","Зөвшөөрлөө — жагсаалт шинэчлэгдлээ":"Approved — setlist updated","Татгалзлаа":"Declined","Жагсаалт устгахыг зөвхөн эзэмшигч хийнэ":"Only the owner can delete setlists","Жагсаалтад хийсэн засвар тань хүсэлт болж эзэмшигчид очно.":"Your setlist edits will be sent to the owner as requests.","🔗 Холбоос нээх":"🔗 Open link","🔗 Холбоос — YouTube, Spotify, эх сурвалж (заавал биш)":"🔗 Link — YouTube, Spotify, source (optional)","🎵 Аудио бичлэг (заавал биш)":"🎵 Audio recording (optional)","▶ Сонсох":"▶ Play","Солих":"Replace","Устгах":"Delete","⬆ Аудио файл оруулах":"⬆ Upload audio file","mp3, m4a гэх мэт · 15 MB хүртэл. Утсаар бичсэн бэлтгэлийн бичлэг ч болно.":"mp3, m4a, etc. · up to 15 MB. A rehearsal recording from your phone works too.","Бичлэг сонсох":"Play recording","Бичлэгийг ачаалж чадсангүй":"Couldn't load the recording","Аудио оруулж байна…":"Uploading audio…","Бичлэгийг устгах уу?":"Delete the recording?","Устгалаа":"Deleted","Бичлэг нэмэгдлээ":"Recording added","Файл хэт том байна (15 MB хүртэл)":"File too large (max 15 MB)","Эхлээд дууны нэрээ бичнэ үү":"Enter the song title first","Дууг хадгалж чадсангүй":"Couldn't save the song","Оруулж чадсангүй — интернэтээ шалгаад дахин оролдоно уу":"Upload failed — check your connection and try again","Ачаалж байна…":"Loading…","Энэ төхөөрөмж дээр":"On this device","Алдаа":"Error",

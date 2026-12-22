@@ -247,6 +247,8 @@ button.sl-link,button.ld-link{cursor:pointer;color:inherit;padding:0}
 .sched-t tr.rest td{background:#EFE6D2;color:#9a8b6e}.sched-t td.sc-rest{background:repeating-linear-gradient(45deg,#EADFC6,#EADFC6 6px,#F4ECDA 6px,#F4ECDA 12px)!important;color:#7d6c4d!important;font-weight:600;font-size:13px}
 .sched-leg i.r{background:#F5D79E}
 .st-ntfy{margin:14px 0 4px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.st-ntfy>summary{cursor:pointer;font-weight:700;list-style:none}.st-ntfy>summary::-webkit-details-marker{display:none}.st-ntfy>summary::after{content:" ▾";color:var(--muted)}.st-ntfy[open]>summary::after{content:" ▴"}.st-on{font-size:12px;font-weight:600;color:#166534}
+.sd-vis{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 2px}.sd-vl{font-size:13px;color:var(--muted);font-weight:600}.sd-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.sd-seg button{border:0;background:none;padding:7px 10px;font-size:13px;color:var(--muted);cursor:pointer}.sd-seg button+button{border-left:1px solid var(--line)}.sd-seg button.on{background:var(--accent);color:#fff;font-weight:600}
+.rqst.sv-b{background:var(--line);color:var(--muted)}.rqst.sv-b.owner{background:#FDE2E2;color:#991B1B}.rqst.sv-b.editors{background:#E0E7FF;color:#3730A3}
 .vis-t{width:100%;border-collapse:collapse;font-size:14px}.vis-t th{font-size:12px;color:var(--muted);font-weight:600;padding:4px 2px}.vis-t td{padding:7px 2px;border-top:1px solid var(--line)}
 .vis-sw{position:relative;display:inline-block;width:42px;height:24px}.vis-sw input{opacity:0;width:0;height:0;position:absolute}.vis-sw span{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:.2s;cursor:pointer}.vis-sw span::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.25)}.vis-sw input:checked+span{background:#166534}.vis-sw input:checked+span::after{transform:translateX(18px)}.vis-sw input:focus-visible+span{outline:2px solid var(--accent)}
 .tm-wrap{margin:4px 0 12px}.tm-wrap>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);font-weight:700}
@@ -483,6 +485,7 @@ button,a,.item,.chip,.song,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{-
       <div><label class="f">Нэр</label><input class="in" id="sd-name"></div>
       <div><label class="f">Огноо</label><input class="in" type="date" id="sd-date"></div>
     </div>
+    <div id="sd-vis"></div>
     <h3 class="sub">Дуунууд</h3>
     <div class="list" id="sd-songs" style="margin-top:0"></div>
     <button class="btn" id="sd-addsong" style="margin-top:10px;width:100%">+ Дуу нэмэх</button>
@@ -651,8 +654,8 @@ function canPropose(){return mode==="db"&&!!me&&!isEditor}
 function canEditSet(){return canWrite||canPropose()}
 function canEditMembers(){return mode!=="db"||isOwner}
 /* ---------- Харагдах тохиргоо: эзэмшигч аль хэсгийг хэнд харуулахыг сонгоно ---------- */
-const VIS_KEYS=[["sched","📅 Хуваарь"],["shreq","🔔 Ээлжийн хүсэлтүүд"],["editors","✏️ Засах эрхтэй хүмүүс"],["members","👥 Багийн гишүүд"],["sets","📋 Жагсаалт"]];
-const VIS_DEF={guest:{sched:true,shreq:false,editors:false,members:false,sets:true},editor:{sched:true,shreq:true,editors:false,members:true,sets:true}};
+const VIS_KEYS=[["sched","📅 Хуваарь"],["shreq","🔔 Ээлжийн хүсэлтүүд"],["editors","✏️ Засах эрхтэй хүмүүс"],["members","👥 Багийн гишүүд"]];
+const VIS_DEF={guest:{sched:true,shreq:false,editors:false,members:false},editor:{sched:true,shreq:true,editors:false,members:true}};
 let vis=structuredClone(VIS_DEF), visUnsub=null;
 function canSee(k){ if(mode!=="db") return true; if(isOwner) return true; return !!(isEditor?vis.editor:vis.guest)[k] }
 function applyVisSubs(){
@@ -666,8 +669,6 @@ function applyVisSubs(){
   if(!wantE&&unsubEditors){ unsubEditors(); unsubEditors=null; state.editors=new Map() }
   if(!canSee("shreq")&&shiftUnsub){ try{shiftUnsub()}catch(e){} shiftUnsub=null; shiftReqs=[] }
   if(canSee("shreq")) loadShiftReqs();
-  if(canSee("sets")&&!unsubSets) unsubSets=subscribe("sets",()=>{ unsubSets=null });
-  if(!canSee("sets")&&unsubSets){ unsubSets(); unsubSets=null; serverSets=new Map(); try{overlayDrafts()}catch(e){} }
   if(!canSee("sched")&&schedLoaded){ try{schedUnsub&&schedUnsub()}catch(e){} schedUnsub=null; schedLoaded=false; schedDocs=new Map() }
 }
 function watchVis(){
@@ -728,7 +729,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797995000";
+const APP_BUILD="1797996000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -910,7 +911,7 @@ function songsSorted(){return [...state.songs.entries()].sort((a,b)=>createdOf(b
 
 function renderAll(){
   loadRoles();
-  try{ const sb=document.querySelector('.tabs [data-tab="sets"]'); const ok=canSee("sets"); if(sb){ sb.style.display=ok?"":"none"; if(!ok&&tab==="sets") document.querySelector('.tabs [data-tab="songs"]').click() } if(!ok){ if(document.getElementById("lead").classList.contains("on")) closeLead(); if(document.getElementById("setSheet").classList.contains("on")) hide("setSheet") } }catch(e){}
+  try{ if(curSet&&state.sets.get(curSet)&&!setVisOk(state.sets.get(curSet))){ if(document.getElementById("lead").classList.contains("on")) closeLead(); if(document.getElementById("setSheet").classList.contains("on")) hide("setSheet") } }catch(e){}
   renderSongs(); renderSets(); renderTeam(); renderFeedback(); renderNtfy();
   if(document.getElementById("songSheet").classList.contains("on")) renderSongView();
   if(document.getElementById("setSheet").classList.contains("on")) renderSetDetail(false);
@@ -1024,14 +1025,19 @@ function renderSongs(){
 }
 
 function fmtDate(d){if(!d)return"";const [y,m,dd]=d.split("-");return `${y}.${m}.${dd}`}
+/* Жагсаалт бүрийг хэнд харуулахыг эзэмшигч сонгоно: all (бүгдэд) / editors (зөвшөөрөгдсөн) / owner (зөвхөн эзэмшигчид) */
+const SET_VIS=[["all","🌐","Бүгдэд"],["editors","👥","Зөвшөөрөгдсөн"],["owner","🔒","Зөвхөн надад"]];
+function setVisOk(s){ if(mode!=="db"||isOwner) return true; const v=(s&&s.vis)||"all"; return v==="all"||(v==="editors"&&isEditor) }
+function visSets(){ return [...state.sets.entries()].filter(([,s])=>setVisOk(s)).sort((a,b)=>(b[1].date||"").localeCompare(a[1].date||"")) }
+function setVisBadge(s){ const v=s&&s.vis; if(!v||v==="all"||!(mode!=="db"||isOwner)) return ""; const o=SET_VIS.find(x=>x[0]===v); return o?` <span class="rqst sv-b ${v}">${o[1]} ${tr(o[2])}</span>`:"" }
 function renderSets(){
   const el=document.getElementById("setlist");
-  const sets=[...state.sets.entries()].sort((a,b)=>(b[1].date||"").localeCompare(a[1].date||""));
+  const sets=visSets();
   const head=reqHeadHtml();
   if(!sets.length){el.innerHTML=head+'<div class="empty">Үйлчлэлийн жагсаалт алга.<br><b>+</b> дарж ням гарагийн дуугаа жагсаагаарай.</div>';return}
   const today=new Date().toISOString().slice(0,10);
   el.innerHTML=head+sets.map(([id,s])=>`<button class="item" data-set="${id}">
-    <span class="grow" style="${(s.date||"")>=today?"":"opacity:.6"}"><div class="t">${esc(s.name||"Үйлчлэл")}${drafts[id]?' <span class="rqst pending">✎ Ноорог</span>':""}</div>
+    <span class="grow" style="${(s.date||"")>=today?"":"opacity:.6"}"><div class="t">${esc(s.name||"Үйлчлэл")}${setVisBadge(s)}${drafts[id]?' <span class="rqst pending">✎ Ноорог</span>':""}</div>
     ${s.date?`<div class="s">${fmtDate(s.date)}</div>`:""}</span></button>`).join("");
 }
 
@@ -2107,7 +2113,7 @@ async function newSet(withSong){
   await save("sets",id,data);
   openSet(id);
 }
-function openSet(id){curSet=id;show("setSheet");renderSetDetail(true)}
+function openSet(id){ if(!setVisOk(state.sets.get(id))){toast(tr("Энэ жагсаалт нээлттэй биш байна"));return} curSet=id;show("setSheet");renderSetDetail(true)}
 function renderSetDetail(fillInputs){
   const s=state.sets.get(curSet); if(!s){hide("setSheet");return}
   document.getElementById("sd-title").textContent=s.name||"Жагсаалт";
@@ -2116,6 +2122,8 @@ function renderSetDetail(fillInputs){
   if(fillInputs || document.activeElement?.id!=="sd-date") document.getElementById("sd-date").value=s.date||"";
   if(fillInputs || document.activeElement?.id!=="sd-notes") document.getElementById("sd-notes").value=s.notes||"";
   ["sd-name","sd-date","sd-notes"].forEach(i=>document.getElementById(i).disabled=ro);
+  { const box=document.getElementById("sd-vis"); const own=mode==="db"&&isOwner; const v=s.vis||"all";
+    box.innerHTML=own?`<div class="sd-vis"><span class="sd-vl">👁 ${tr("Хэнд харагдах")}</span><div class="sd-seg">${SET_VIS.map(([k,i,l])=>`<button type="button" class="${k===v?"on":""}" data-setvis="${k}">${i} ${tr(l)}</button>`).join("")}</div></div>`:"" }
   document.getElementById("sd-addsong").style.display=ro?"none":"";
   document.getElementById("sd-addmember").style.display=roTeam?"none":"";
   document.getElementById("sd-del").style.display=(ro||(!canWrite&&serverSets.has(curSet)))?"none":"";
@@ -2147,6 +2155,7 @@ function renderSetDetail(fillInputs){
   }).join(""):'<div class="empty" style="padding:16px">Хэн ч оноогдоогүй</div>';
 }
 const sdTeamOpen=new Set();
+document.getElementById("sd-vis").addEventListener("click",e=>{ const b=e.target.closest("[data-setvis]"); if(!b||!isOwner) return; const v=b.dataset.setvis; updateSet(s=>{ if(v==="all") delete s.vis; else s.vis=v }); toast(v==="all"?tr("Бүгдэд харагдана"):v==="editors"?tr("Зөвхөн зөвшөөрөгдсөн хүмүүст харагдана"):tr("Зөвхөн танд харагдана")) });
 function updateSet(fn){const s=structuredClone(state.sets.get(curSet));if(!s)return;fn(s);save("sets",curSet,s)}
 let setTimer=null;
 function debouncedSetField(field,val){
@@ -2607,7 +2616,7 @@ document.getElementById("selTag").onclick=()=>{const ids=[...selSongs]; if(ids.l
 })();
 document.getElementById("selSet").onclick=()=>{
   const ids=songListIds.filter(id=>selSongs.has(id)).concat([...selSongs].filter(id=>!songListIds.includes(id))); if(!ids.length) return;
-  const sets=[...state.sets.entries()].sort((a,b)=>(b[1].date||"").localeCompare(a[1].date||""));
+  const sets=visSets();
   openModal(`<h2>${ids.length} ${tr("дууг аль жагсаалтад нэмэх вэ?")}</h2><div class="pick">${sets.map(([id,s])=>`<button class="item" data-ps="${id}"><span class="grow"><div class="t">${esc(s.name)}</div><div class="s">${fmtDate(s.date)}</div></span></button>`).join("")}
     <button class="item" data-ps="__new"><span class="keybadge">+</span><span class="grow"><div class="t">Шинэ жагсаалт үүсгэх</div></span></button></div>`);
   document.querySelector("#modalBox .pick").onclick=e=>{const b=e.target.closest("[data-ps]");if(!b)return;closeModal();
@@ -2650,7 +2659,7 @@ document.getElementById("tg-chords").onclick=()=>{cur.chords=!cur.chords;renderS
 document.getElementById("tg-flat").onclick=()=>{const s=state.songs.get(cur.songId);const now=cur.flat!==null?cur.flat:prefersFlat(transposeKey(s?.key||"C",cur.steps,false));cur.flat=!now;renderSongView()};
 document.getElementById("sv-edit").onclick=()=>{if(!canEditSongs()){toast("Дуу засахыг зөвхөн эзэмшигч хийнэ");return}openEditor(cur.songId)};
 document.getElementById("sv-addset").onclick=()=>{
-  const sets=[...state.sets.entries()].sort((a,b)=>(b[1].date||"").localeCompare(a[1].date||""));
+  const sets=visSets();
   const key=transposeKey(state.songs.get(cur.songId)?.key||"",cur.steps,cur.flat!==null?cur.flat:prefersFlat(transposeKey(state.songs.get(cur.songId)?.key||"C",cur.steps,false)));
   openModal(`<h2>Аль жагсаалтад нэмэх вэ?</h2><div class="pick">${sets.map(([id,s])=>`<button class="item" data-ps="${id}"><span class="grow"><div class="t">${esc(s.name)}</div><div class="s">${fmtDate(s.date)}</div></span></button>`).join("")}
     <button class="item" data-ps="__new"><span class="keybadge">+</span><span class="grow"><div class="t">Шинэ жагсаалт үүсгэх</div></span></button></div>`);

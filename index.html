@@ -247,6 +247,8 @@ button.sl-link,button.ld-link{cursor:pointer;color:inherit;padding:0}
 .sched-t tr.rest td{background:#EFE6D2;color:#9a8b6e}.sched-t td.sc-rest{background:repeating-linear-gradient(45deg,#EADFC6,#EADFC6 6px,#F4ECDA 6px,#F4ECDA 12px)!important;color:#7d6c4d!important;font-weight:600;font-size:13px}
 .sched-leg i.r{background:#F5D79E}
 .st-ntfy{margin:14px 0 4px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.st-ntfy>summary{cursor:pointer;font-weight:700;list-style:none}.st-ntfy>summary::-webkit-details-marker{display:none}.st-ntfy>summary::after{content:" ▾";color:var(--muted)}.st-ntfy[open]>summary::after{content:" ▴"}.st-on{font-size:12px;font-weight:600;color:#166534}
+.vis-t{width:100%;border-collapse:collapse;font-size:14px}.vis-t th{font-size:12px;color:var(--muted);font-weight:600;padding:4px 2px}.vis-t td{padding:7px 2px;border-top:1px solid var(--line)}
+.vis-sw{position:relative;display:inline-block;width:42px;height:24px}.vis-sw input{opacity:0;width:0;height:0;position:absolute}.vis-sw span{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:.2s;cursor:pointer}.vis-sw span::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.25)}.vis-sw input:checked+span{background:#166534}.vis-sw input:checked+span::after{transform:translateX(18px)}.vis-sw input:focus-visible+span{outline:2px solid var(--accent)}
 .tm-wrap{margin:4px 0 12px}.tm-wrap>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);font-weight:700}
 .tm-wrap>summary::-webkit-details-marker{display:none}.tm-cnt{background:var(--line);border-radius:999px;padding:0 8px;font-size:12px;font-weight:600}.tm-hint{margin-left:auto;font-size:12px;color:var(--muted);font-weight:500}.tm-hint::after{content:" ▾"}.tm-wrap[open]>summary{margin-bottom:10px}.tm-wrap[open] .tm-hint::after{content:" ▴"}
 .sch-edrow{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:-4px 0 8px}.sch-edhint{font-size:12px;color:var(--accent);font-weight:600;margin-right:auto}
@@ -648,6 +650,39 @@ function fabVisible(){if(tab==="songs"&&typeof selMode!=="undefined"&&selMode)re
 function canPropose(){return mode==="db"&&!!me&&!isEditor}
 function canEditSet(){return canWrite||canPropose()}
 function canEditMembers(){return mode!=="db"||isOwner}
+/* ---------- Харагдах тохиргоо: эзэмшигч аль хэсгийг хэнд харуулахыг сонгоно ---------- */
+const VIS_KEYS=[["sched","📅 Хуваарь"],["shreq","🔔 Ээлжийн хүсэлтүүд"],["editors","✏️ Засах эрхтэй хүмүүс"],["members","👥 Багийн гишүүд"]];
+const VIS_DEF={guest:{sched:true,shreq:false,editors:false,members:false},editor:{sched:true,shreq:true,editors:false,members:true}};
+let vis=structuredClone(VIS_DEF), visUnsub=null;
+function canSee(k){ if(mode!=="db") return true; if(isOwner) return true; return !!(isEditor?vis.editor:vis.guest)[k] }
+function applyVisSubs(){
+  if(mode!=="db"||!fdb) return;
+  // Багийн гишүүд: засах эрхтэй хүн үргэлж (хуваарийн утас, ДаСэ-д хэрэгтэй), бусад нь зөвшөөрсөн үед
+  const wantM=isEditor||canSee("members");
+  if(wantM&&!unsubMembers) unsubMembers=subscribe("members",()=>{});
+  if(!wantM&&unsubMembers){ unsubMembers(); unsubMembers=null; state.members=new Map() }
+  const wantE=isOwner||canSee("editors");
+  if(wantE&&!unsubEditors) unsubEditors=subscribe("editors",()=>{});
+  if(!wantE&&unsubEditors){ unsubEditors(); unsubEditors=null; state.editors=new Map() }
+  if(!canSee("shreq")&&shiftUnsub){ try{shiftUnsub()}catch(e){} shiftUnsub=null; shiftReqs=[] }
+  if(canSee("shreq")) loadShiftReqs();
+  if(!canSee("sched")&&schedLoaded){ try{schedUnsub&&schedUnsub()}catch(e){} schedUnsub=null; schedLoaded=false; schedDocs=new Map() }
+}
+function watchVis(){
+  if(visUnsub||mode!=="db"||!fdb) return;
+  try{ visUnsub=fdb.doc("config/visibility").onSnapshot(d=>{ const x=d.exists?d.data():{}; vis={guest:{...VIS_DEF.guest,...(x.guest||{})},editor:{...VIS_DEF.editor,...(x.editor||{})}}; applyVisSubs(); renderAll() },()=>{ visUnsub=null }) }catch(e){}
+}
+function visHtml(){
+  const row=([k,l])=>`<tr><td data-noi18n>${tr(l)}</td>${["guest","editor"].map(g=>`<td style="text-align:center"><label class="vis-sw"><input type="checkbox" data-vis="${g}|${k}" ${vis[g][k]?"checked":""}><span></span></label></td>`).join("")}</tr>`;
+  return `<table class="vis-t"><thead><tr><th></th><th>${tr("Нэвтрээгүй")}</th><th>${tr("Зөвшөөрөгдсөн")}</th></tr></thead><tbody>${VIS_KEYS.map(row).join("")}</tbody></table><div class="help" style="margin:8px 0 0">${tr("«Нэвтрээгүй» — Gmail-ээр нэвтрээгүй эсвэл засах эрхгүй хүмүүс. «Зөвшөөрөгдсөн» — засах эрхтэй хүмүүс. Та өөрөө бүгдийг үргэлж харна.")}</div>`;
+}
+document.addEventListener("change",async e=>{
+  const c=e.target.closest("[data-vis]"); if(!c||!isOwner||!fdb) return;
+  const [g,k]=c.dataset.vis.split("|"); const prev=vis[g][k]; vis[g][k]=c.checked;
+  try{ await fdb.doc("config/visibility").set({[g]:{[k]:c.checked}},{merge:true}); toast(tr("Хадгаллаа")) }
+  catch(err){ vis[g][k]=prev; c.checked=prev; toast(tr("Хадгалж чадсангүй")) }
+  renderAll();
+});
 /* ---- Дууны олон холбоос ---- */
 function isUrl(u){return /^https?:\/\/\S+$/i.test(String(u||"").trim())}
 function songLinks(s){if(!s) return []; const out=[]; for(const u of [...(s.links||[]),s.link]){const v=String(u||"").trim(); if(isUrl(v)&&!out.includes(v)) out.push(v)} return out}
@@ -691,7 +726,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1797908000";
+const APP_BUILD="1797990000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -816,8 +851,8 @@ function init(){
     canWrite=isEditor;
     if(unsubMembers){unsubMembers();unsubMembers=null} if(unsubEditors){unsubEditors();unsubEditors=null}
     state.members=new Map(); state.editors=new Map();
-    if(isEditor) unsubMembers=subscribe("members",()=>{});
-    if(isOwner) unsubEditors=subscribe("editors",()=>{});
+    if(shiftUnsub){ try{shiftUnsub()}catch(e){} shiftUnsub=null; shiftReqs=[] }
+    watchVis(); applyVisSubs();
     if(unsubReq){unsubReq();unsubReq=null} pendReqs=new Map(); myReqs=new Map();
     loadDrafts(); overlayDrafts();
     if(isOwner) unsubReq=fdb.collection("requests").where("status","==","pending").onSnapshot(sn=>{pendReqs=new Map();sn.forEach(d=>pendReqs.set(d.id,d.data()));renderAll()},()=>{});
@@ -1045,7 +1080,7 @@ function schedMonthLbl(ym){ const [y,m]=ym.split("-").map(Number); return `${y} 
 function schedShift(ym,k){ const [y,m]=ym.split("-").map(Number); const d=new Date(y,m-1+k,1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0") }
 function schedRestList(v){ return String(v==null?"":v).split(/[,\s;/]+/).map(x=>parseInt(x,10)).filter(x=>x>=1&&x<=12) }
 function loadSched(){
-  if(schedLoaded||mode==="loading") return; schedLoaded=true;
+  if(schedLoaded||mode==="loading"||!canSee("sched")) return; schedLoaded=true;
   const local=()=>{ try{ const o=JSON.parse(localStorage.getItem("magtaal-sched3")||"null"); if(o) schedDocs=new Map(Object.entries(o)) }catch(e){} renderTeam() };
   if(mode==="db"&&fdb){ let tries=0; const sub=()=>{ try{ schedUnsub=fdb.collection("schedule").onSnapshot(sn=>{ tries=0; const m=new Map(); for(const d of sn.docs) m.set(d.id,d.data()); schedDocs=m; renderTeam() },err=>{ console.warn("schedule",err&&err.code); try{schedUnsub&&schedUnsub()}catch(_){} if(!schedDocs.size) local(); if(++tries<20) setTimeout(sub,Math.min(30000,2000*tries)) }) }catch(e){ local() } }; sub() }
   else local();
@@ -1067,11 +1102,17 @@ function schedCols(ym,D){ // долоо хоногийн Ням гарагууд
   Object.keys(sp).filter(k=>k.slice(0,7)===ym).forEach(k=>{ const c=cols.find(x=>x.iso===k); if(c) c.sp=k; else { const [y,m,dd]=k.split("-").map(Number); cols.push({d:new Date(y,m-1,dd),wi:null,iso:k,sp:k}) } });
   return cols.sort((a,b)=>a.d-b.d) }
 function loadShiftReqs(){
-  if(shiftUnsub||mode!=="db"||!fdb||!isEditor) return;
+  if(shiftUnsub||mode!=="db"||!fdb||!canSee("shreq")) return;
   try{ shiftUnsub=fdb.collection("shiftReq").onSnapshot(sn=>{ shiftReqs=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); renderTeam() },e=>{ console.warn("shiftReq",e&&e.code); shiftUnsub=null }) }catch(e){}
 }
+function visWho(k){ const a=vis.guest[k], b=vis.editor[k]; return a&&b?tr("Бүгдэд харагдана"):b?tr("Зөвшөөрөгдсөн хүмүүст харагдана"):a?tr("Нэвтрээгүй хүмүүст харагдана"):tr("Зөвхөн танд харагдана") }
+function editorsRoHtml(){
+  if(mode!=="db"||isOwner||!canSee("editors")) return "";
+  const L=[...state.editors.keys()].sort();
+  return `<details class="tm-wrap"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt">${L.length}</span><span class="tm-hint">${tr("Харах")}</span></summary><div class="list" style="margin-top:0">${L.map(em=>`<div class="sl-song"><span class="grow" data-noi18n style="overflow:hidden;text-overflow:ellipsis">${esc(em)}</span></div>`).join("")||`<div class="help">${tr("Одоогоор хэн ч алга.")}</div>`}</div></details>`;
+}
 function shiftReqHtml(){
-  if(!(mode==="db"?isEditor:canWrite)) return "";
+  if(mode==="db"?!canSee("shreq"):!canWrite) return "";
   const L=mode==="db"?shiftReqs:(()=>{try{return JSON.parse(localStorage.getItem("magtaal-shiftreq")||"[]")}catch(e){return []}})();
   const dec=r=>r.state==="approved"||r.state==="rejected"||r.state==="done"; const own=canEditSched(); // зөвхөн эзэмшигч шийднэ
   const open=L.filter(r=>!dec(r)), done=L.filter(dec);
@@ -1079,7 +1120,7 @@ function shiftReqHtml(){
   const acts=r=>!own?"":dec(r)?`<button class="btn small" data-shset="${r.id}|new">↺ ${tr("Буцааж нээх")}</button><button class="btn ghost small" data-shdel="${r.id}" aria-label="Устгах">✕</button>`:`<button class="btn small shr-yes" data-shset="${r.id}|approved">✓ ${tr("Зөвшөөрөх")}</button><button class="btn small shr-no" data-shset="${r.id}|rejected">✕ ${tr("Татгалзах")}</button><button class="btn ghost small" data-shdel="${r.id}" aria-label="Устгах">🗑</button>`;
   const fmtD=iso=>{ if(!iso) return ""; const [y,m,d]=iso.split("-").map(Number); return `${y}.${m}.${d}` };
   const card=r=>`<div class="shr${r.state==="done"?" done":""}"><div class="shr-top"><b data-noi18n>${esc(r.name||"")}</b><span class="shr-st ${r.status==="can"?"ok":"no"}">${r.status==="can"?"✓ "+tr("Амжина"):"✕ "+tr("Амжихгүй")}</span><span class="shr-d" data-noi18n>${esc(fmtD(r.date))}${r.label?" · "+esc(r.label):""}</span>${badge(r)}</div>${r.reason?`<div class="shr-r" data-noi18n>${esc(r.reason)}</div>`:""}<div class="shr-foot"><span>${r.createdAt?new Date(r.createdAt).toLocaleString("mn-MN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):""}</span><span style="flex:1"></span>${acts(r)}</div></div>`;
-  return `<div class="shreq"><div class="shreq-h">🔔 ${tr("Ээлжийн хүсэлтүүд")}${open.length?` <span class="shreq-n">${open.length}</span>`:""}<span class="shreq-lock">🔒 ${tr("Зөвхөн зөвшөөрөгдсөн хүмүүст харагдана")}</span></div>${open.length?open.map(card).join(""):`<div class="shreq-empty">${tr("Шинэ хүсэлт алга.")}</div>`}${done.length?`<details class="shreq-done"><summary>${tr("Шийдвэрлэсэн")} (${done.length})</summary>${done.map(card).join("")}</details>`:""}</div>`;
+  return `<div class="shreq"><div class="shreq-h">🔔 ${tr("Ээлжийн хүсэлтүүд")}${open.length?` <span class="shreq-n">${open.length}</span>`:""}${isOwner?`<span class="shreq-lock">👁 ${visWho("shreq")}</span>`:""}</div>${open.length?open.map(card).join(""):`<div class="shreq-empty">${tr("Шинэ хүсэлт алга.")}</div>`}${done.length?`<details class="shreq-done"><summary>${tr("Шийдвэрлэсэн")} (${done.length})</summary>${done.map(card).join("")}</details>`:""}</div>`;
 }
 function schedOpenRequest(){
   const ym=schedMonth, D=schedDocs.get(schedYear()); const rows=(D&&D.rows)||[]; const names=[...new Set(rows.map(r=>(r.name||"").trim()).filter(Boolean))];
@@ -1148,7 +1189,7 @@ function schedHtml(){
   const tools=ed?`<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn small" data-schadd="1">＋ ${tr("Мөр нэмэх")}</button><button class="btn small sp-add" data-schspadd="1">🎉 ${tr("Баярын өдөр нэмэх")}</button><button class="btn ghost small" data-schclear="1">🧹 ${tr("Бүх тэмдэглэгээг арилгах")}</button></div>`:"";
   const reqBtn=`<div class="row" style="margin-top:10px"><button class="btn small" data-shreq="1">📝 ${tr("Ээлжийн хүсэлт илгээх")}</button></div>`;
   try{loadShiftReqs()}catch(e){}
-  return `<div class="sched${ed?" editing":""}">${head}<div class="sched-wrap"><table class="sched-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${legend}${tools}${reqBtn}${shiftReqHtml()}</div>`;
+  return `<div class="sched${ed?" editing":""}">${head}<div class="sched-wrap"><table class="sched-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${legend}${tools}${reqBtn}</div>`;
 }
 function schedOpenRow(rid){
   const D=schedCur(); const isNew=!rid; const r=isNew?{id:newId(),name:"",role:""}:D.rows.find(x=>x.id===rid); if(!r) return; const idx=D.rows.indexOf(r);
@@ -1204,8 +1245,9 @@ document.getElementById("teamlist").addEventListener("click",e=>{
 function renderTeam(){
   const el=document.getElementById("teamlist");
   try{loadSched()}catch(e){}
-  const SCH=(()=>{try{return schedHtml()}catch(e){return ""}})();
-  if(mode==="db"&&!isEditor){el.innerHTML=SCH+'<div class="empty" style="margin-top:14px">Багийн мэдээлэл зөвхөн засах эрхтэй гишүүдэд харагдана.<br><br><button class="btn primary" onclick="signIn()">Google-ээр нэвтрэх</button></div>';return}
+  const SCH=(()=>{try{ if(!canSee("sched")) return ""; let h=schedHtml(); const s=canSee("shreq")?shiftReqHtml():""; if(s) h=h?h.replace(/<\/div>$/,s+"</div>"):`<div class="sched">${s}</div>`; return h+editorsRoHtml() }catch(e){return ""}})()+(canSee("sched")?"":(()=>{ try{ loadShiftReqs(); const s=canSee("shreq")?shiftReqHtml():""; return (s?`<div class="sched">${s}</div>`:"")+editorsRoHtml() }catch(e){return ""} })());
+  const signInBox=mode==="db"&&!me?'<div class="empty" style="margin-top:14px">'+tr("Илүү мэдээлэл харахын тулд нэвтэрнэ үү.")+'<br><br><button class="btn primary" onclick="signIn()">Google-ээр нэвтрэх</button></div>':"";
+  if(mode==="db"&&!canSee("members")){ el.innerHTML=(SCH||(!me?"":'<div class="empty" style="margin-top:14px">'+tr("Багийн мэдээлэл одоогоор нээлттэй биш байна.")+'</div>'))+signInBox; return }
   const edHtml=""; // засах эрхтэй хүмүүсийг ⚙ тохиргоо руу шилжүүлсэн
   try{ const el2=document.getElementById("edlist"); if(el2) el2.innerHTML=editorsListHtml(); const c2=document.getElementById("edcnt"); if(c2) c2.textContent=state.editors.size }catch(e){}
   const ms=[...state.members.entries()].sort((a,b)=>isHead(b[1])-isHead(a[1])||(a[1].name||"").localeCompare(b[1].name||"","mn"));
@@ -1216,7 +1258,7 @@ function renderTeam(){
   };
   const item=([id,m],g)=>`<button class="item" data-member="${id}">
     <span class="avatar${(g!==undefined&&isHeadOf(m,g))?" head":""}">${esc((m.name||"?").slice(0,1).toUpperCase())}</span>
-    <span class="grow"><div class="t">${esc(m.name)}${badge(m,g)}</div>${(m.phone||m.voiceKey)?`<div class="s">${[m.phone?esc(m.phone):"", m.voiceKey?"Тохирох ая: "+esc(m.voiceKey):""].filter(Boolean).join(" · ")}</div>`:""}${(m.groups||[]).length?`<div style="margin-top:4px">${m.groups.map(x=>`<span class="tag"><span data-noi18n>${esc(x)}</span></span>`).join(" ")}</div>`:""}</span></button>`;
+    <span class="grow"><div class="t">${esc(m.name)}${badge(m,g)}</div>${((m.phone&&(mode!=="db"||isEditor))||m.voiceKey)?`<div class="s">${[m.phone&&(mode!=="db"||isEditor)?esc(m.phone):"", m.voiceKey?"Тохирох ая: "+esc(m.voiceKey):""].filter(Boolean).join(" · ")}</div>`:""}${(m.groups||[]).length?`<div style="margin-top:4px">${m.groups.map(x=>`<span class="tag"><span data-noi18n>${esc(x)}</span></span>`).join(" ")}</div>`:""}</span></button>`;
   const has=(m,g)=>(m.groups||[]).includes(g);
   const present=allGroups();
   if(teamFilter&&!present.includes(teamFilter)) teamFilter=null;
@@ -1231,7 +1273,7 @@ function renderTeam(){
   } else body=ms.slice().sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||"","mn")).map(e=>item(e)).join("");
   const sx=el.querySelector(".hscroll")?.scrollLeft||0;
   // Багийн гишүүдийн нэрсийг хуваарийн доор нууж, дарахад л нээгдэнэ
-  el.innerHTML=(!teamFilter||teamFilter===SCHED_GROUP?SCH:"")+`<details class="tm-wrap"${teamListOpen?" open":""}><summary>👥 ${tr("Багийн гишүүд")} <span class="tm-cnt">${ms.length}</span><span class="tm-hint">${teamListOpen?tr("Нуух"):tr("Харах")}</span></summary>`+chips+`<div class="list" style="margin-top:0">${body}</div></details>`+edHtml;
+  el.innerHTML=(!teamFilter||teamFilter===SCHED_GROUP?SCH:"")+`<details class="tm-wrap"${teamListOpen?" open":""}><summary>👥 ${tr("Багийн гишүүд")} <span class="tm-cnt">${ms.length}</span><span class="tm-hint">${teamListOpen?tr("Нуух"):tr("Харах")}</span></summary>`+chips+`<div class="list" style="margin-top:0">${body}</div></details>`+edHtml+(mode==="db"&&!isEditor?signInBox:"");
   { const dt=el.querySelector(".tm-wrap"); if(dt) dt.ontoggle=()=>{ if(teamListOpen!==dt.open){ teamListOpen=dt.open; const h=dt.querySelector(".tm-hint"); if(h) h.textContent=dt.open?tr("Нуух"):tr("Харах") } } }
   const hs=el.querySelector(".hscroll"); if(hs){hs.scrollLeft=sx; const on=hs.querySelector(".chip.on"); if(on&&!sx&&on.offsetLeft+on.offsetWidth>hs.clientWidth) hs.scrollLeft=on.offsetLeft;}
 }
@@ -2582,7 +2624,7 @@ document.getElementById("teamlist").addEventListener("click",e=>{
   const ge=e.target.closest("[data-gedit]"); if(ge){openGroupEdit(ge.dataset.gedit);return}
   const tg=e.target.closest("[data-tg]"); if(tg){teamGroup=!teamGroup;teamFilter=null;renderTeam();return}
 });
-document.getElementById("teamlist").onclick=e=>{const b=e.target.closest("[data-member]");if(b)openMemberView(b.dataset.member)};
+document.getElementById("teamlist").onclick=e=>{const b=e.target.closest("[data-member]");if(b&&(mode!=="db"||isEditor))openMemberView(b.dataset.member)};
 function openMemberView(id){
   const m=state.members.get(id); if(!m) return;
   const gs=m.groups||[];
@@ -2981,6 +3023,7 @@ function openSettings(needKey){
     ${isOwner?`<h3 class="sub">Өгөгдөл оруулах</h3><div class="help" style="margin:0 0 8px">Claude дээрх аппын «⬇ Бүх өгөгдлийг хуулах» товчоор хуулсан текстээ энд буулгана.</div>
       <textarea class="in" id="st-imp" style="min-height:90px;font-size:12px" placeholder='{"songs":{…},"sets":{…},"members":{…}}'></textarea>
       <button class="btn" id="st-impbtn" style="width:100%;margin-top:6px">⬆ Оруулах</button><div id="st-impmsg" class="help" style="display:none"></div>`:""}
+    ${isOwner&&mode==="db"&&me?`<details class="st-ntfy" id="visbox"><summary>👁 ${tr("Харагдах тохиргоо")}</summary><div style="margin-top:8px">${visHtml()}</div></details>`:""}
     ${isOwner&&mode==="db"&&me?`<details class="st-ntfy" id="edbox"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt" id="edcnt">${state.editors.size}</span></summary><div class="help" style="margin:8px 0">${tr("Энд нэмсэн Gmail хаягтай хүн нэвтэрмэгц жагсаалт үүсгэж, засах боломжтой болно. Дууны сан, гишүүдийг зөвхөн та засна.")}</div><div id="edlist">${editorsListHtml()}</div><div class="row" style="margin-top:8px"><input class="in" id="newEditor" type="email" placeholder="нэр@gmail.com" style="flex:1"><button class="btn primary" id="addEditor">${tr("Нэмэх")}</button></div></details>`:""}
     ${isOwner&&mode==="db"&&me?`<details class="st-ntfy"><summary>📲 ${tr("Утасны мэдэгдэл")}${ntfyTopic?` <span class="st-on">● ${tr("Идэвхтэй")}</span>`:""}</summary><div id="ntfybox"></div></details>`:""}
     <h3 class="sub">Зурагнаас таних (заавал биш)</h3>

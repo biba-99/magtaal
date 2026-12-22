@@ -11,6 +11,12 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/editors/$(request.auth.token.email.lower())));
     }
 
+    // Засах эрхтэй хүн бүрийн эрх: editors/{email}.perm (эзэмшигч сонгоно)
+    function permOn(k, d) {
+      return isOwner() || (signedIn()
+        && exists(/databases/$(database)/documents/editors/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/editors/$(request.auth.token.email.lower())).data.get('perm', {}).get(k, d) == true);
+    }
     // Харагдах тохиргоо: эзэмшигч аль хэсгийг хэнд харуулахыг сонгоно
     function visDef(g, k) { return k == 'sched' || (g == 'editor' && (k == 'shreq' || k == 'members')); }
     function visOn(g, k) {
@@ -21,19 +27,19 @@ service cloud.firestore {
     match /config/visibility { allow read: if true; allow write: if isOwner(); }
 
     // Дууны сан: хэн ч үзнэ, зөвхөн эзэмшигч нэмж/засна
-    match /songs/{id}   { allow read: if true; allow write: if isOwner(); }
+    match /songs/{id}   { allow read: if true; allow write: if permOn('songs', false); }
     // Жагсаалт: хэн ч үзнэ, засах эрхтэй хүмүүс засна
-    match /sets/{id}    { allow read: if true; allow write: if isEditor(); }
+    match /sets/{id}    { allow read: if true; allow write: if permOn('sets', true); }
 
     // Багийн гишүүд (утасны дугаар): засах эрхтэй хүмүүс үзнэ, зөвхөн эзэмшигч нэмж/засна
-    match /members/{id} { allow read: if isEditor() || visOn('guest', 'members'); allow write: if isOwner(); }
+    match /members/{id} { allow read: if isEditor() || visOn('guest', 'members'); allow write: if permOn('members', false); }
 
     // Дууны багц: хэн ч үзнэ; засах эрхтэй хүн өөрийн нэрээр үүсгэнэ, зөвхөн өөрийнхөө үүсгэснийг засна/устгана; эзэмшигч бүгдийг
     match /groups/{id} {
       allow read: if true;
-      allow create: if isEditor() && request.resource.data.by == request.auth.token.email.lower();
-      allow update: if isOwner() || (isEditor() && resource.data.by == request.auth.token.email.lower() && request.resource.data.by == resource.data.by);
-      allow delete: if isOwner() || (isEditor() && resource.data.by == request.auth.token.email.lower());
+      allow create: if permOn('groups', true) && request.resource.data.by == request.auth.token.email.lower();
+      allow update: if isOwner() || (permOn('groups', true) && resource.data.by == request.auth.token.email.lower() && request.resource.data.by == resource.data.by);
+      allow delete: if isOwner() || (permOn('groups', true) && resource.data.by == request.auth.token.email.lower());
     }
     // Санал хүсэлт: хэн ч илгээнэ (2000 тэмдэгт хүртэл), зөвхөн эзэмшигч уншиж, засаж, устгана
     match /feedback/{id} {
@@ -49,7 +55,7 @@ service cloud.firestore {
     // Гишүүдийн үүргийн жагсаалт: хэн ч уншина, зөвхөн эзэмшигч өөрчилнө
     match /meta/roles { allow read: if true; allow write: if isOwner(); }
     // Багийн хуваарь: хэн ч уншина, зөвхөн эзэмшигч өөрчилнө
-    match /schedule/{id} { allow read: if canSee('sched'); allow write: if isOwner(); }
+    match /schedule/{id} { allow read: if canSee('sched'); allow write: if permOn('sched', false); }
     // Ээлжийн хүсэлт: хэн ч илгээнэ, зөвхөн засах эрхтэй хүмүүс уншиж, тэмдэглэж, устгана
     match /shiftReq/{id} {
       allow create: if request.resource.data.keys().hasOnly(['name','date','status','reason','label','by','createdAt','state'])
@@ -62,8 +68,8 @@ service cloud.firestore {
         && request.resource.data.state == 'new'
         && (request.resource.data.by == '' || (signedIn() && request.resource.data.by == request.auth.token.email.lower()));
       allow read: if canSee('shreq');
-      allow update: if isOwner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state']) && request.resource.data.state in ['new','approved','rejected'];
-      allow delete: if isOwner();
+      allow update: if permOn('shreq', false) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state']) && request.resource.data.state in ['new','approved','rejected'];
+      allow delete: if permOn('shreq', false);
     }
     // Засах эрхтэй хүмүүсийн жагсаалт: зөвхөн эзэмшигч өөрчилнө
     match /editors/{email} {

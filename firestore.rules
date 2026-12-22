@@ -12,11 +12,10 @@ service cloud.firestore {
     }
 
     // Харагдах тохиргоо: эзэмшигч аль хэсгийг хэнд харуулахыг сонгоно
+    function visDef(g, k) { return k == 'sched' || (g == 'editor' && (k == 'shreq' || k == 'members')); }
     function visOn(g, k) {
       let p = /databases/$(database)/documents/config/visibility;
-      return exists(p)
-        ? get(p).data.get(g, {}).get(k, false) == true
-        : (k == 'sched' || (g == 'editor' && (k == 'shreq' || k == 'members')));
+      return exists(p) ? get(p).data.get(g, {}).get(k, visDef(g, k)) == true : visDef(g, k);
     }
     function canSee(k) { return isOwner() || (isEditor() ? visOn('editor', k) : visOn('guest', k)); }
     match /config/visibility { allow read: if true; allow write: if isOwner(); }

@@ -263,6 +263,11 @@ button.sl-link,button.ld-link{cursor:pointer;color:inherit;padding:0}
 .sched-t td.sc-c.sp.sx{background:#ECF1F7;box-shadow:inset 0 0 0 1px #C9D6E5}.sched-t td.sc-c.sp.sx.p,.sched-t td.sc-c.sp.sx.v{background:#8FA9C6}.sched-t td.sc-c.sp.sx.L{background:#F3E3B8;color:#2E4560;box-shadow:inset 0 0 0 2px #4F6D8F}
 .sched-leg i.sx{background:#8FA9C6}
 .sp-type{display:flex;gap:8px}.sp-type button{flex:1}
+.enc{margin-top:14px}.enc-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.enc-ttl{font-size:17px}.enc-ttl small{color:var(--muted);font-size:12px;margin-left:4px}
+.enc-t th.enc-s{background:#F6C9A0!important;color:#4A2A0E!important;min-width:64px;line-height:1.15}.enc-t th.enc-s small{display:block;font-size:10px;font-weight:600;opacity:.8}
+.enc-t td.enc-c{text-align:center;font-weight:700;color:#3C3489}.enc-t td.enc-c.on{background:#B4A7E0}.enc-t td.enc-c.off{background:#EEEDFE}
+.enc.editing .enc-t td.enc-c{cursor:pointer}.enc-t tr.enc-sum td{font-size:12px;font-weight:700;color:var(--muted);text-align:center;background:#F0E3C4}
+.sched-leg i.enc-i{background:#B4A7E0}.sched-leg i.enc-i.ch{background:#EEEDFE;color:#3C3489;font-style:normal;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 .shreq{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}.shreq-h{font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.shreq-n{background:#DC2626;color:#fff;border-radius:999px;padding:0 8px;font-size:12px}.shreq-lock{font-weight:400;font-size:11px;color:var(--muted);margin-left:auto}
 .shreq-empty{font-size:13px;color:var(--muted);padding:4px 2px}
 .shr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;background:var(--card,#fff)}.shr.done{opacity:.75}.shr-dec{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:auto}.shr-dec.ok{background:#166534;color:#fff}.shr-dec.no{background:#991B1B;color:#fff}.shr-dec.wait{background:#FEF3C7;color:#92400E}.shr-dec.done{background:var(--line);color:var(--muted)}
@@ -666,8 +671,8 @@ function canEditSet(){return (canWrite&&perm("sets"))||canPropose()}
 function canSaveCol(col){ return col==="sets"?(canWrite&&perm("sets")):col==="songs"?canEditSongs():col==="members"?canEditMembers():col==="groups"?canGroup():canWrite }
 function canEditMembers(){return mode!=="db"||isOwner||perm("members")}
 /* ---------- Харагдах тохиргоо: эзэмшигч аль хэсгийг хэнд харуулахыг сонгоно ---------- */
-const VIS_KEYS=[["sched","📅 Хуваарь"],["shreq","🔔 Ээлжийн хүсэлтүүд"],["editors","✏️ Засах эрхтэй хүмүүс"],["members","👥 Багийн гишүүд"]];
-const VIS_DEF={guest:{sched:true,shreq:false,editors:false,members:false},editor:{sched:true,shreq:true,editors:false,members:true}};
+const VIS_KEYS=[["sched","📅 Хуваарь"],["shreq","🔔 Ээлжийн хүсэлтүүд"],["editors","✏️ Засах эрхтэй хүмүүс"],["members","👥 Багийн гишүүд"],["enc","🏕 Энкаунт хуваарь"]];
+const VIS_DEF={guest:{sched:true,shreq:false,editors:false,members:false,enc:true},editor:{sched:true,shreq:true,editors:false,members:true,enc:true}};
 let vis=structuredClone(VIS_DEF), visUnsub=null;
 function canSee(k){ if(mode!=="db") return true; if(isOwner) return true; return !!(isEditor?vis.editor:vis.guest)[k] }
 function applyVisSubs(){
@@ -681,7 +686,7 @@ function applyVisSubs(){
   if(!wantE&&unsubEditors){ unsubEditors(); unsubEditors=null; state.editors=new Map() }
   if(!canSee("shreq")&&shiftUnsub){ try{shiftUnsub()}catch(e){} shiftUnsub=null; shiftReqs=[] }
   if(canSee("shreq")) loadShiftReqs();
-  if(!canSee("sched")&&schedLoaded){ try{schedUnsub&&schedUnsub()}catch(e){} schedUnsub=null; schedLoaded=false; schedDocs=new Map() }
+  if(!canSee("sched")&&!canSee("enc")&&schedLoaded){ try{schedUnsub&&schedUnsub()}catch(e){} schedUnsub=null; schedLoaded=false; schedDocs=new Map() }
 }
 function watchVis(){
   if(visUnsub||mode!=="db"||!fdb) return;
@@ -741,7 +746,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798004000";
+const APP_BUILD="1798006000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -1113,7 +1118,7 @@ function schedMonthLbl(ym){ const [y,m]=ym.split("-").map(Number); return `${y} 
 function schedShift(ym,k){ const [y,m]=ym.split("-").map(Number); const d=new Date(y,m-1+k,1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0") }
 function schedRestList(v){ return String(v==null?"":v).split(/[,\s;/]+/).map(x=>parseInt(x,10)).filter(x=>x>=1&&x<=12) }
 function loadSched(){
-  if(schedLoaded||mode==="loading"||!canSee("sched")) return; schedLoaded=true;
+  if(schedLoaded||mode==="loading"||!(canSee("sched")||canSee("enc"))) return; schedLoaded=true;
   const local=()=>{ try{ const o=JSON.parse(localStorage.getItem("magtaal-sched3")||"null"); if(o) schedDocs=new Map(Object.entries(o)) }catch(e){} renderTeam() };
   if(mode==="db"&&fdb){ let tries=0; const sub=()=>{ try{ schedUnsub=fdb.collection("schedule").onSnapshot(sn=>{ tries=0; const m=new Map(); for(const d of sn.docs) m.set(d.id,d.data()); schedDocs=m; renderTeam() },err=>{ console.warn("schedule",err&&err.code); try{schedUnsub&&schedUnsub()}catch(_){} if(!schedDocs.size) local(); if(++tries<20) setTimeout(sub,Math.min(30000,2000*tries)) }) }catch(e){ local() } }; sub() }
   else local();
@@ -1235,6 +1240,53 @@ function schedHtml(){
   try{loadShiftReqs()}catch(e){}
   return `<div class="sched${ed?" editing":""}">${head}<div class="sched-wrap"><table class="sched-t"><thead>${thead}</thead><tbody>${body}</tbody></table></div>${legend}${tools}${reqBtn}</div>`;
 }
+/* ---------- Энкаунт хуваарь (schedule/encounter) ---------- */
+const ENC_SLOTS=[["fri","Баасан","18:00–23:00"],["sat1","Бямба I","06:30–15:00"],["sat2","Бямба II","15:00–23:00"],["sun","Ням","06:30–09:00"]];
+const ENC_NAMES=["Бямбаа","Бүжээ","Хуягаа","Номуун","Мөнхгэрэл","Болормаа","Тогтохоо","Бокоро","Азаа","Энкүлэ","Төгөлдөр","Оргио","Баянаа","Булгаа","Эрдэнэтуяа"];
+let encEditing=false;
+function encCur(){ const D=schedDocs.get("encounter"); return D?structuredClone(D):{title:"Энкаунт",note:"",rows:ENC_NAMES.map((n,i)=>({id:"e"+i,name:n})),cells:{}} }
+function encSave(D){ saveSched(D,"encounter") }
+function encHtml(){
+  if(!canSee("enc")) return "";
+  const can=canEditSched(), ed=can&&encEditing, D=encCur(), rows=D.rows||[], cells=D.cells||{};
+  if(!schedDocs.get("encounter")&&!can) return "";
+  const cnt=k=>rows.filter(r=>(cells[r.id]||{})[k]==="x").length;
+  const head=`<div class="enc-h"><span class="enc-ttl"${ed?' data-enctitle="1" style="cursor:pointer"':""}>🏕 <b data-noi18n>${esc(D.title||"Энкаунт")}</b>${D.note?` <small data-noi18n>${esc(D.note)}</small>`:""}${ed?" ✎":""}</span>${isOwner?`<span class="shreq-lock">👁 ${visWho("enc")}</span>`:""}${can?`<button class="btn small${ed?" primary":""}" data-encedit="1" style="margin-left:${isOwner?"8px":"auto"}">${ed?"✓ "+tr("Дуусгах"):"✎ "+tr("Засах")}</button>`:""}</div>`;
+  const th=`<tr><th class="sc-n">#</th><th>${tr("Нэрс")}</th>${ENC_SLOTS.map(([k,l,tm])=>`<th class="enc-s"><div data-noi18n>${tr(l)}</div><small data-noi18n>${tm}</small></th>`).join("")}</tr>`;
+  const body=rows.map((r,i)=>`<tr><td class="sc-n">${i+1}</td><td class="sc-name"${ed?` data-encrow="${r.id}"`:""} data-noi18n>${esc(r.name||"")}</td>${ENC_SLOTS.map(([k])=>{ const v=(cells[r.id]||{})[k]||""; return `<td class="enc-c${v==="x"?" on":v==="ч"?" off":""}"${ed?` data-encc="${r.id}|${k}"`:""}>${v==="ч"?"ч":""}</td>` }).join("")}</tr>`).join("");
+  const foot=`<tr class="enc-sum"><td></td><td>${tr("Нийт")}</td>${ENC_SLOTS.map(([k])=>`<td>${cnt(k)}</td>`).join("")}</tr>`;
+  const leg=`<div class="sched-leg"><span><i class="enc-i"></i>${tr("Үйлчилнэ")}</span><span><i class="enc-i ch">ч</i>${tr("Чөлөөтэй")}</span>${ed?`<span class="sched-hint">${tr("Нүдэн дээр дарж: хоосон → ■ → ч. Нэр дээр дарж засна.")}</span>`:""}</div>`;
+  const tools=ed?`<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn small" data-encadd="1">＋ ${tr("Мөр нэмэх")}</button><button class="btn small" data-encimport="1">⤵ ${tr("Хуваарийн нэрсийг хуулах")}</button><button class="btn ghost small" data-encclear="1">🧹 ${tr("Бүх тэмдэглэгээг арилгах")}</button></div>`:"";
+  return `<div class="sched enc${ed?" editing":""}">${head}<div class="sched-wrap"><table class="sched-t enc-t"><thead>${th}</thead><tbody>${body}${foot}</tbody></table></div>${leg}${tools}</div>`;
+}
+function encOpenTitle(){
+  const D=encCur();
+  openModal(`<h2>🏕 ${tr("Энкаунт")}</h2><div class="cp-lbl">${tr("Гарчиг")}</div><div><input class="in" id="enc-t" value="${esc(D.title||"Энкаунт")}" maxlength="40" style="width:100%"></div>
+    <div class="cp-lbl" style="margin-top:10px">${tr("Тайлбар (жишээ: огноо, газар)")}</div><div><input class="in" id="enc-n" value="${esc(D.note||"")}" maxlength="60" style="width:100%"></div>
+    <div class="row" style="gap:8px;margin-top:16px"><button class="btn" style="flex:1" onclick="closeModal()">${tr("Болих")}</button><button class="btn primary" style="flex:1" id="enc-ok">${tr("Хадгалах")}</button></div>`);
+  ["enc-t","enc-n"].forEach(id=>enterOk(document.getElementById(id),"enc-ok"));
+  document.getElementById("modalBox").onclick=e=>{ const b=e.target.closest("button"); if(!b||b.id!=="enc-ok") return; const D2=encCur(); D2.title=document.getElementById("enc-t").value.trim().slice(0,40)||"Энкаунт"; D2.note=document.getElementById("enc-n").value.trim().slice(0,60); closeModal(); encSave(D2) };
+}
+function encOpenRow(rid){
+  const D=encCur(); const isNew=!rid; const r=isNew?{id:newId(),name:""}:D.rows.find(x=>x.id===rid); if(!r) return;
+  openModal(`<h2>${isNew?tr("Мөр нэмэх"):tr("Мөр засах")}</h2><div class="cp-lbl">${tr("Нэр")}</div><div><input class="in" id="encr-n" value="${esc(r.name||"")}" maxlength="40" style="width:100%"></div>
+    <div class="row" style="gap:8px;margin-top:16px">${isNew?"":`<button class="btn danger" id="encr-del">✕ ${tr("Устгах")}</button>`}<span style="flex:1"></span><button class="btn" onclick="closeModal()">${tr("Болих")}</button><button class="btn primary" id="encr-ok">${tr("Хадгалах")}</button></div>`);
+  enterOk(document.getElementById("encr-n"),"encr-ok");
+  document.getElementById("modalBox").onclick=e=>{ const b=e.target.closest("button"); if(!b) return;
+    if(b.id==="encr-del"){ const D2=encCur(); D2.rows=D2.rows.filter(x=>x.id!==rid); if(D2.cells) delete D2.cells[rid]; closeModal(); encSave(D2); return }
+    if(b.id!=="encr-ok") return; const nm=document.getElementById("encr-n").value.trim(); if(!nm){ toast(tr("Нэрээ бичнэ үү")); return }
+    const D2=encCur(); const x=D2.rows.find(y=>y.id===r.id); if(x) x.name=nm; else D2.rows.push({id:r.id,name:nm}); closeModal(); encSave(D2) };
+}
+document.getElementById("teamlist").addEventListener("click",e=>{
+  if(e.target.closest("[data-encedit]")){ if(canEditSched()){ encEditing=!encEditing; renderTeam() } return }
+  if(!canEditSched()||!encEditing) return;
+  const c=e.target.closest("[data-encc]"); if(c){ const [rid,k]=c.dataset.encc.split("|"); const D=encCur(); D.cells=D.cells||{}; const o=D.cells[rid]=D.cells[rid]||{}; const v=o[k]||""; const nv=v===""?"x":v==="x"?"ч":""; if(nv) o[k]=nv; else delete o[k]; if(!Object.keys(o).length) delete D.cells[rid]; encSave(D); return }
+  const r=e.target.closest("[data-encrow]"); if(r){ encOpenRow(r.dataset.encrow); return }
+  if(e.target.closest("[data-encadd]")){ encOpenRow(null); return }
+  if(e.target.closest("[data-enctitle]")){ encOpenTitle(); return }
+  if(e.target.closest("[data-encimport]")){ const S=schedDocs.get(schedYear()); const names=[...new Set(((S&&S.rows)||[]).map(x=>(x.name||"").trim()).filter(Boolean))]; if(!names.length){ toast(tr("Хуваарьт нэр алга")); return } const D=encCur(); const have=new Set(D.rows.map(x=>x.name.trim())); let n=0; names.forEach(nm=>{ if(!have.has(nm)){ D.rows.push({id:newId(),name:nm}); n++ } }); if(!n){ toast(tr("Бүх нэр аль хэдийн байна")); return } encSave(D); toast(n+" "+tr("нэр нэмлээ")); return }
+  if(e.target.closest("[data-encclear]")){ confirmBox(tr("Бүх тэмдэглэгээг арилгах уу?"),"",()=>{ const D=encCur(); D.cells={}; encSave(D) }); return }
+});
 function schedOpenRow(rid){
   const D=schedCur(); const isNew=!rid; const r=isNew?{id:newId(),name:"",role:""}:D.rows.find(x=>x.id===rid); if(!r) return; const idx=D.rows.indexOf(r);
   const sib=D.rows.find(x=>(x.name||"").trim()===(r.name||"").trim()&&r.name&&schedRestList(x.rest).length);
@@ -1289,7 +1341,8 @@ document.getElementById("teamlist").addEventListener("click",e=>{
 function renderTeam(){
   const el=document.getElementById("teamlist");
   try{loadSched()}catch(e){}
-  const SCH=(()=>{try{ if(!canSee("sched")) return ""; let h=schedHtml(); const s=canSee("shreq")?shiftReqHtml():""; if(s) h=h?h.replace(/<\/div>$/,s+"</div>"):`<div class="sched">${s}</div>`; return h+editorsRoHtml() }catch(e){return ""}})()+(canSee("sched")?"":(()=>{ try{ loadShiftReqs(); const s=canSee("shreq")?shiftReqHtml():""; return (s?`<div class="sched">${s}</div>`:"")+editorsRoHtml() }catch(e){return ""} })());
+  const ENC=(()=>{ try{ return encHtml() }catch(e){ return "" } })();
+  const SCH=(()=>{try{ if(!canSee("sched")) return ""; let h=schedHtml(); const s=canSee("shreq")?shiftReqHtml():""; if(s) h=h?h.replace(/<\/div>$/,s+"</div>"):`<div class="sched">${s}</div>`; return h+ENC+editorsRoHtml() }catch(e){return ""}})()+(canSee("sched")?"":(()=>{ try{ loadShiftReqs(); const s=canSee("shreq")?shiftReqHtml():""; return (s?`<div class="sched">${s}</div>`:"")+ENC+editorsRoHtml() }catch(e){return ""} })());
   const signInBox=mode==="db"&&!me?'<div class="empty" style="margin-top:14px">'+tr("Илүү мэдээлэл харахын тулд нэвтэрнэ үү.")+'<br><br><button class="btn primary" onclick="signIn()">Google-ээр нэвтрэх</button></div>':"";
   if(mode==="db"&&!canSee("members")){ el.innerHTML=(SCH||(!me?"":'<div class="empty" style="margin-top:14px">'+tr("Багийн мэдээлэл одоогоор нээлттэй биш байна.")+'</div>'))+signInBox; return }
   const edHtml=""; // засах эрхтэй хүмүүсийг ⚙ тохиргоо руу шилжүүлсэн

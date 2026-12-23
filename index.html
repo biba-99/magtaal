@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
 <script src="songcache.js?v=1"></script>
-<script src="team.js?v=3"></script>
+<script src="team.js?v=4"></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -681,7 +681,7 @@ const PERM_KEYS=[["sets","📋 Жагсаалт үүсгэх, засах",true],
 const PERM_DEF=Object.fromEntries(PERM_KEYS.map(([k,,d])=>[k,d]));
 let myPerm={...PERM_DEF}, myName="", myEdUnsub=null;
 function perm(k){ if(mode!=="db"||isOwner) return true; return !!isEditor&&!!myPerm[k] }
-function edName(em){ const d=state.editors.get(em); return (d&&d.name)||"" }
+function edName(em){ const d=state.editors.get(em); return nameOf(em)||(d&&d.name)||"" }
 function canEditSongs(){return mode!=="db"||isOwner||perm("songs")}
 function fabVisible(){if(tab==="songs"&&typeof selMode!=="undefined"&&selMode)return false;if(tab==="sets")return canEditSet();return tab==="songs"?canEditSongs():canEditMembers()}
 function canPropose(){return mode==="db"&&!!me&&!isEditor}
@@ -764,7 +764,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798310000";
+const APP_BUILD="1798320000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -893,7 +893,7 @@ function init(){
     if(unsubMembers){unsubMembers();unsubMembers=null} if(unsubEditors){unsubEditors();unsubEditors=null}
     state.members=new Map(); state.editors=new Map();
     if(shiftUnsub){ try{shiftUnsub()}catch(e){} shiftUnsub=null; shiftReqs=[] }
-    watchVis(); watchTeam(); applyVisSubs();
+    watchVis(); watchTeam(); watchNames(); applyVisSubs();
     if(unsubReq){unsubReq();unsubReq=null} pendReqs=new Map(); myReqs=new Map();
     loadDrafts(); overlayDrafts();
     if(isOwner) unsubReq=fdb.collection("requests").where("status","==","pending").onSnapshot(sn=>{pendReqs=new Map();sn.forEach(d=>pendReqs.set(d.id,d.data()));renderAll()},()=>{});
@@ -2914,7 +2914,7 @@ const RD_LV=["Сонссон","Бүтцийг нь мэднэ","Аккорд х�
 let fmSubs=[], fmOn=[], fmTalk=[], fmUn=[], fmSig="", fmErr={}, fmOpen=false, tkOpen=false, tkWeek=null, tkQ="0";
 const fmBoss=()=>mode!=="db"||isOwner;
 const fmP=s=>{ try{ return JSON.parse(s||"{}")||{} }catch(e){ return {} } };
-const fmAuthor=()=>myName||meName()||(()=>{ try{ return localStorage.getItem("magtaal-form-name")||"" }catch(e){ return "" } })();
+const fmAuthor=()=>meName()||(()=>{ try{ return localStorage.getItem("magtaal-form-name")||"" }catch(e){ return "" } })();
 const fmDate=iso=>{ if(!iso) return ""; const [y,m,d]=String(iso).split("-"); return d?`${y}.${m}.${d}`:`${y}.${m}` };
 const fmAdd=(iso,n)=>{ const [y,m,d]=iso.split("-").map(Number); return schedIso(new Date(y,m-1,d+n)) };
 /* сар нэмэх: 1/31 + 1 сар = 2-р сарын сүүлийн өдөр */
@@ -3018,10 +3018,10 @@ function subCard(x,boss,open){
     var tag=(x.kind==="rest"&&b.a)||(x.kind==="listen"&&b.p)?`<span class="shr-st">${esc(b.a&&x.kind==="rest"?fmNow(b.a):b.p)}</span>`:"";
     if(boss&&F.lead) inner+=`<div class="fm-lead"><small>${tr("Ахлагчийн хийх зүйл")}</small>${F.lead.map((t,i)=>`<label class="fm-ck"><input type="checkbox" data-fmlead="${x.id}|${i}" ${L[i]?"checked":""}> <span>${tr(t)}</span></label>`).join("")}</div>`;
   }
-  return `<details class="shr" data-k="${esc(x.id)}" ${open&&open.has(x.id)?"open":""}><summary class="shr-top" style="cursor:pointer;list-style:none"><span>${F.i}</span><b data-noi18n>${esc(x.kind==="listen"&&b.n?b.n:x.name||"")}</b><span class="shr-d">${tr(F.t)}${b.week?` · ${fmDate(b.week)}`:""}</span>${tag}<span class="fm-ar">▾</span></summary>${inner}<div class="shr-foot"><span data-noi18n>${fmtTime(x.createdAt)}</span><span style="flex:1"></span>${boss?`${x.state==="new"?`<button class="btn small" data-fmread="${x.id}">✓ ${tr("Үзсэн")}</button>`:""}<button class="btn ghost small" data-fmdel="${x.id}" aria-label="Устгах">🗑</button>`:""}</div></details>`;
+  return `<details class="shr" data-k="${esc(x.id)}" ${open&&open.has(x.id)?"open":""}><summary class="shr-top" style="cursor:pointer;list-style:none"><span>${F.i}</span><b data-noi18n>${esc(x.kind==="listen"&&b.n?b.n:subWho(x))}</b><span class="shr-d">${tr(F.t)}${b.week?` · ${fmDate(b.week)}`:""}</span>${tag}<span class="fm-ar">▾</span></summary>${inner}<div class="shr-foot"><span data-noi18n>${fmtTime(x.createdAt)}</span><span style="flex:1"></span>${boss?`${x.state==="new"?`<button class="btn small" data-fmread="${x.id}">✓ ${tr("Үзсэн")}</button>`:""}<button class="btn ghost small" data-fmdel="${x.id}" aria-label="Устгах">🗑</button>`:""}</div></details>`;
 }
 function onCard(o){ const all=ON_SEC.flatMap(s=>s[1]), n=all.filter(c=>(o.checks||{})[c[0]]).length;
-  return `<button class="item" data-on="${o.id}" style="margin-bottom:8px"><span class="avatar">${esc((o.name||"?")[0].toUpperCase())}</span><span class="grow"><div class="t" data-noi18n>${esc(o.name)}</div><div class="s">${o.mentor?tr("Зөвлөгч")+": "+esc(o.mentor)+" · ":""}${n} / ${all.length}</div><div class="fm-bar"><i style="width:${Math.round(n/all.length*100)}%"></i></div></span></button>` }
+  return `<button class="item" data-on="${o.id}" style="margin-bottom:8px"><span class="avatar">${esc((o.name||"?")[0].toUpperCase())}</span><span class="grow"><div class="t" data-noi18n>${esc(o.name)}</div><div class="s">${o.mentor?tr("Зөвлөгч")+": "+esc(nameOf(o.mentorEmail)||o.mentor)+" · ":""}${n} / ${all.length}</div><div class="fm-bar"><i style="width:${Math.round(n/all.length*100)}%"></i></div></span></button>` }
 
 /* ---------- Маягт бөглөх ---------- */
 let fmCur=null;
@@ -3076,7 +3076,7 @@ document.getElementById("modalBox").addEventListener("click",async e=>{
 /* ---------- Шинэ гишүүний 90 хоног ---------- */
 function openOn(id){
   const o=fmOn.find(x=>x.id===id); if(!o) return; fmCur=null; const C=o.checks||{}; const day=[30,60,90];
-  openModal(`<div class="row"><h2 style="flex:1">🌱 <span data-noi18n>${esc(o.name)}</span></h2>${fmBoss()?`<button class="btn small" id="on-ed">✎ ${tr("Засах")}</button>`:""}</div><div class="help" style="margin:4px 0">${o.mentor?`${tr("Зөвлөгч")}: <b data-noi18n>${esc(o.mentor)}</b><br>`:""}${tr("А = ахлагч · З = зөвлөгч · Ш = шинэ гишүүн")}</div>
+  openModal(`<div class="row"><h2 style="flex:1">🌱 <span data-noi18n>${esc(o.name)}</span></h2>${fmBoss()?`<button class="btn small" id="on-ed">✎ ${tr("Засах")}</button>`:""}</div><div class="help" style="margin:4px 0">${o.mentor?`${tr("Зөвлөгч")}: <b data-noi18n>${esc(nameOf(o.mentorEmail)||o.mentor)}</b><br>`:""}${tr("А = ахлагч · З = зөвлөгч · Ш = шинэ гишүүн")}</div>
    ${ON_SEC.map(([t,L],i)=>`<div class="fm-hd">${tr(t)}${o.first&&i===2?` · <span data-noi18n>${fmDate(o.first)}</span>`:""}${o.first&&i>2?` · <span data-noi18n>${fmDate(fmAdd(o.first,day[i-3]))}</span>`:""}</div>${i===1?`<div class="fm-seg">${L.map(([k,n])=>`<button type="button" class="${C[k]?"on":""}" data-onc="${k}">${n}</button>`).join("")}</div>`:L.map(([k,n,w])=>`<label class="fm-ck"><input type="checkbox" data-onc="${k}" ${C[k]?"checked":""}> <span>${tr(n)}</span><small data-noi18n>${w}</small></label>`).join("")}`).join("")}
    <div class="row" style="margin-top:16px"><button class="btn" data-mclose style="flex:1">${tr("Хаах")}</button></div>`);
   if(fmBoss()) document.getElementById("on-ed").onclick=()=>openOnEdit(id);
@@ -3087,7 +3087,7 @@ function openOn(id){
 /* ---------- Мөргөлийн дараах яриа ---------- */
 function talkHtml(){
   tkWeek=tkWeek||lastSunday(); const L=fmTalk.filter(m=>m.week===tkWeek).sort((a,b)=>a.createdAt-b.createdAt), em=myEmail();
-  const bub=m=>{ const own=mode!=="db"||(em&&m.by===em); return `<div class="tk-b${own?" me":""}"><small data-noi18n>${esc(m.name||"")}</small><div data-noi18n>${esc(m.text)}</div>${own||isOwner?`<button data-tkdel="${m.id}" aria-label="Устгах">✕</button>`:""}</div>` };
+  const bub=m=>{ const own=mode!=="db"||(em&&m.by===em); return `<div class="tk-b${own?" me":""}"><small data-noi18n>${esc(nameOf(m.by)||m.name||"")}</small><div data-noi18n>${esc(m.text)}</div>${own||isOwner?`<button data-tkdel="${m.id}" aria-label="Устгах">✕</button>`:""}</div>` };
   const q=TK_Q.map(([i,t],k)=>{ const A=L.filter(m=>m.q===String(k)); return `<div class="tk-q${tkQ===String(k)?" on":""}"><button data-tkq="${k}">${i} ${tr(t)}</button>${A.map(bub).join("")}</div>` }).join("");
   return `<details class="tm-wrap" id="tk-wrap" ${tkOpen?"open":""}><summary>☕ ${tr("Мөргөлийн дараах яриа")}${L.length?` <span class="tm-cnt">${L.length}</span>`:""}<span class="tm-hint">${tkOpen?tr("Нуух"):tr("Харах")}</span></summary>${fmRulesNote("talk")}<div class="tk">${isOwner&&mode==="db"?whoBtn("talk"):""}
    <div class="sched-head"><button class="icon" data-tkw="-7" aria-label="Өмнөх Ням гараг">‹</button><div class="sched-ttl"><b data-noi18n>${fmDate(tkWeek)}</b><small>${tr("Ням гараг")}</small></div><button class="icon" data-tkw="7" aria-label="Дараах Ням гараг" ${tkWeek>=lastSunday()?"disabled style=\"opacity:.35\"":""}>›</button></div>
@@ -3171,7 +3171,7 @@ function reqHeadHtml(){
   let h="";
   if(isOwner&&pendReqs.size){
     const L=[...pendReqs.entries()].sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
-    h+=`<div class="reqbox"><div style="font-weight:700;margin:2px 4px 8px">📨 Засварын хүсэлт (<span data-noi18n>${L.length}</span>)</div><div class="list" style="margin:0">${L.map(([rid,r])=>`<button class="item" data-req="${rid}"><span class="grow"><div class="t" data-noi18n>${esc(r.type==="lyrics"?(r.songTitle||"")+" · "+(r.setName||""):(r.setName||r.data?.name||""))}</div><div class="s"><span data-noi18n>${esc(r.byName||r.by)}</span> · ${r.type==="lyrics"?tr("дууны үг засах"):r.isNew?tr("шинэ жагсаалт"):tr("засвар")} · <span data-noi18n>${fmtTime(r.createdAt)}</span></div></span><span class="rqst pending">Хянах ›</span></button>`).join("")}</div></div>`;
+    h+=`<div class="reqbox"><div style="font-weight:700;margin:2px 4px 8px">📨 Засварын хүсэлт (<span data-noi18n>${L.length}</span>)</div><div class="list" style="margin:0">${L.map(([rid,r])=>`<button class="item" data-req="${rid}"><span class="grow"><div class="t" data-noi18n>${esc(r.type==="lyrics"?(r.songTitle||"")+" · "+(r.setName||""):(r.setName||r.data?.name||""))}</div><div class="s"><span data-noi18n>${esc(nameOf(r.by)||r.byName||r.by)}</span> · ${r.type==="lyrics"?tr("дууны үг засах"):r.isNew?tr("шинэ жагсаалт"):tr("засвар")} · <span data-noi18n>${fmtTime(r.createdAt)}</span></div></span><span class="rqst pending">Хянах ›</span></button>`).join("")}</div></div>`;
   }
   if((canPropose()||lyricsByRequest())&&myReqs.size){
     const wk=Date.now()-7*864e5;
@@ -3202,7 +3202,7 @@ function openLyricsReview(rid){
   const cur=idx>=0?songOf(st.items[idx]):null;
   const keyCh=(r.prev?.key||"")!==(r.ov?.key||"");
   openModal(`<h2 data-noi18n>${esc(r.songTitle||"")}</h2>
-    <div class="help" style="margin-top:0">${tr("Дууны үг засах хүсэлт")} · <span data-noi18n>${esc(r.setName||"")}</span><br><span data-noi18n>${esc(r.byName||r.by)}</span> · <span data-noi18n>${fmtTime(r.createdAt)}</span></div>
+    <div class="help" style="margin-top:0">${tr("Дууны үг засах хүсэлт")} · <span data-noi18n>${esc(r.setName||"")}</span><br><span data-noi18n>${esc(nameOf(r.by)||r.byName||r.by)}</span> · <span data-noi18n>${fmtTime(r.createdAt)}</span></div>
     ${idx<0?`<div class="offline" style="display:block">⚠ ${tr("Энэ дуу жагсаалтаас хасагдсан байна.")}</div>`:""}
     ${keyCh?`<div style="margin:8px 0">${tr("ая")}: <span class="dfr" data-noi18n>${esc(r.prev?.key||"—")}</span> → <span class="dfa" data-noi18n>${esc(r.ov?.key||"—")}</span></div>`:""}
     <div style="max-height:44vh;overflow:auto;margin:8px 0;line-height:1.5">${lineDiffHtml(r.prev?.body,r.ov?.body)}</div>
@@ -3269,7 +3269,7 @@ function openReview(rid){
   const conflict=cur&&!r.isNew&&(cur.updatedAt||0)!==(r.baseUpdatedAt||0);
   const gone=!cur&&!r.isNew;
   openModal(`<h2 data-noi18n>${esc(prop.name||r.setName||"")}</h2>
-    <div class="help" style="margin-top:0"><span data-noi18n>${esc(r.byName||r.by)}</span> · <span data-noi18n>${fmtTime(r.createdAt)}</span></div>
+    <div class="help" style="margin-top:0"><span data-noi18n>${esc(nameOf(r.by)||r.byName||r.by)}</span> · <span data-noi18n>${fmtTime(r.createdAt)}</span></div>
     ${conflict?`<div class="offline" style="display:block">⚠ ${tr("Хүсэлт илгээснээс хойш жагсаалт өөрчлөгдсөн. Зөвшөөрвөл тэр өөрчлөлтийг дарж бичнэ.")}</div>`:""}
     ${gone?`<div class="offline" style="display:block">⚠ ${tr("Энэ жагсаалт устгагдсан байна. Зөвшөөрвөл дахин үүснэ.")}</div>`:""}
     <div style="max-height:52vh;overflow:auto;margin:8px 0">${diffHtml(cur,prop,r.isNew||gone)}</div>
@@ -3351,7 +3351,7 @@ async function attachAudio(file){
 function openSettings(needKey){
   const k=getApiKey();
   openModal(`<h2>Тохиргоо</h2>
-    ${mode==="db"?(me?`<div class="sl-song"><span class="avatar">${esc((meName()||me.email).slice(0,1))}</span><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(meName())}</div><div style="font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(me.email)} · ${isOwner?"Эзэмшигч":isEditor?"Засах эрхтэй":"Зөвхөн үзэх"}</div></div><button class="btn small" id="st-out">Гарах</button></div>`
+    ${mode==="db"?(me?`<div class="sl-song"><span class="avatar">${esc((meName()||me.email).slice(0,1))}</span><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(meName())}</div><div style="font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(me.email)} · ${isOwner?"Эзэмшигч":isEditor?"Засах эрхтэй":"Зөвхөн үзэх"}</div></div>${isEditor?`<button class="btn small" id="st-name">✎ ${tr("Нэр солих")}</button>`:""}<button class="btn small" id="st-out">Гарах</button></div>`
       :`<button class="btn primary" id="st-in" style="width:100%">Google-ээр нэвтрэх</button><div class="help">Үзэхэд нэвтрэх шаардлагагүй. Засварлахын тулд нэвтэрнэ.</div>`):""}
     ${isOwner?`<h3 class="sub">Өгөгдөл оруулах</h3><div class="help" style="margin:0 0 8px">Claude дээрх аппын «⬇ Бүх өгөгдлийг хуулах» товчоор хуулсан текстээ энд буулгана.</div>
       <textarea class="in" id="st-imp" style="min-height:90px;font-size:12px" placeholder='{"songs":{…},"sets":{…},"members":{…}}'></textarea>
@@ -3388,7 +3388,7 @@ document.addEventListener("click",async e=>{ // ⚙ тохиргоо дотор�
     const v=document.getElementById("newEditor").value.trim().toLowerCase();
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){toast("Зөв и-мэйл хаяг оруулна уу");return}
     const nm=document.getElementById("newEditorName").value.trim(); if(!nm){toast(tr("Нэрийг нь бичнэ үү"));return}
-    try{await fdb.collection("editors").doc(v).set({addedAt:Date.now(),name:nm,perm:{...PERM_DEF}});document.getElementById("newEditor").value="";document.getElementById("newEditorName").value="";toast("Нэмлээ")}catch(err){handleWriteErr(err)}
+    try{await fdb.collection("editors").doc(v).set({addedAt:Date.now(),name:nm,perm:{...PERM_DEF}});await putName(v,nm);document.getElementById("newEditor").value="";document.getElementById("newEditorName").value="";toast("Нэмлээ")}catch(err){handleWriteErr(err)}
   }
   const pe=e.target.closest("[data-edperm]"); if(pe){ openEditorPerm(pe.dataset.edperm); return }
   const u=e.target.closest("[data-unedit]");
@@ -3397,13 +3397,13 @@ document.addEventListener("click",async e=>{ // ⚙ тохиргоо дотор�
 function openEditorPerm(em){
   if(!isOwner) return; const d=state.editors.get(em)||{}; const p={...PERM_DEF,...(d.perm||{})};
   openModal(`<h2>✎ ${tr("Засах эрх")}</h2><div class="help" data-noi18n style="margin:0 0 10px">${esc(em)}</div>
-    <div class="cp-lbl">${tr("Нэр")}</div><div><input class="in" id="ep-name" maxlength="60" autocomplete="off" data-noi18n value="${esc(d.name||"")}" style="width:100%"></div>
+    <div class="cp-lbl">${tr("Нэр")}</div><div><input class="in" id="ep-name" maxlength="60" autocomplete="off" data-noi18n value="${esc(edName(em))}" style="width:100%"></div>
     <div class="cp-lbl" style="margin-top:12px">${tr("Юуг засах эрхтэй вэ?")}</div>
     <table class="vis-t"><tbody>${PERM_KEYS.map(([k,l])=>`<tr><td data-noi18n>${tr(l)}</td><td style="text-align:right"><label class="vis-sw"><input type="checkbox" data-ep="${k}" ${p[k]?"checked":""}><span></span></label></td></tr>`).join("")}</tbody></table>
     <div class="help" style="margin:8px 0 0">${tr("Унтраасан зүйлийг тэр хүн зөвхөн харна. Энэ цонх зөвхөн танд харагдана.")}</div>
     <div class="row" style="gap:8px;margin-top:16px"><button class="btn" style="flex:1" onclick="closeModal()">${tr("Болих")}</button><button class="btn primary" style="flex:1" id="ep-ok">${tr("Хадгалах")}</button></div>`);
-  document.getElementById("ep-ok").onclick=async()=>{ const name=document.getElementById("ep-name").value.trim()||d.name||""; const perm={}; document.querySelectorAll("[data-ep]").forEach(c=>perm[c.dataset.ep]=c.checked);
-    try{ await fdb.collection("editors").doc(em).set({name,perm},{merge:true}); closeModal(); toast(tr("Хадгаллаа")) }catch(err){ handleWriteErr(err) } };
+  document.getElementById("ep-ok").onclick=async()=>{ const name=document.getElementById("ep-name").value.trim()||edName(em), was=edName(em); const perm={}; document.querySelectorAll("[data-ep]").forEach(c=>perm[c.dataset.ep]=c.checked);
+    try{ await fdb.collection("editors").doc(em).set({perm},{merge:true}); if(name&&name!==was){ await putName(em,name); await nameSpread(em,was,name) } closeModal(); toast(tr("Хадгаллаа")) }catch(err){ handleWriteErr(err) } };
 }
 
 /* ---------------- Хэл / Language (MN ⇄ EN) ---------------- */

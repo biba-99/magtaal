@@ -38,7 +38,7 @@ function teamSync(mid,prev,data){
   if(b&&b!==own){ const cur=teamM.get(b), old=a!==b&&teamM.get(a), src=cur||old, ed=state.editors.has(b);
     if((src||ed)&&(!cur||cur.mid!==mid||cur.name!==data.name)) W.push(c.doc(b).set(src?{at:Date.now(),talk:src.talk!==false,forms:src.forms||FORM_DEF,mid,name:data.name}:teamDoc(b,{mid,name:data.name}))) }
   if(a&&a!==b&&![...state.members].some(([i,m])=>i!==mid&&m.email===a)&&teamM.has(a)) W.push(c.doc(a).delete());
-  const ed=b&&state.editors.get(b); if(ed&&ed.name!==data.name) W.push(fdb.collection("editors").doc(b).set({name:data.name},{merge:true}));
+  const ed=b&&state.editors.get(b); if(ed&&!ed.name) W.push(fdb.collection("editors").doc(b).set({name:data.name},{merge:true}));
   return Promise.all(W).catch(()=>toast(tr("Хадгалж чадсангүй")));
 }
 
@@ -59,8 +59,10 @@ function openWho(k){
     catch(e){ if($("wh-ok")) $("wh-ok").disabled=false; toast(tr("Хадгалж чадсангүй")) } };
 }
 
-/* Засах эрх нэмэхэд нэрийг багаас сонгоход Gmail нь гарна */
-function edPick(s){ const m=state.members.get(s.value), e=document.getElementById("newEditor"); if(e) e.value=mailOf(m) }
+/* Эзэмшигчийн апп дээрх нэр; бусдынх Google бүртгэлийнх нь нэр */
+const OWNER_NAME="Бямбаа", meName=()=>isOwner?OWNER_NAME:(me&&me.displayName)||"";
+/* Маягтын өмнө илгээсэн хуучин нэршлийг шинээр нь харуулна */
+const FM_OLD={"1 сар амармаар байна":"ДаСэ амралтаа авах","Багаас гармаар байна":"Багаас гарах хүсэлтэй байна"}, fmNow=v=>FM_OLD[v]||v;
 
 /* ---------- Шинэ гишүүн + зөвлөгч ---------- */
 function openOnEdit(id){
@@ -92,4 +94,4 @@ addEventListener("DOMContentLoaded",()=>Object.assign(I18N,{
 "Зөвшөөрөгдсөн хүн алга.":"Nobody has been allowed yet.","засах эрхгүй":"not an editor","Энд ⚙ Тохиргоо → «Засах эрхтэй хүмүүс» жагсаалтын хүмүүс гарна.":"This lists the people under ⚙ Settings → Editors.",
 "Шинэ гишүүний нэр":"New member's name","Шинэ гишүүний Gmail":"New member's Gmail","Зөвлөгчийн Gmail":"Mentor's Gmail",
 "Энэ хүний Gmail бүртгэлгүй байна. Нэг удаа бичвэл гишүүний бүртгэлд хадгалагдаж, дараа нь өөрөө гарна.":"No Gmail on file for this person. Type it once and it is saved to their member record.",
-"Шинэ хүнийг сонсох үед бөглөнө.":"Fill in while hearing a new person.","Ахлагч руу илгээгдэнэ.":"This is sent to the leader.","Багийн гишүүнээс сонгоно уу":"Choose a team member"}));
+"Шинэ хүнийг сонсох үед бөглөнө.":"Fill in while hearing a new person.","Ахлагч руу илгээгдэнэ.":"This is sent to the leader.","Нэрийг нь бичнэ үү":"Enter their name"}));

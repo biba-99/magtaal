@@ -764,7 +764,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798330000";
+const APP_BUILD="1798340000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -773,7 +773,7 @@ const APP_BUILD="1798330000";
 })();
 let quietSave=false;
 async function save(col,id,data){
-  autoUndo(col,id);
+  autoUndo(col,id,data);
   if(col==="sets"&&!canWrite&&canPropose()){
     data.updatedAt=Date.now(); if(!data.createdAt) data.createdAt=createdOf(id,serverSets.get(id))||Date.now();
     drafts[id]=data; saveDrafts(); state.sets.set(id,data); renderAll(); return;
@@ -789,7 +789,7 @@ async function save(col,id,data){
   else lsSave();
 }
 async function remove(col,id,noUndo){
-  const prev=state[col].get(id); if(prev&&!noUndo) pushUndo(labelOf(col,prev),[{col,id,data:structuredClone(prev)}]);
+  const prev=state[col].get(id); if(prev&&!noUndo) { if(canSaveCol(col)||(col==="sets"&&canPropose())) uPush({label:uWhat(col,prev,null),items:[{col,id,data:structuredClone(prev)}]}) };
   if(col==="sets"&&!canWrite&&canPropose()){
     if(drafts[id]&&!serverSets.has(id)){delete drafts[id];saveDrafts();overlayDrafts();renderAll();return}
     toast("Жагсаалт устгахыг зөвхөн эзэмшигч хийнэ");return;
@@ -799,30 +799,131 @@ async function remove(col,id,noUndo){
   if(mode==="db"){ try{await fdb.collection(col).doc(id).delete(); notifyOwner(ntfyLine(col,id,prev,true))}catch(e){handleWriteErr(e)} }
   else lsSave();
 }
-/* ---- Undo (сэргээх) ---- */
-const UNDO_LS="worship-undo-v1"; let undoStack=[];
-try{undoStack=JSON.parse(localStorage.getItem(UNDO_LS)||"[]").filter(u=>u&&Date.now()-(u.at||0)<12*3600e3)}catch(e){undoStack=[]}
-let undoing=false, undoMuteUntil=0, redoStack=[];
+/* ---- Undo / Redo: алхам бүр тусдаа; Дуу, Жагсаалт, Баг хуудас тус тусын түүхтэй ---- */
+const UNDO_LS="worship-undo-v1"; let undoStack=[], redoStack=[], undoing=false, undoTick=null;
+try{undoStack=JSON.parse(localStorage.getItem(UNDO_LS)||"[]").filter(u=>u&&u.items&&u.items.length&&Date.now()-(u.at||0)<12*3600e3)}catch(e){undoStack=[]}
 const UNDO_COLS=["sets","songs","groups","members"];
-function autoUndo(col,id){ if(undoing||quietSave||!UNDO_COLS.includes(col)) return; if(redoStack.length){ redoStack=[]; renderUndo() } if(Date.now()<undoMuteUntil) return; const prev=state[col].get(id);
-  const top=undoStack[undoStack.length-1]; if(top&&top.items.length===1&&top.items[0].col===col&&top.items[0].id===id&&Date.now()-top.at<1200){ top.at=Date.now(); return }
-  pushUndo(prev?labelOf(col,prev):"Шинэ "+(labelOf(col,null)||"зүйл").toLowerCase(),[{col,id,data:prev?structuredClone(prev):null}]) }
-function labelOf(col,d){return (d&&(d.title||d.name))||({songs:"Дуу",sets:"Жагсаалт",members:"Гишүүн",groups:"Багц"}[col]||"")}
-function pushUndo(label,items){if(undoing) return; redoStack=[]; if(items.length>1) undoMuteUntil=Date.now()+1500; undoStack.push({label,items,at:Date.now()}); if(undoStack.length>40) undoStack.shift(); try{localStorage.setItem(UNDO_LS,JSON.stringify(undoStack))}catch(e){} renderUndo()}
-function renderUndo(){const ok=canEditSet(), v=undoStack.length&&ok?"":"none", w=redoStack.length&&ok?"":"none"; ["undoBtn","sd-undo"].forEach(i=>{const b=document.getElementById(i); if(b) b.style.display=v}); ["redoBtn","sd-redo"].forEach(i=>{const b=document.getElementById(i); if(b) b.style.display=w})}
-const snapOf=items=>items.map(it=>({col:it.col,id:it.id,data:state[it.col].has(it.id)?structuredClone(state[it.col].get(it.id)):null}));
-async function applyUndoItems(items){ if(items.length>10){ let k=0; const w=async()=>{ while(k<items.length){ const it=items[k++]; if(it.data) await save(it.col,it.id,structuredClone(it.data)); else await remove(it.col,it.id,true); } }; await Promise.all([...Array(8)].map(w)); }
-  else for(const it of items){ if(it.data) await save(it.col,it.id,structuredClone(it.data)); else await remove(it.col,it.id,true); } }
-async function doRedo(){ if(undoing) return; const r=redoStack.pop(); if(!r){renderUndo();return} undoStack.push({label:r.label,items:snapOf(r.items),at:Date.now()}); try{localStorage.setItem(UNDO_LS,JSON.stringify(undoStack))}catch(e){} renderUndo();
-  undoing=true; try{ await applyUndoItems(r.items) } finally { undoing=false } toast("«"+r.label+"» "+tr("дахин хийлээ")) }
-async function doUndo(){
-  if(undoing) return; const u=undoStack.pop(); try{localStorage.setItem(UNDO_LS,JSON.stringify(undoStack))}catch(e){} renderUndo();
-  if(!u) return; redoStack.push({label:u.label,items:snapOf(u.items)}); renderUndo(); undoing=true; try{
-  if(u.items.length>10){ let k=0; const w=async()=>{ while(k<u.items.length){ const it=u.items[k++]; if(it.data) await save(it.col,it.id,structuredClone(it.data)); else await remove(it.col,it.id,true); } }; await Promise.all([...Array(8)].map(w)); }
-  else for(const it of u.items){ if(it.data) await save(it.col,it.id,structuredClone(it.data)); else await remove(it.col,it.id,true); }
-  } finally { undoing=false }
-  toast("«"+u.label+"» сэргээлээ");
+const uL=(m,e)=>LANG==="mn"?m:e, uDir=r=>r?"↷ "+uL("Дахин хийлээ","Redone")+": ":"↶ "+uL("Буцаалаа","Undone")+": ";
+const uT=t=>{t=String(t||"").trim().replace(/\s+/g," "); return "«"+(t.length>26?t.slice(0,25)+"…":t||"—")+"»"};
+const uScope=u=>({sets:"sets",members:"team"}[u.items[0].col]||"songs");
+function uCanon(x){ if(Array.isArray(x)) return "["+x.map(uCanon).join()+"]"; if(x&&typeof x==="object") return "{"+Object.keys(x).sort().filter(k=>x[k]!==undefined&&!["updatedAt","updatedBy","createdAt"].includes(k)).map(k=>k+":"+uCanon(x[k])).join()+"}"; return JSON.stringify(x===undefined?null:x) }
+const uSame=(a,b)=>uCanon(a||null)===uCanon(b||null);
+const uBodyOf=s=>String((s&&s.body)||"").replace(/\r/g,"");
+const uMinus=(X,Y)=>{ const r=[...Y]; return X.filter(x=>{const i=r.indexOf(x); if(i<0) return true; r.splice(i,1); return false}) };
+/* Үг, аккордын аль нь өөрчлөгдсөнийг нэрлэнэ */
+function uBody(a,b){
+  a=uBodyOf({body:a}); b=uBodyOf({body:b}); if(a===b) return ""; const A=a.split("\n"), B=b.split("\n");
+  if(/\[[^\]]+\]/.test(a)&&b===stripAllChords(a)) return uL("Бүх аккорд арилгасан","All chords cleared");
+  if(plainOf(a)===plainOf(b)){ const i=A.findIndex((l,k)=>l!==B[k]), p=parseLine(A[i]).ch, q=parseLine(B[i]).ch;
+    const del=p.filter(x=>!q.some(y=>y.pos===x.pos&&y.c===x.c)), add=q.filter(x=>!p.some(y=>y.pos===x.pos&&y.c===x.c)), c=o=>chLbl(o.c);
+    if(del.length===1&&add.length===1) return del[0].c===add[0].c?uL("Аккорд зөөсөн","Chord moved")+": "+c(add[0]):uL("Аккорд сольсон","Chord changed")+": "+c(del[0])+" → "+c(add[0]);
+    if(add.length===1&&!del.length) return uL("Аккорд нэмсэн","Chord added")+": "+c(add[0]);
+    if(del.length===1&&!add.length) return uL("Аккорд устгасан","Chord deleted")+": "+c(del[0]);
+    return uL("Аккорд зассан","Chords edited") }
+  const add=uMinus(B,A), del=uMinus(A,B), h=L=>L.find(isSecHeader), nm=l=>": "+l.trim().replace(/:$/,"");
+  if(add.length&&!del.some(l=>l.trim())) return h(add)?uL("Хэсэг нэмсэн","Section added")+nm(h(add)):uL("Мөр нэмсэн","Line added");
+  if(del.length&&!add.some(l=>l.trim())) return h(del)?uL("Хэсэг устгасан","Section deleted")+nm(h(del)):uL("Мөр устгасан","Line deleted");
+  if(!add.length&&!del.length) return uL("Хэсгийн байр сольсон","Section moved");
+  if(h(add)&&h(del)&&add.length===1&&del.length===1) return uL("Хэсгийн нэр сольсон","Section renamed");
+  return uL("Үг зассан","Lyrics edited");
 }
+function uSet(a,b){
+  if(!a) return uL("Жагсаалт үүсгэсэн","Setlist created")+": "+uT(b.name); if(!b) return uL("Жагсаалт устгасан","Setlist deleted")+": "+uT(a.name);
+  const X=a.items||[], Y=b.items||[], T=it=>uT(songOf(it)?.title||(it.ov&&it.ov.title)), ids=L=>L.map(i=>i.songId), kx=ids(X), ky=ids(Y), more=n=>n>1?" +"+(n-1):"";
+  const add=uMinus(ky,kx), del=uMinus(kx,ky), at=(L,id)=>T(L.find(i=>i.songId===id));
+  if(add.length&&del.length) return uL("Жагсаалтын дуунуудыг зассан","Setlist songs edited");
+  if(add.length) return uL("Дуу нэмсэн","Song added")+": "+at(Y,add[0])+more(add.length);
+  if(del.length) return uL("Дуу хассан","Song removed")+": "+at(X,del[0])+more(del.length);
+  const d=kx.findIndex((k,i)=>k!==ky[i]), W=uL("Дууны байр сольсон","Song moved")+": ";
+  if(d>=0){ if(kx[d]===ky[d+1]&&kx[d+1]===ky[d]&&kx.slice(d+2).join()===ky.slice(d+2).join()) return W+T(X[d])+" ↔ "+T(X[d+1]); return W+(kx[d+1]===ky[d]?T(X[d]):T(Y[d])) }
+  for(let i=0;i<X.length;i++){ const x=X[i], y=Y[i], S=" · "+T(y);
+    if((x.key||"")!==(y.key||"")) return uL("Тон сольсон","Key changed")+": "+(x.key||"—")+" → "+(y.key||"—")+S;
+    if((x.note||"")!==(y.note||"")) return uL("Дууны тэмдэглэл зассан","Song note edited")+S;
+    if(!uSame(x.ov,y.ov)){ if(x.ov&&!y.ov) return uL("Анхны хувилбар руу буцаасан","Reset to original")+S; const t=uBody(songOf(x)?.body,songOf(y)?.body); return (t||uL("Дууны үндсэн ая сольсон","Song key changed"))+S } }
+  const F=s=>flatSet(s).map(e=>e.it?null:cleanTL([e.x])[0]).filter(x=>x!==undefined), fa=F(a), fb=F(b), s=L=>L.filter(Boolean).map(uCanon);
+  const tA=uMinus(s(fb),s(fa)), tD=uMinus(s(fa),s(fb)), pick=(L,k)=>L.find(x=>x&&uCanon(x)===k);
+  const N=(x,v)=>(x.h?uL("Дэд гарчиг","Sub-heading"):uL("Шилжилт","Transition"))+" "+v+": "+uT(x.t||(x.c||[]).map(chLbl).join(" "));
+  if(tA.length&&tD.length) return N(pick(fb,tA[0]),uL("зассан","edited")); if(tA.length) return N(pick(fb,tA[0]),uL("нэмсэн","added")); if(tD.length) return N(pick(fa,tD[0]),uL("устгасан","deleted"));
+  { const i=fa.findIndex((x,k)=>uCanon(x)!==uCanon(fb[k])); if(i>=0) return N(fa[i]||fb[i],uL("зөөсөн","moved")) }
+  const ch=k=>!uSame(a[k]||null,b[k]||null);
+  if(ch("name")) return uL("Жагсаалтын нэр сольсон","Setlist renamed")+": "+uT(a.name)+" → "+uT(b.name);
+  if(ch("autoSun")) return uL("Автомат огноо зассан","Automatic date changed");
+  if(ch("date")) return uL("Огноо сольсон","Date changed")+": "+(a.date||"—")+" → "+(b.date||"—");
+  if(ch("notes")) return uL("Жагсаалтын тэмдэглэл зассан","Setlist notes edited");
+  if(ch("vis")) return uL("Хэнд харагдахыг сольсон","Visibility changed");
+  if(ch("prayer")) return uL("Залбирлын аккорд зассан","Prayer chords edited");
+  if(ch("team")){ const m=s=>(s.team||[]).map(t=>t.memberId), p=uMinus(m(b),m(a)), q=uMinus(m(a),m(b)), M=id=>uT(state.members.get(id)?.name);
+    return p.length?uL("Гишүүн нэмсэн","Member added")+": "+M(p[0])+more(p.length):q.length?uL("Гишүүн хассан","Member removed")+": "+M(q[0])+more(q.length):uL("Гишүүний үүрэг сольсон","Member role changed") }
+  return uL("Жагсаалт зассан","Setlist edited");
+}
+function uSong(a,b){
+  if(!a) return uL("Дуу үүсгэсэн","Song created")+": "+uT(b.title); if(!b) return uL("Дуу устгасан","Song deleted")+": "+uT(a.title);
+  const S=" · "+uT(b.title), ch=k=>String(a[k]||"")!==String(b[k]||""), to=k=>": "+(a[k]||"—")+" → "+(b[k]||"—");
+  if(ch("title")) return uL("Дууны нэр сольсон","Song renamed")+": "+uT(a.title)+" → "+uT(b.title);
+  const t=uBody(a.body,b.body); if(t) return t+S;
+  if(ch("key")) return uL("Үндсэн ая сольсон","Original key changed")+to("key")+S; if(ch("bpm")) return "BPM"+to("bpm")+S; if(ch("author")) return uL("Зохиогч зассан","Author edited")+S;
+  if(!uSame(a.audio,b.audio)) return uL("Бичлэг сольсон","Recording changed")+S;
+  if(!uSame(songLinks(a),songLinks(b))||!uSame(a.linkNames||{},b.linkNames||{})) return uL("Холбоос зассан","Links edited")+S;
+  return uL("Дуу зассан","Song edited")+S;
+}
+function uGroup(a,b){
+  if(!a) return uL("Багц үүсгэсэн","Group created")+": "+uT(b.name); if(!b) return uL("Багц устгасан","Group deleted")+": "+uT(a.name);
+  const p=uMinus(b.songs||[],a.songs||[]).length, q=uMinus(a.songs||[],b.songs||[]).length, G=" · "+uT(b.name);
+  if((a.name||"")!==(b.name||"")) return uL("Багцын нэр сольсон","Group renamed")+": "+uT(a.name)+" → "+uT(b.name);
+  return p?uL("Багцад дуу нэмсэн","Songs added to group")+": "+p+G:q?uL("Багцаас дуу хассан","Songs removed from group")+": "+q+G:uL("Багц зассан","Group edited")+G;
+}
+function uMember(a,b){ return !a?uL("Гишүүн үүсгэсэн","Member created")+": "+uT(b.name):!b?uL("Гишүүн устгасан","Member deleted")+": "+uT(a.name):(a.name||"")!==(b.name||"")?uL("Гишүүний нэр сольсон","Member renamed")+": "+uT(a.name)+" → "+uT(b.name):uL("Гишүүний мэдээлэл зассан","Member edited")+": "+uT(b.name) }
+function uWhat(col,a,b){ try{ return ({sets:uSet,songs:uSong,groups:uGroup,members:uMember})[col](a,b) }catch(e){ return uL("Сүүлийн засвар","Last edit") } }
+const uTop=sc=>{ for(let i=undoStack.length-1;i>=0;i--) if(uScope(undoStack[i])===sc) return undoStack[i]; return null };
+function uKeep(){ for(const sc of ["songs","sets","team"]){ let n=0; for(let i=undoStack.length-1;i>=0;i--) if(uScope(undoStack[i])===sc&&++n>60) undoStack.splice(i,1) }
+  for(const k of [undoStack.length,20,5]){ try{localStorage.setItem(UNDO_LS,JSON.stringify(undoStack.slice(-k)));break}catch(e){} } renderUndo() }
+function uPush(u){ const sc=uScope(u); redoStack=redoStack.filter(r=>uScope(r)!==sc); undoStack.push({...u,at:Date.now()}); uKeep(); return undoStack[undoStack.length-1] }
+/* Хадгалах бүрт дуудагдана. typ — бичиж байгаа талбар (тасралтгүй бичсэн үсгүүд нэг алхам) */
+function autoUndo(col,id,data,typ){
+  if(undoing||quietSave||!UNDO_COLS.includes(col)||!(canSaveCol(col)||(col==="sets"&&canPropose()))) return;
+  const prev=state[col].get(id)||null; if(uSame(prev,data)) return;
+  const top=uTop(uScope({items:[{col}]})), hit=top&&top.items.find(x=>x.col===col&&x.id===id), it={col,id,data:prev?structuredClone(prev):null};
+  if(hit&&top.ex&&uSame(hit.data,prev)) return;
+  if(hit&&typ&&top.typ===typ&&Date.now()-top.at<1200){ top.at=Date.now(); top.label=uWhat(col,hit.data,data); return }
+  if(top&&!hit&&undoTick===top){ top.items.push(it); top.more=(top.more||1)+1; uKeep(); return }
+  undoTick=uPush({label:uWhat(col,prev,data),items:[it],typ}); setTimeout(()=>undoTick=null,0);
+}
+/* Олон зүйлийг нэг дор өөрчлөхөд: нэг алхам */
+function pushUndo(label,items){ if(!undoing&&items.length) uPush({label,items,ex:true}) }
+/* Дуу засах цонх: хадгалалтын хооронд хийсэн аккорд бүрийг тусад нь алхам болгоно */
+function edSave(col,id,data,E,idx){
+  const prev=state[col].get(id);
+  if(prev&&canSaveCol(col)){
+    const get=d=>uBodyOf(col==="sets"?songOf(d.items[idx]):d), put=(d,b)=>{const x=structuredClone(d); if(col==="sets") x.items[idx].ov={...(x.items[idx].ov||{key:(songOf(x.items[idx])||{}).key||""}),body:b}; else x.body=b; return x};
+    let base=structuredClone(prev);
+    if(E.back){ const want=E.pend.length?E.pend[0]:get(data);
+      if(want!==get(prev)){ const S=undoStack.filter(u=>uScope(u)===uScope({items:[{col}]})); let k=S.length-1; while(k>=0&&S[k].ed&&S[k].items[0].id===id&&S[k].ed===E.ses&&get(S[k].items[0].data)!==want) k--;
+        if(k>=0&&S[k].ed===E.ses&&S[k].items[0].id===id) for(let j=S.length-1;j>=k;j--){ undoStack.splice(undoStack.indexOf(S[j]),1); redoStack.push({...S[j],items:[{col,id,data:base}]}); base=S[j].items[0].data } } }
+    const st=[base,...E.pend.slice(1).map(b=>put(base,b)),data];
+    for(let k=0;k+1<st.length;k++) if(!uSame(st[k],st[k+1])) uPush({label:uWhat(col,st[k],st[k+1]),items:[{col,id,data:st[k]}],ed:get(st[k])!==get(st[k+1])&&uSame(put(st[k],""),put(st[k+1],""))?E.ses:0});
+    uKeep(); undoing=true;
+  }
+  try{ return save(col,id,data) } finally{ if(prev) undoing=false }
+}
+/* Аль хуудсанд байгаагаас хамаарна: жагсаалт дотор бол зөвхөн тэр жагсаалтын алхам */
+const uOn=id=>document.getElementById(id).classList.contains("on");
+const uCtx=()=>uOn("lead")&&lead.setId?["sets",lead.setId]:uOn("setSheet")?["sets",curSet]:[tab,null];
+const uFind=(S,[sc,id])=>{ for(let i=S.length-1;i>=0;i--) if(uScope(S[i])===sc&&(!id||S[i].items.some(x=>x.id===id))) return i; return -1 };
+function renderUndo(){ const can=sc=>sc==="sets"?canEditSet():sc==="team"?canEditMembers():canEditSongs()||canGroup();
+  for(const [p,c] of [["",[tab,null]],["sd-",["sets",curSet]]]) for(const [k,S] of [["undo",undoStack],["redo",redoStack]]){ const b=document.getElementById(p?p+k:k+"Btn"); if(b) b.style.display=can(c[0])&&uFind(S,c)>=0?"":"none" } }
+const snapOf=items=>items.map(it=>({col:it.col,id:it.id,data:state[it.col].has(it.id)?structuredClone(state[it.col].get(it.id)):null}));
+function uStep(redo){
+  const ae=document.activeElement; if(ae&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)) ae.blur();
+  const from=redo?redoStack:undoStack, to=redo?undoStack:redoStack, c=uCtx();
+  for(;;){ const i=uFind(from,c); if(i<0){ uKeep(); return false }
+    const u=from.splice(i,1)[0], now=snapOf(u.items); if(u.items.every((x,k)=>uSame(x.data,now[k].data))) continue;
+    to.push({label:u.label,more:u.more,items:now,at:Date.now()}); clearTimeout(setTimer);
+    const q=quietSave; undoing=true; if(u.items.length>10) quietSave=true;
+    try{ for(const it of u.items){ if(it.data) save(it.col,it.id,structuredClone(it.data)); else remove(it.col,it.id,true) } } finally{ undoing=false; quietSave=q }
+    uKeep(); const s=u.items[0], nm=!c[1]&&s.col==="sets"&&(s.data||now[0].data||{}).name, more=u.more?" +"+(u.more-1):"";
+    toast(uDir(redo)+u.label+more+(nm&&!u.label.includes(uT(nm))?" · "+uT(nm):"")); return true }
+}
+const doUndo=()=>uStep(false), doRedo=()=>uStep(true);
 function handleWriteErr(e){
   if(e&&e.code==="permission-denied") toast("Танд засах эрх алга — эзэмшигчээс эрх хүсээрэй");
   else toast("Хадгалж чадсангүй — интернэтээ шалгаад дахин оролдоно уу");
@@ -976,7 +1077,7 @@ function exitSel(){selMode=false;selSongs.clear();renderSongs()}
 async function bulkDeleteSongs(ids){
   const items=ids.filter(id=>state.songs.has(id)).map(id=>({col:"songs",id,data:structuredClone(state.songs.get(id))}));
   if(!items.length) return;
-  pushUndo(items.length+" дуу",items);
+  pushUndo(uL(items.length+" дуу устгасан",items.length+" songs deleted"),items);
   for(const it of items) state.songs.delete(it.id);
   if(window.songGone&&mode==="db") songGone(items.map(it=>it.id));
   exitSel(); renderAll();
@@ -1000,8 +1101,7 @@ async function bulkSaveSongs(label,ids,fn){
 }
 async function saveGroups(label,changes){
   /* changes: [[gid, newData|null]] — undo-д өмнөх төлөвийг хадгална */
-  pushUndo(label,changes.map(([gid])=>({col:"groups",id:gid,data:state.groups.has(gid)?structuredClone(state.groups.get(gid)):null})));
-  for(const [gid,d] of changes){ if(d) await save("groups",gid,d); else await remove("groups",gid,true) }
+  for(const [gid,d] of changes){ if(d) await save("groups",gid,d); else await remove("groups",gid) }
 }
 function openTagModal(ids){
   const mine=groupsSorted().filter(([,g])=>canManageGroup(g));
@@ -1098,7 +1198,7 @@ function openGroupEdit(g){
     <div class="row" style="margin-top:16px"><button class="btn danger" id="ge-del">Баг устгах</button><span style="flex:1"></span><button class="btn" data-mclose>Болих</button><button class="btn primary" id="ge-ok">Хадгалах</button></div>`);
   const inp=document.getElementById("ge-n"); inp.focus(); inp.select();
   const apply=async(nn)=>{
-    pushUndo(g,[...state.members.entries()].filter(([,m])=>(m.groups||[]).includes(g)).map(([id,m])=>({col:"members",id,data:structuredClone(m)})));
+    pushUndo(uL("Багийн нэр зассан","Team group edited")+": "+uT(g),[...state.members.entries()].filter(([,m])=>(m.groups||[]).includes(g)).map(([id,m])=>({col:"members",id,data:structuredClone(m)})));
     for(const [id,m] of [...state.members.entries()]){
       if(!(m.groups||[]).includes(g)) continue;
       const fix=a=>{const r=(a||[]).filter(x=>x!==g); if(nn&&!r.includes(nn)) r.push(nn); return r};
@@ -1492,6 +1592,7 @@ function doAutosave(){
   clearTimeout(autoT);
   const data=editorData(); if(!data.title) return saveChain;
   if(editCtx&&editCtx.req){ const ch=(data.key||"")!==editCtx.base.key||(data.body||"")!==editCtx.base.body; setEdStatus(ch?tr("Хаахад хүсэлт илгээгдэнэ"):""); return saveChain }
+  const E=edTake();
   if(editCtx){
     const {setId,idx,songId}=editCtx; const s0=state.sets.get(setId); const it=s0&&s0.items[idx];
     if(!it||it.songId!==songId) return saveChain;
@@ -1504,7 +1605,7 @@ function doAutosave(){
     const ov={key:data.key,body:data.body};
     if(["key","body"].every(k=>(cur[k]||"")===(ov[k]||""))){setEdStatus("Хадгалагдсан ✓");return saveChain}
     setEdStatus("Хадгалж байна…");
-    saveChain=saveChain.then(()=>{const s=structuredClone(state.sets.get(setId)); if(!s||!s.items[idx]) return; s.items[idx].ov=ov; return save("sets",setId,s)}).then(()=>{ if(editCtx&&editCtx.setId===setId) setEdStatus("Хадгалагдсан ✓")});
+    saveChain=saveChain.then(()=>{const s=structuredClone(state.sets.get(setId)); if(!s||!s.items[idx]) return; s.items[idx].ov=ov; return edSave("sets",setId,s,E,idx)}).then(()=>{ if(editCtx&&editCtx.setId===setId) setEdStatus("Хадгалагдсан ✓")});
     return saveChain;
   }
   const id=editId;
@@ -1513,7 +1614,7 @@ function doAutosave(){
   if(prev&&["title","author","key","bpm","body","link"].every(k=>(prev[k]||"")===(data[k]||""))&&(prev.tags||[]).join()==data.tags.join()&&JSON.stringify(songLinks(prev))===JSON.stringify(data.links||[])&&JSON.stringify(prev.linkNames||{})===JSON.stringify(data.linkNames||{})) {setEdStatus(editSaved?"Хадгалагдсан ✓":"");return saveChain}
   setEdStatus("Хадгалж байна…");
   const prevSnap=prev?{title:prev.title||"",author:prev.author||"",body:prev.body||""}:null;
-  saveChain=saveChain.then(()=>save("songs",id,data)).then(()=>{ if(prevSnap) return propagateSongEdit(id,prevSnap,data) }).then(()=>{
+  saveChain=saveChain.then(()=>edSave("songs",id,data,E)).then(()=>{ if(prevSnap) return propagateSongEdit(id,prevSnap,data) }).then(()=>{
     editSaved=true; document.getElementById("ed-del").style.display="";
     if(document.getElementById("editSheet").classList.contains("on")&&editId===id) setEdStatus(canWrite?"Хадгалагдсан ✓":"");
   });
@@ -1565,13 +1666,14 @@ function serLine({text,ch}){
   for(const {pos,c} of sorted) t=t.slice(0,pos)+"["+c+"]"+t.slice(pos);
   return t.replace(/\s+$/,"");
 }
-let edFull="", edHist=[], edFut=[];
+let edFull="", edHist=[], edFut=[], edPend=[], edBack=false, edSes=0, edTick=false;
 function edBtns(){ const u=document.getElementById("ed-undo"), r=document.getElementById("ed-redo"); if(u) u.style.display=edHist.length?"":"none"; if(r) r.style.display=edFut.length?"":"none" }
-function edPush(prev){ if(prev==null||prev===edFull) return; edHist.push(prev); if(edHist.length>200) edHist.shift(); edFut=[]; edBtns() }
-function edResetHist(){ edHist=[]; edFut=[]; edBtns() }
+function edPush(prev){ if(prev==null||prev===edFull) return; if(edTick){ edBtns(); return } edTick=true; setTimeout(()=>edTick=false,0); edHist.push(prev); edPend.push(prev); if(edHist.length>200) edHist.shift(); edFut=[]; edBtns() }
+function edResetHist(){ edHist=[]; edFut=[]; edPend=[]; edBack=false; edSes=Date.now(); edBtns() }
+function edTake(){ const E={pend:edPend,back:edBack,ses:edSes}; edPend=[]; edBack=false; return E }
 function edApply(){ document.getElementById("ed-body").value=plainOf(edFull); try{renderVE()}catch(e){} scheduleAutosave(); edBtns() }
-function edUndo(){ if(!edHist.length) return; edFut.push(edFull); edFull=edHist.pop(); edApply() }
-function edRedo(){ if(!edFut.length) return; edHist.push(edFull); edFull=edFut.pop(); edApply() }
+function edUndo(){ if(!edHist.length) return; if(edMode==="text"){ const t=mergedFromText(); if(t!==edFull){ const p=edFull; edFull=t; edPush(p) } } const p=edFull; edFut.push(p); edFull=edHist.pop(); edPend.pop(); edBack=true; edApply(); toast(uDir(false)+uBody(edFull,p)) }
+function edRedo(){ if(!edFut.length) return; const p=edFull; edHist.push(p); edPend.push(p); edFull=edFut.pop(); edApply(); toast(uDir(true)+uBody(p,edFull)) }
 function bodyLines(){return edFull.split("\n")}
 function setBodyLines(L){
   const prev=edFull; const old=edFull.split("\n");
@@ -1679,7 +1781,7 @@ async function propagateSongEdit(songId,prev,next){
   const lyricsChanged=plainOf(prev.body)!==plainOf(next.body||"");
   if(!lyricsChanged) return;
   const map=lyricsChanged?lyricEditMap(prev.body,next.body||""):null;
-  let n=0;
+  let n=0; const upd=[];
   for(const [sid,set] of [...state.sets.entries()]){
     if(!(set.items||[]).some(it=>it.songId===songId&&it.ov)) continue;
     const s=structuredClone(set); let ch=false;
@@ -1687,8 +1789,10 @@ async function propagateSongEdit(songId,prev,next){
       if(it.songId!==songId||!it.ov) continue;
       if(map&&it.ov.body){const nb=applyLyricEdits(it.ov.body,map); if(nb!==it.ov.body){it.ov.body=nb;ch=true}}
     }
-    if(ch){n++; await save("sets",sid,s)}
+    if(ch){n++; upd.push([sid,s])}
   }
+  if(n) pushUndo(uL("Дууны үг шинэчилсэн","Lyrics updated")+": "+uT(state.songs.get(songId)?.title),snapOf(upd.map(([id])=>({col:"sets",id}))));
+  for(const [sid,s] of upd) await save("sets",sid,s);
   if(n) toast(tr("Жагсаалтын хувилбарууд шинэчлэгдлээ")+" ("+n+")");
 }
 function lineSim(a,b){
@@ -1729,7 +1833,7 @@ function mergedFromText(){
   return merged.join("\n");
 }
 function syncFromText(){
-  edFull=mergedFromText();
+  const p=edFull; edFull=mergedFromText(); edPush(p); edTick=false;
   document.getElementById("ed-body").value=plainOf(edFull);
   return true;
 }
@@ -1873,10 +1977,10 @@ document.getElementById("ve-clear").onclick=()=>{
   if(!/\[[^\]]+\]/.test(edFull)){toast(tr("Арилгах аккорд алга"));return}
   if(!veClearArm){veClearArm=true;b.textContent=tr("Дахин дарж батална — бүх аккорд арилна");clearTimeout(veClearT);veClearT=setTimeout(()=>{veClearArm=false;b.textContent="🧹 "+tr("Бүх аккордыг арилгах")},4000);return}
   clearTimeout(veClearT); veClearArm=false; b.textContent="🧹 "+tr("Бүх аккордыг арилгах");
-  veClearPrev=edFull; edFull=stripAllChords(edFull); edPush(veClearPrev); renderVE();
+  veClearPrev=edFull; edFull=stripAllChords(edFull); edPush(veClearPrev); renderVE(); scheduleAutosave();
   document.getElementById("ve-undo").style.display=""; toast(tr("Бүх аккордыг арилгалаа"));
 };
-document.getElementById("ve-undo").onclick=()=>{ if(veClearPrev==null) return; edFull=veClearPrev; veClearPrev=null; renderVE(); document.getElementById("ve-undo").style.display="none"; toast(tr("Буцаалаа")) };
+document.getElementById("ve-undo").onclick=()=>{ if(veClearPrev==null) return; const p=edFull; edFull=veClearPrev; veClearPrev=null; edPush(p); renderVE(); scheduleAutosave(); document.getElementById("ve-undo").style.display="none"; toast(tr("Буцаалаа")) };
 document.getElementById("ed-mode").onclick=e=>{const b=e.target.closest("[data-m]");if(b)setEdMode(b.dataset.m)};
 document.getElementById("ve").onclick=e=>{
   const bl=e.target.closest("[data-below]"); if(bl){openInsertMenu(+bl.dataset.below);return}
@@ -2182,7 +2286,7 @@ async function runOcr(files){
     setv("ed-bpm",String(r.bpm||"").replace(/[^0-9]/g,""));
     const k=String(r.key||"").trim(); if(KEYS.includes(k)&&!document.getElementById("ed-key").dataset.touched) document.getElementById("ed-key").value=k;
     if(edMode==="text") syncFromText();
-    edHist.push(edFull); edFut=[]; edBtns(); edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+convertAbove(r.body.replace(/\r/g,"").trim());
+    edHist.push(edFull); edPend.push(edFull); edFut=[]; edBtns(); edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+convertAbove(r.body.replace(/\r/g,"").trim());
     document.getElementById("ed-body").value=plainOf(edFull);
     st.innerHTML="✅ Таньж оруулсан. Үг, аккордыг нэг шалгаад <b>Хадгалах</b> дарна уу."+(r.warnings?`<br>⚠️ ${esc(r.warnings)}`:"");
     setEdMode("vis"); scheduleAutosave();
@@ -2221,7 +2325,7 @@ async function newSet(withSong){
   await save("sets",id,data);
   openSet(id);
 }
-function openSet(id){ if(!setVisOk(state.sets.get(id))){toast(tr("Энэ жагсаалт нээлттэй биш байна"));return} curSet=id;show("setSheet");renderSetDetail(true)}
+function openSet(id){ if(!setVisOk(state.sets.get(id))){toast(tr("Энэ жагсаалт нээлттэй биш байна"));return} curSet=id;show("setSheet");renderSetDetail(true);renderUndo()}
 function renderSetDetail(fillInputs){
   const s=state.sets.get(curSet); if(!s){hide("setSheet");return}
   document.getElementById("sd-title").textContent=s.name||"Жагсаалт";
@@ -2271,9 +2375,9 @@ function updateSet(fn){const s=structuredClone(state.sets.get(curSet));if(!s)ret
 let setTimer=null;
 function debouncedSetField(field,val){
   const s=state.sets.get(curSet); if(!s) return;
-  autoUndo("sets",curSet);
-  state.sets.set(curSet,{...s,[field]:val});
-  clearTimeout(setTimer); setTimer=setTimeout(()=>save("sets",curSet,{...state.sets.get(curSet)}),700);
+  const id=curSet; autoUndo("sets",id,{...s,[field]:val},field==="date"?null:field);
+  state.sets.set(id,{...s,[field]:val});
+  clearTimeout(setTimer); setTimer=setTimeout(()=>{ if(state.sets.has(id)) save("sets",id,{...state.sets.get(id)}) },700);
 }
 /* Жагсаалтын зүйлсийг чирж зөөх: дуу, шилжилт, дэд гарчиг бүгд нэг дараалалд — хаана ч тавьж болно */
 function flatSet(s){ const q=[]; startTransOf(s).forEach(x=>q.push({x})); (s.items||[]).forEach(it=>{ q.push({it}); transOf(it).forEach(x=>q.push({x})) }); return q }
@@ -2330,11 +2434,11 @@ document.getElementById("sd-songs").addEventListener("click",e=>{
   if(ss){ if(!canEditSongs()){toast("Дуу засахыг зөвхөн эзэмшигч хийнэ");return}
     const i=+ss.dataset.ssync; const r=syncOvLyrics(state.sets.get(curSet)?.items?.[i]); if(!r.n) return;
     updateSet(s=>{s.items[i].ov.body=r.body}); toast(tr("Үг шинэчлэгдлээ")+" ("+r.n+")"); return; }
-  const sr=e.target.closest("[data-sreset]"); if(sr&&!canEditSongs()){toast("Дуу засахыг зөвхөн эзэмшигч хийнэ");return} if(sr){const i=+sr.dataset.sreset;confirmBox("Анхны хувилбар руу буцаах уу?","Энэ жагсаалтад хийсэн засвар устна.",()=>{const s0=state.sets.get(curSet);if(s0)pushUndo(songOf(s0.items[i])?.title||"Дуу",[{col:"sets",id:curSet,data:structuredClone(s0)}]);updateSet(s=>{delete s.items[i].ov})});return}
+  const sr=e.target.closest("[data-sreset]"); if(sr&&!canEditSongs()){toast("Дуу засахыг зөвхөн эзэмшигч хийнэ");return} if(sr){const i=+sr.dataset.sreset;confirmBox("Анхны хувилбар руу буцаах уу?","Энэ жагсаалтад хийсэн засвар устна.",()=>{updateSet(s=>{delete s.items[i].ov})});return}
   const b=e.target.closest("button"); if(!b) return;
   if(b.dataset.up!==undefined){const i=+b.dataset.up;if(i>0)updateSet(s=>{[s.items[i-1],s.items[i]]=[s.items[i],s.items[i-1]]})}
   if(b.dataset.dn!==undefined){const i=+b.dataset.dn;updateSet(s=>{if(i<s.items.length-1)[s.items[i+1],s.items[i]]=[s.items[i],s.items[i+1]]})}
-  if(b.dataset.rm!==undefined){const i=+b.dataset.rm;const s0=state.sets.get(curSet);if(s0){const it=s0.items[i];pushUndo((songOf(it)?.title||"Дуу")+" → "+(s0.name||""),[{col:"sets",id:curSet,data:structuredClone(s0)}])}updateSet(s=>{ const it=s.items[i]; unflatSet(s,flatSet(s).filter(e=>e.it!==it)) })}
+  if(b.dataset.rm!==undefined){const i=+b.dataset.rm;updateSet(s=>{ const it=s.items[i]; unflatSet(s,flatSet(s).filter(e=>e.it!==it)) })}
 });
 document.getElementById("sd-songs").addEventListener("change",e=>{
   if(e.target.dataset.ikey!==undefined){const i=+e.target.dataset.ikey;updateSet(s=>s.items[i].key=e.target.value)}
@@ -2342,7 +2446,7 @@ document.getElementById("sd-songs").addEventListener("change",e=>{
 });
 document.getElementById("sd-team").addEventListener("click",e=>{
   const h=e.target.closest("[data-tg]"); if(h){const k=curSet+"|"+h.dataset.tg; sdTeamOpen.has(k)?sdTeamOpen.delete(k):sdTeamOpen.add(k); renderSetDetail(false); return}
-  const b=e.target.closest("[data-trm]"); if(b){const i=+b.dataset.trm;const s0=state.sets.get(curSet);if(s0)pushUndo((state.members.get(s0.team[i]?.memberId)?.name||"Гишүүн")+" → "+(s0.name||""),[{col:"sets",id:curSet,data:structuredClone(s0)}]);updateSet(s=>s.team.splice(i,1))}
+  const b=e.target.closest("[data-trm]"); if(b){const i=+b.dataset.trm;updateSet(s=>s.team.splice(i,1))}
 });
 document.getElementById("sd-addsong").onclick=()=>pickSong(ids=>{ids=[].concat(ids);updateSet(s=>{s.items=s.items||[];for(const id of ids)s.items.push({songId:id,key:state.songs.get(id)?.key||"",note:""})})});
 document.getElementById("sd-addmember").onclick=()=>pickMember();
@@ -3211,7 +3315,7 @@ function openLyricsReview(rid){
   const decide=async ok=>{
     closeModal();
     try{
-      if(ok&&idx>=0){ const s2=structuredClone(serverSets.get(r.setId)); pushUndo((r.songTitle||"Дуу")+" → "+(s2.name||""),[{col:"sets",id:r.setId,data:structuredClone(serverSets.get(r.setId))}]);
+      if(ok&&idx>=0){ const s2=structuredClone(serverSets.get(r.setId));
         s2.items[idx].ov={key:r.ov?.key||"",body:r.ov?.body||""}; await save("sets",r.setId,s2); }
       await fdb.collection("requests").doc(rid).update({status:ok?"approved":"rejected",decidedAt:Date.now()});
       toast(ok?tr("Зөвшөөрлөө — дууны үг шинэчлэгдлээ"):"Татгалзлаа");
@@ -3277,7 +3381,7 @@ function openReview(rid){
   const decide=async ok=>{
     closeModal();
     try{
-      if(ok){ const d=JSON.parse(JSON.stringify(prop)); if(cur) pushUndo(cur.name||"Жагсаалт",[{col:"sets",id:r.setId,data:structuredClone(cur)}]); await save("sets",r.setId,d); }
+      if(ok){ const d=JSON.parse(JSON.stringify(prop)); await save("sets",r.setId,d); }
       await fdb.collection("requests").doc(rid).update({status:ok?"approved":"rejected",decidedAt:Date.now()});
       toast(ok?"Зөвшөөрлөө — жагсаалт шинэчлэгдлээ":"Татгалзлаа");
     }catch(e){handleWriteErr(e)}
@@ -3643,7 +3747,7 @@ function openPasteImport(){
     setv("ed-title",r.title); setv("ed-author",r.author); setv("ed-bpm",r.bpm); setv("ed-link",r.link);
     if(r.key&&!document.getElementById("ed-key").dataset.touched) document.getElementById("ed-key").value=r.key;
     if(edMode==="text") syncFromText();
-    edHist.push(edFull); edFut=[]; edBtns(); edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+r.body;
+    edHist.push(edFull); edPend.push(edFull); edFut=[]; edBtns(); edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+r.body;
     document.getElementById("ed-body").value=plainOf(edFull);
     closeModal(); setEdMode("vis"); scheduleAutosave();
     toast("Оруулсан — шалгаад засаарай");
@@ -3658,7 +3762,7 @@ document.addEventListener("keydown",e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey) r
   const redo=y||(z&&e.shiftKey);
   const t=e.target; if(t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable)) return; if(document.getElementById("modal").classList.contains("on")) return;
   if(document.getElementById("editSheet").classList.contains("on")){ e.preventDefault(); redo?edRedo():edUndo(); return }
-  if(!canEditSet()) return; if(redo){ if(redoStack.length){ e.preventDefault(); doRedo() } } else if(undoStack.length){ e.preventDefault(); doUndo() } });
+  if(redo?doRedo():doUndo()) e.preventDefault() });
 init();
 initSample();
 </script>

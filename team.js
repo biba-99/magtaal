@@ -1,6 +1,7 @@
-/* Магтаалын баг: гишүүн ↔ Gmail ↔ хэнд юу харагдах
-   members/{id}.email — гишүүний Gmail (нэг л газар бүртгэнэ)
-   team/{gmail} — {mid, name, talk, forms[]}: яриа, маягтуудаас аль нь харагдахыг зөвхөн эзэмшигч сонгоно */
+/* Магтаалын баг: хэнд юу харагдах
+   editors/{gmail} — зөвшөөрөгдсөн хүмүүс: яриа, маягтыг хэнд харуулахыг зөвхөн эндээс сонгоно
+   team/{gmail} — {mid, name, talk, forms[]}: тухайн хүнд аль нь харагдахыг зөвхөн эзэмшигч сонгоно
+   members/{id}.email — гишүүний Gmail */
 const FORM_DEF=["ready","year","rest"];
 let teamM=new Map(), myTeam=null, teamUn=null;
 const okMail=x=>/^[^@\s\/]+@[^@\s\/]+\.[a-z]+$/.test(x), low=x=>String(x||"").trim().toLowerCase();
@@ -22,17 +23,20 @@ function mailOf(m){ if(!m) return ""; if(m.email) return m.email; const n=low(m.
 function teamList(){ const g=m=>(m.groups||[]).includes(SCHED_GROUP)?0:1; return [...state.members.entries()].sort((a,b)=>g(a[1])-g(b[1])||(a[1].name||"").localeCompare(b[1].name||"","mn")) }
 function memberOpts(cur){ const L=teamList(), o=([i,m])=>`<option value="${esc(i)}" ${i===cur?"selected":""}>${esc(m.name||"")}</option>`, inG=x=>(x[1].groups||[]).includes(SCHED_GROUP), B=L.filter(x=>!inG(x));
   return `<option value="">${tr("— Багаас сонгох —")}</option>${L.filter(inG).map(o).join("")}${B.length?`<optgroup label="${tr("Бусад")}">${B.map(o).join("")}</optgroup>`:""}` }
-/* Гишүүнтэй холбогдоогүй Gmail-үүд */
-function looseMails(){ const have=new Set([...state.members.values()].map(mailOf).filter(Boolean)); return [...new Set([...state.editors.keys(),...teamM.keys(),myEmail()])].filter(e=>e&&!have.has(e)).map(e=>({mail:e,name:(state.editors.get(e)||{}).name||(teamM.get(e)||{}).name||(e===myEmail()&&me.displayName)||""})) }
-function people(){ const seen=new Set([myEmail()]), P=[]; for(const [mid,m] of teamList()){ const mail=mailOf(m); if(mail){ if(seen.has(mail)) continue; seen.add(mail) } P.push({mid,name:m.name||"",mail}) }
-  for(const x of looseMails()) if(!seen.has(x.mail)) P.push({mid:"",name:x.name||x.mail,mail:x.mail}); return P }
+/* Сонгох жагсаалт: зөвшөөрөгдсөн хүмүүс. Эрх нь хасагдсан ч харах эрх үлдсэн хүн байвал хасаж болохоор мөн гарна */
+const noneLeft=d=>d.talk===false&&!(d.forms||FORM_DEF).length;
+function people(){ const own=myEmail(), P=[...state.editors].map(([mail,x])=>({mail,name:x.name||mail,ed:true}));
+  for(const [mail,d] of teamM) if(!state.editors.has(mail)&&!noneLeft(d)) P.push({mail,name:d.name||mail,ed:false});
+  return P.filter(p=>p.mail!==own).sort((a,b)=>b.ed-a.ed||a.name.localeCompare(b.name,"mn")) }
+/* Засах эрхийг хасахад харах эрх нь хамт хасагдана */
+const teamGone=mail=>teamM.has(mail)?fdb.collection("team").doc(mail).delete():Promise.resolve();
 
 /* Гишүүн хадгалах, устгах бүрт team ба засах эрхийн нэрийг дагуулж шинэчилнэ */
 function teamSync(mid,prev,data){
   if(mode!=="db"||!isOwner) return Promise.resolve();
   const a=(prev&&prev.email)||"", b=(data&&data.email)||"", own=myEmail(), c=fdb.collection("team"), W=[];
-  if(b&&b!==own){ const cur=teamM.get(b), old=a!==b&&teamM.get(a), src=cur||old;
-    if(!cur||cur.mid!==mid||cur.name!==data.name) W.push(c.doc(b).set(src?{at:Date.now(),talk:src.talk!==false,forms:src.forms||FORM_DEF,mid,name:data.name}:state.editors.has(b)?teamDoc(b,{mid,name:data.name}):{at:Date.now(),talk:true,forms:FORM_DEF,mid,name:data.name})) }
+  if(b&&b!==own){ const cur=teamM.get(b), old=a!==b&&teamM.get(a), src=cur||old, ed=state.editors.has(b);
+    if((src||ed)&&(!cur||cur.mid!==mid||cur.name!==data.name)) W.push(c.doc(b).set(src?{at:Date.now(),talk:src.talk!==false,forms:src.forms||FORM_DEF,mid,name:data.name}:teamDoc(b,{mid,name:data.name}))) }
   if(a&&a!==b&&![...state.members].some(([i,m])=>i!==mid&&m.email===a)&&teamM.has(a)) W.push(c.doc(a).delete());
   const ed=b&&state.editors.get(b); if(ed&&ed.name!==data.name) W.push(fdb.collection("editors").doc(b).set({name:data.name},{merge:true}));
   return Promise.all(W).catch(()=>toast(tr("Хадгалж чадсангүй")));
@@ -40,40 +44,21 @@ function teamSync(mid,prev,data){
 
 /* ---------- Хэнд харагдах ---------- */
 const whoTitle=k=>k==="talk"?"☕ "+tr("Мөргөлийн дараах яриа"):FM_KINDS[k].i+" "+tr(FM_KINDS[k].t);
-function whoBtn(k){ const P=people().filter(p=>p.mail), n=P.filter(p=>nowOk(p.mail,k)).length;
-  return `<button class="btn small" data-who="${k}" style="margin:0 0 6px;align-self:flex-start">👁 ${!n?tr("Зөвхөн танд харагдана"):n===P.length?`${tr("Бүх багт харагдана")} (${n})`:`${n} ${tr("хүнд харагдана")}`} ▾</button>` }
-function linkBtn(){ const n=teamList().filter(([,m])=>(m.groups||[]).includes(SCHED_GROUP)&&(!m.email||m.email!==myEmail()&&!teamM.has(m.email))).length+looseMails().length;
-  return `<button class="btn small" data-link="1" style="margin:0 0 10px">🔗 ${tr("Гишүүд ба Gmail")}${n?` <span class="shreq-n">${n}</span>`:""}</button>` }
+function whoBtn(k){ const P=people(), n=P.filter(p=>nowOk(p.mail,k)).length;
+  return `<button class="btn small" data-who="${k}" style="margin:0 0 6px;align-self:flex-start">👁 ${!n?tr("Зөвхөн танд харагдана"):n===P.length?`${tr("Зөвшөөрөгдсөн бүх хүнд харагдана")} (${n})`:`${n} ${tr("хүнд харагдана")}`} ▾</button>` }
 function openWho(k){
-  const P=people(), H=P.filter(p=>p.mail), N=P.filter(p=>!p.mail);
+  const P=people();
   openModal(`<h2>👁 ${tr("Хэнд харагдах вэ?")}</h2><div class="help" style="margin:0 0 8px"><b>${whoTitle(k)}</b><br>${k==="talk"?tr("Сонгосон хүмүүс яриаг уншиж, бичнэ. Та үргэлж харна."):tr("Сонгосон хүмүүст маягт харагдаж, бөглөж болно. Бөглөсөн хариуг зөвхөн та болон илгээсэн хүн өөрөө харна.")}</div>
-    ${H.length>1?`<label class="fm-ck"><input type="checkbox" id="wh-all"> <b>${tr("Бүгд")}</b></label>`:""}${H.map(p=>`<label class="fm-ck"><input type="checkbox" data-wh="${esc(p.mail)}" ${nowOk(p.mail,k)?"checked":""}> <span data-noi18n>${esc(p.name)}</span></label>`).join("")||`<div class="shreq-empty">${tr("Gmail бүртгэсэн гишүүн алга.")}</div>`}
-    ${N.length?`<div class="help"><b>${tr("Gmail бүртгээгүй тул сонгож болохгүй:")}</b> <span data-noi18n>${N.map(p=>esc(p.name)).join(", ")}</span><br><button class="btn small" id="wh-link" style="margin-top:8px">🔗 ${tr("Gmail нэмэх")}</button></div>`:""}
+    ${P.length>1?`<label class="fm-ck"><input type="checkbox" id="wh-all"> <b>${tr("Бүгд")}</b></label>`:""}${P.map(p=>`<label class="fm-ck"><input type="checkbox" data-wh="${esc(p.mail)}" ${nowOk(p.mail,k)?"checked":""}> <span><span data-noi18n>${esc(p.name)}</span>${p.ed?"":` <small style="color:var(--muted)">· ${tr("засах эрхгүй")}</small>`}</span></label>`).join("")||`<div class="shreq-empty">${tr("Зөвшөөрөгдсөн хүн алга.")}</div>`}
+    <div class="help">${tr("Энд ⚙ Тохиргоо → «Засах эрхтэй хүмүүс» жагсаалтын хүмүүс гарна.")}</div>
     <div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-mclose style="flex:1">${tr("Болих")}</button><button class="btn primary" id="wh-ok" style="flex:1">${tr("Хадгалах")}</button></div>`);
   const $=i=>document.getElementById(i), C=[...document.querySelectorAll("[data-wh]")], all=$("wh-all"), ref=()=>{ if(all){ all.checked=C.every(c=>c.checked); all.indeterminate=!all.checked&&C.some(c=>c.checked) } };
   C.forEach(c=>c.onchange=ref); if(all) all.onchange=()=>C.forEach(c=>c.checked=all.checked); ref();
-  if($("wh-link")) $("wh-link").onclick=openLink;
-  $("wh-ok").onclick=async()=>{ $("wh-ok").disabled=true; const by=new Map(H.map(p=>[p.mail,p]));
-    try{ await Promise.all(C.filter(c=>c.checked!==nowOk(c.dataset.wh,k)).map(c=>{ const e=c.dataset.wh, p=by.get(e), d=teamDoc(e,{mid:p.mid,name:p.name}); if(k==="talk") d.talk=c.checked; else d.forms=c.checked?[...d.forms,k]:d.forms.filter(x=>x!==k); return fdb.collection("team").doc(e).set(d) })); closeModal(); toast(tr("Хадгаллаа")) }
+  $("wh-ok").onclick=async()=>{ $("wh-ok").disabled=true; const by=new Map(P.map(p=>[p.mail,p]));
+    try{ await Promise.all(C.filter(c=>c.checked!==nowOk(c.dataset.wh,k)).map(c=>{ const e=c.dataset.wh, p=by.get(e), d=teamDoc(e,{mid:(teamM.get(e)||{}).mid||"",name:p.name}); if(k==="talk") d.talk=c.checked; else d.forms=c.checked?[...d.forms,k]:d.forms.filter(x=>x!==k); return !p.ed&&noneLeft(d)?teamGone(e):fdb.collection("team").doc(e).set(d) })); closeModal(); toast(tr("Хадгаллаа")) }
     catch(e){ if($("wh-ok")) $("wh-ok").disabled=false; toast(tr("Хадгалж чадсангүй")) } };
 }
 
-/* ---------- Гишүүд ба Gmail-ийг холбох ---------- */
-function openLink(){
-  const T=teamList(), L=looseMails(), fill=new Map(T.map(([i,m])=>[i,mailOf(m)])), toks=x=>low(x).split(/[\s.\-]+/).filter(t=>t.length>1), left=[];
-  for(const x of L){ const t=toks(x.name), c=T.filter(([i,m])=>!fill.get(i)&&toks(m.name).some(q=>t.includes(q))); if(c.length===1) fill.set(c[0][0],x.mail); else left.push(x) }
-  openModal(`<h2>🔗 ${tr("Гишүүд ба Gmail")}</h2><div class="help" style="margin:0 0 6px">${tr("Нэр бүрийн доор тухайн хүний Gmail-ийг бичнэ. Ижил нэртэй засах эрхтэй хүмүүсийг өөрөө холбосон, шалгаад «Хадгалах» дарна уу.")}</div>
-    ${left.length?`<div class="tm-card" style="margin:0 0 8px"><b>${tr("Эдгээр Gmail хэнийх вэ?")}</b>${left.map(x=>`<label class="f" data-noi18n>${esc(x.name?x.name+" · ":"")}${esc(x.mail)}</label><select class="in" data-lk="${esc(x.mail)}" data-noi18n>${memberOpts("")}</select>`).join("")}</div>`:""}
-    ${T.map(([i,m])=>`<label class="f" data-noi18n>${esc(m.name||"")}</label><input class="in" data-lm="${esc(i)}" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="gmail" value="${esc(fill.get(i))}">`).join("")}
-    <div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-mclose style="flex:1">${tr("Болих")}</button><button class="btn primary" id="lk-ok" style="flex:1">${tr("Хадгалах")}</button></div>`);
-  const I=[...document.querySelectorAll("[data-lm]")];
-  document.querySelectorAll("[data-lk]").forEach(s=>s.onchange=()=>{ I.forEach(i=>{ if(low(i.value)===s.dataset.lk) i.value="" }); const i=I.find(x=>x.dataset.lm===s.value); if(i) i.value=s.dataset.lk });
-  document.getElementById("lk-ok").onclick=async e=>{ const V=I.map(i=>[i.dataset.lm,low(i.value)]), bad=V.find(([,v])=>v&&!okMail(v)), used=V.map(x=>x[1]).filter(Boolean), dup=used.find((v,i)=>used.indexOf(v)!==i);
-    if(bad){ toast(tr("Зөв и-мэйл хаяг оруулна уу")+": "+bad[1]); return } if(dup){ toast(tr("Нэг Gmail хоёр хүнд бичигдсэн байна")+": "+dup); return }
-    e.target.disabled=true; const W=[]; quietSave=true;
-    try{ for(const [i,v] of V){ const m=state.members.get(i); if(!m) continue; if((m.email||"")!==v) W.push(save("members",i,{...m,email:v})); else if(v) W.push(teamSync(i,m,m)) } }finally{ quietSave=false }
-    await Promise.all(W); closeModal(); toast(tr("Хадгаллаа")) };
-}
 /* Засах эрх нэмэхэд нэрийг багаас сонгоход Gmail нь гарна */
 function edPick(s){ const m=state.members.get(s.value), e=document.getElementById("newEditor"); if(e) e.value=mailOf(m) }
 
@@ -102,10 +87,9 @@ function openOnEdit(id){
 
 /* Англи орчуулга */
 addEventListener("DOMContentLoaded",()=>Object.assign(I18N,{
-"— Багаас сонгох —":"— Choose from the team —","Бүх багт харагдана":"Visible to the whole team","хүнд харагдана":"people can see this","Гишүүд ба Gmail":"Members and Gmail","Хэнд харагдах вэ?":"Who can see this?",
+"— Багаас сонгох —":"— Choose from the team —","Зөвшөөрөгдсөн бүх хүнд харагдана":"Visible to everyone allowed","хүнд харагдана":"people can see this","Хэнд харагдах вэ?":"Who can see this?",
 "Сонгосон хүмүүс яриаг уншиж, бичнэ. Та үргэлж харна.":"The people you pick can read and write in the chat. You always see it.","Сонгосон хүмүүст маягт харагдаж, бөглөж болно. Бөглөсөн хариуг зөвхөн та болон илгээсэн хүн өөрөө харна.":"The people you pick can see and fill in this form. Only you and the sender see the answers.",
-"Gmail бүртгэсэн гишүүн алга.":"No member has a Gmail on file yet.","Gmail бүртгээгүй тул сонгож болохгүй:":"Cannot be picked, no Gmail on file:","Gmail нэмэх":"Add Gmail","Эдгээр Gmail хэнийх вэ?":"Whose Gmail is this?",
-"Нэр бүрийн доор тухайн хүний Gmail-ийг бичнэ. Ижил нэртэй засах эрхтэй хүмүүсийг өөрөө холбосон, шалгаад «Хадгалах» дарна уу.":"Type each person's Gmail under their name. Editors with a matching name are already filled in: check them and press Save.",
-"Нэг Gmail хоёр хүнд бичигдсэн байна":"The same Gmail is used for two people","Шинэ гишүүний нэр":"New member's name","Шинэ гишүүний Gmail":"New member's Gmail","Зөвлөгчийн Gmail":"Mentor's Gmail",
+"Зөвшөөрөгдсөн хүн алга.":"Nobody has been allowed yet.","засах эрхгүй":"not an editor","Энд ⚙ Тохиргоо → «Засах эрхтэй хүмүүс» жагсаалтын хүмүүс гарна.":"This lists the people under ⚙ Settings → Editors.",
+"Шинэ гишүүний нэр":"New member's name","Шинэ гишүүний Gmail":"New member's Gmail","Зөвлөгчийн Gmail":"Mentor's Gmail",
 "Энэ хүний Gmail бүртгэлгүй байна. Нэг удаа бичвэл гишүүний бүртгэлд хадгалагдаж, дараа нь өөрөө гарна.":"No Gmail on file for this person. Type it once and it is saved to their member record.",
 "Шинэ хүнийг сонсох үед бөглөнө.":"Fill in while hearing a new person.","Ахлагч руу илгээгдэнэ.":"This is sent to the leader.","Багийн гишүүнээс сонгоно уу":"Choose a team member"}));

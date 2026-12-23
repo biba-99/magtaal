@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
+<script src="songcache.js?v=1"></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -761,7 +762,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798099200";
+const APP_BUILD="1798185600";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -791,7 +792,7 @@ async function remove(col,id,noUndo){
     toast("Жагсаалт устгахыг зөвхөн эзэмшигч хийнэ");return;
   }
   if(!canSaveCol(col)){toast(canWrite?tr("Танд үүнийг засах эрх алга"):"Засахын тулд нэвтэрнэ үү");return}
-  state[col].delete(id); renderAll();
+  state[col].delete(id); if(col==="songs"&&window.songGone) songGone([id]); renderAll();
   if(mode==="db"){ try{await fdb.collection(col).doc(id).delete(); notifyOwner(ntfyLine(col,id,prev,true))}catch(e){handleWriteErr(e)} }
   else lsSave();
 }
@@ -852,7 +853,7 @@ async function migrateTags(){
       const d={...g,songs:[...new Set([...(g.songs||[]),...ids])],updatedAt:Date.now()};
       await fdb.collection("groups").doc(gid).set(d); state.groups.set(gid,d);
     }
-    for(const [id,s] of withTags){ const d={...s,tags:[]}; await fdb.collection("songs").doc(id).set(d); state.songs.set(id,d) }
+    for(const [id,s] of withTags){ const d={...s,tags:[],updatedAt:Date.now()}; await fdb.collection("songs").doc(id).set(d); state.songs.set(id,d) }
     renderAll();
   }catch(e){ console.warn("tag migration",e) } finally{ tagMigrating=false }
 }
@@ -874,7 +875,7 @@ function init(){
   fdb=firebase.firestore(); auth=firebase.auth();
   mode="db"; setStatus("");
   const timer=setTimeout(()=>{if(!state.songs.size){showNotice("Сантай холбогдох хүлээгдэж байна. Интернэтээ шалгана уу.")}},10000);
-  subscribe("songs"); unsubSets=subscribe("sets",()=>{ unsubSets=null }); subscribe("groups",()=>{});
+  if(window.songCache) songCache(fdb,FIREBASE_CONFIG); else subscribe("songs"); unsubSets=subscribe("sets",()=>{ unsubSets=null }); subscribe("groups",()=>{});
   fdb.collection("songs").limit(1).get().then(()=>clearTimeout(timer)).catch(()=>{});
   document.getElementById("authBtn").style.display="";
   auth.getRedirectResult().catch(e=>toast("Нэвтэрч чадсангүй: "+(e.message||e.code)));
@@ -974,6 +975,7 @@ async function bulkDeleteSongs(ids){
   if(!items.length) return;
   pushUndo(items.length+" дуу",items);
   for(const it of items) state.songs.delete(it.id);
+  if(window.songGone&&mode==="db") songGone(items.map(it=>it.id));
   exitSel(); renderAll();
   if(mode!=="db"){lsSave();toast(items.length+" "+tr("дуу устгалаа"));return}
   let k=0, fail=0; const worker=async()=>{ while(k<items.length){ const it=items[k++]; try{await fdb.collection("songs").doc(it.id).delete()}catch(e){fail++; if(fail===1) handleWriteErr(e)} } };

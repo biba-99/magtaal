@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
 <script src="songcache.js?v=1"></script>
-<script src="team.js?v=2"></script>
+<script src="team.js?v=3"></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -764,7 +764,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798300000";
+const APP_BUILD="1798310000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -905,7 +905,7 @@ function init(){
 function renderAuth(){
   const b=document.getElementById("authBtn");
   if(mode!=="db"){b.style.display="none";return}
-  b.textContent=me?((me.displayName||me.email||"?").split(" ")[0]+(isEditor?" ✎":"")):"Нэвтрэх";
+  b.textContent=me?((meName()||me.email||"?").split(" ")[0]+(isEditor?" ✎":"")):"Нэвтрэх";
   b.classList.toggle("primary",!me);
 }
 async function signIn(){
@@ -2855,7 +2855,7 @@ async function loadNtfy(force){
   try{ const d=await fdb.collection("meta").doc("notify").get(); ntfyTopic=d.exists&&d.data().on!==false?(d.data().topic||null):null }catch(e){ntfyTopic=null}
   ntfyLoaded=true; return ntfyTopic;
 }
-function ntfyWho(){return (me&&(me.displayName||me.email))||"Хэн нэгэн"}
+function ntfyWho(){return (me&&(meName()||me.email))||"Хэн нэгэн"}
 async function ntfySend(title,message,topicOverride){
   const topic=topicOverride||await loadNtfy(); if(!topic) return false;
   try{ await fetch("https://ntfy.sh/",{method:"POST",keepalive:true,body:JSON.stringify({topic,title:String(title).slice(0,200),message:String(message).slice(0,1500),tags:["musical_note"],click:location.href.split("#")[0]})}); return true }catch(e){return false}
@@ -2914,7 +2914,7 @@ const RD_LV=["Сонссон","Бүтцийг нь мэднэ","Аккорд х�
 let fmSubs=[], fmOn=[], fmTalk=[], fmUn=[], fmSig="", fmErr={}, fmOpen=false, tkOpen=false, tkWeek=null, tkQ="0";
 const fmBoss=()=>mode!=="db"||isOwner;
 const fmP=s=>{ try{ return JSON.parse(s||"{}")||{} }catch(e){ return {} } };
-const fmAuthor=()=>myName||(me&&me.displayName)||(()=>{ try{ return localStorage.getItem("magtaal-form-name")||"" }catch(e){ return "" } })();
+const fmAuthor=()=>myName||meName()||(()=>{ try{ return localStorage.getItem("magtaal-form-name")||"" }catch(e){ return "" } })();
 const fmDate=iso=>{ if(!iso) return ""; const [y,m,d]=String(iso).split("-"); return d?`${y}.${m}.${d}`:`${y}.${m}` };
 const fmAdd=(iso,n)=>{ const [y,m,d]=iso.split("-").map(Number); return schedIso(new Date(y,m-1,d+n)) };
 /* сар нэмэх: 1/31 + 1 сар = 2-р сарын сүүлийн өдөр */
@@ -2923,7 +2923,7 @@ const lastSunday=()=>{ const d=new Date(); d.setDate(d.getDate()-d.getDay()); re
 
 const FM_KINDS={
  ready:{i:"🎯",t:"Энэ долоо хоногийн бэлтгэл",s:"Дуу бүр дээр I–V гэж дарна. 1 минут."},
- year:{i:"🌤",t:"Жилийн яриа",s:"Уулзахын өмнө бодоод ирэх хэдэн асуулт.",f:[
+ year:{i:"🌤",t:"Жилийн дүгнэх яриа",s:"Уулзахын өмнө бодоод ирэх хэдэн асуулт.",f:[
   ["a","Сүүлийн үед хэр байна даа? Амьдрал, гэр бүл, ажил, итгэл…","long"],
   ["b","Сард хэдэн Ням гарагт үйлчилбэл танд зүгээр вэ?","one",["1","2","3"]],
   ["c","Аль үйлчлэл дээрээ өсмөөр, эсвэл юуг шинээр үзмээр байна?","short"],
@@ -2931,15 +2931,15 @@ const FM_KINDS={
   ["e","Энэ жил сурмаар байгаа нэг зүйл","short"],
   ["f","Бид юугаар туслах вэ?","many",["Хичээл","Зөвлөгч","Видео хичээл","Хамт дасгал хийх","Цаг чөлөө"]],
   ["g","Ахлагч юуг илүү сайн хийж болох вэ?","long"],
-  ["h","Цаашид?","one",["Үргэлжлүүлнэ","1 сар амармаар байна","Багаас гармаар байна"]]]},
- rest:{i:"😴",t:"Амрах / багаас гарах",s:"Товчхон бичээд илгээхэд ахлагч тантай ярилцана.",f:[
-  ["a","Та юу хүсэж байна?","one",["1 сар амармаар байна","Багаас гармаар байна"]],
+  ["h","Цаашид?","one",["Үргэлжлүүлнэ","ДаСэ амралтаа авах","Багаас гарах хүсэлтэй байна"]]]},
+ rest:{i:"😴",t:"Амралт & Багаас гарах",s:"Товчхон бичээд илгээхэд ахлагч тантай ярилцана.",f:[
+  ["a","Та юу хүсэж байна?","one",["ДаСэ амралтаа авах","Багаас гарах хүсэлтэй байна"]],
   ["b","Хэзээнээс?","date"],
   ["c","Тэр хугацаанд хуваарьт орсон өдөр байгаа юу?","short"],
   ["d","Таны оронд хэн үйлчилж болох вэ?","short"],
   ["e","Ахлагчид хэлэх зүйл (заавал биш, зөвхөн хүссэнээ бичнэ)","long"]],
   lead:["Биечлэн баярлалаа гэж хэлсэн","Хуваариас нь чөлөөлж, орлох хүн олсон","Хэрэгтэй зүйлсийг хүлээлцсэн (хөгжим, түлхүүр, эрх)","Багт хэрхэн хэлэхээ тохирсон","Дахин ярилцах өдрөө тохирсон"]},
- listen:{i:"🎧",t:"Хөгжмийн сонсголт",s:"Шинэ хүнийг сонсох үед бөглөнө.",boss:true,f:[
+ listen:{i:"🎧",t:"Хөгжмийн сонсгол",s:"Шинэ хүнийг сонсох үед бөглөнө.",boss:true,f:[
   ["n","Хэнийг сонсож байна?","short"],["r","Үүрэг","short"],["s","Тоглосон, дуулсан дуу","short"],
   ["_1","1 = эрт байна · 3 = ихэнх Ням гарагт бэлэн · 5 = бусдыг хөтөлж чадна","head"],
   ["a","Хэмнэл тогтвортой","scale"],["b","Нот, аялгуу зөв","scale"],["c","Зөөлөн, хүчтэйг ялгаж тоглодог","scale"],["d","Бусдыг сонсож нийлдэг","scale"],["e","Өгсөн дуундаа бэлдсэн","scale"],["f","Зөвлөгөө авч өөрчилдөг","scale"],
@@ -3008,14 +3008,14 @@ function formsHtml(open){
   const onb=boss||fmOn.length?`<div class="shreq-h" style="margin-top:14px">🌱 ${tr("Шинэ гишүүний эхний 90 хоног")}</div>${fmOn.map(o=>onCard(o)).join("")||`<div class="shreq-empty">${tr("Одоогоор шинэ гишүүн алга.")}</div>`}${boss?`<button class="btn small" data-onnew="1">＋ ${tr("Шинэ гишүүн нэмэх")}</button>`:""}`:"";
   return `<details class="tm-wrap" id="fm-wrap" ${fmOpen?"open":""}><summary>📝 ${tr("Маягтууд")}${n?` <span class="shreq-n">${n}</span>`:""}<span class="tm-hint">${fmOpen?tr("Нуух"):tr("Харах")}</span></summary>${fmRulesNote("formSub")}<div class="list" style="margin-top:0">${cards}</div>${mine}${onb}${inbox}</details>`;
 }
-function fmVal(f,v){ const [,,ty]=f; if(v==null||v===""||(Array.isArray(v)&&!v.length)) return ""; if(ty==="date") return fmDate(v); if(ty==="scale") return `${v} / 5`; return Array.isArray(v)?v.join(", "):String(v) }
+function fmVal(f,v){ const [,,ty]=f; if(v==null||v===""||(Array.isArray(v)&&!v.length)) return ""; if(ty==="date") return fmDate(v); if(ty==="scale") return `${v} / 5`; return Array.isArray(v)?v.join(", "):fmNow(String(v)) }
 function subCard(x,boss,open){
   const F=FM_KINDS[x.kind]; if(!F) return ""; const b=fmP(x.body), L=fmP(x.lead); let inner="";
   if(x.kind==="ready"){ const s=b.songs||[], low=s.filter(q=>q.v&&q.v<3).length;
     inner=`<div class="fm-kv">${s.map(q=>`<div class="fm-sg"><span class="fm-lv${q.v?(q.v<3?" lo":q.v>3?" hi":""):" no"}">${q.v?ROMAN[q.v-1]:"–"}</span><span data-noi18n>${esc(q.t)}${q.n?` <small>${esc(q.n)}</small>`:""}</span></div>`).join("")}</div>${b.note?`<div class="shr-r" data-noi18n>${esc(b.note)}</div>`:""}`;
     var tag=low?`<span class="shr-st no">${low} ${tr("дуу III-д хүрээгүй")}</span>`:s.length&&s.every(q=>q.v)?`<span class="shr-st ok">✓ ${tr("Бэлэн")}</span>`:"";
   } else { inner=`<div class="fm-kv">${F.f.map(f=>{ if(f[2]==="head") return ""; const v=fmVal(f,b[f[0]]); return v?`<div><small>${tr(f[1])}</small><div data-noi18n style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(v)}</div></div>`:"" }).join("")}</div>`;
-    var tag=(x.kind==="rest"&&b.a)||(x.kind==="listen"&&b.p)?`<span class="shr-st">${esc(b.a&&x.kind==="rest"?b.a:b.p)}</span>`:"";
+    var tag=(x.kind==="rest"&&b.a)||(x.kind==="listen"&&b.p)?`<span class="shr-st">${esc(b.a&&x.kind==="rest"?fmNow(b.a):b.p)}</span>`:"";
     if(boss&&F.lead) inner+=`<div class="fm-lead"><small>${tr("Ахлагчийн хийх зүйл")}</small>${F.lead.map((t,i)=>`<label class="fm-ck"><input type="checkbox" data-fmlead="${x.id}|${i}" ${L[i]?"checked":""}> <span>${tr(t)}</span></label>`).join("")}</div>`;
   }
   return `<details class="shr" data-k="${esc(x.id)}" ${open&&open.has(x.id)?"open":""}><summary class="shr-top" style="cursor:pointer;list-style:none"><span>${F.i}</span><b data-noi18n>${esc(x.kind==="listen"&&b.n?b.n:x.name||"")}</b><span class="shr-d">${tr(F.t)}${b.week?` · ${fmDate(b.week)}`:""}</span>${tag}<span class="fm-ar">▾</span></summary>${inner}<div class="shr-foot"><span data-noi18n>${fmtTime(x.createdAt)}</span><span style="flex:1"></span>${boss?`${x.state==="new"?`<button class="btn small" data-fmread="${x.id}">✓ ${tr("Үзсэн")}</button>`:""}<button class="btn ghost small" data-fmdel="${x.id}" aria-label="Устгах">🗑</button>`:""}</div></details>`;
@@ -3041,7 +3041,7 @@ function openForm(k){
 }
 function fmPaint(){
   const {k,d}=fmCur, box=document.getElementById("fm-body"); if(!box) return;
-  if(k!=="ready"){ box.innerHTML=FM_KINDS[k].f.map(f=>fmField(f,d[f[0]])).join("")+(k==="rest"&&d.b&&String(d.a||"").startsWith("1")?`<div class="help">${tr("Буцаж үйлчлэх өдөр")}: <b data-noi18n>${fmDate(fmMonth(d.b))}</b></div>`:""); return }
+  if(k!=="ready"){ box.innerHTML=FM_KINDS[k].f.map(f=>fmField(f,d[f[0]])).join("")+(k==="rest"&&d.b&&fmNow(d.a)==="ДаСэ амралтаа авах"?`<div class="help">${tr("Буцаж үйлчлэх өдөр")}: <b data-noi18n>${fmDate(fmMonth(d.b))}</b></div>`:""); return }
   const S=fmReadySets(); if(!d.set||!state.sets.get(d.set)) d.set=S[0]&&S[0][0]; const s=d.set&&state.sets.get(d.set); d.v=d.v||{}; d.n=d.n||{};
   const songs=s?(s.items||[]).map(it=>({id:it.songId,s:songOf(it)})).filter(x=>x.s):[];
   box.innerHTML=(S.length?`<label class="f">${tr("Аль жагсаалт?")}</label><select class="in" data-fk="set">${S.map(([id,x])=>`<option value="${esc(id)}" ${id===d.set?"selected":""}>${esc((x.name||"")+(x.date?" · "+fmDate(x.date):""))}</option>`).join("")}</select>`:`<div class="empty" style="padding:16px">${tr("Дуутай жагсаалт алга. Жагсаалт орсны дараа энд дуунууд өөрөө гарч ирнэ.")}</div>`)
@@ -3125,7 +3125,7 @@ function renderFeedback(){
     <div class="tm-card" style="margin-top:0">
       <div class="help" style="margin:0 0 8px">${tr("Апптай холбоотой санал, хүсэлт, алдаагаа бичээрэй. Зөвхөн эзэмшигч уншина.")}</div>
       <textarea class="in" id="fb-text" maxlength="2000" style="min-height:90px;font-family:inherit;font-size:15px" placeholder="${tr("Таны санал…")}" data-noi18n></textarea>
-      <div class="row" style="margin-top:8px"><input class="in" id="fb-name" maxlength="80" placeholder="${tr("Нэр (заавал биш)")}" style="flex:1" value="${esc(me?.displayName||"")}" data-noi18n><button class="btn primary" id="fb-send">${tr("Илгээх")}</button></div>
+      <div class="row" style="margin-top:8px"><input class="in" id="fb-name" maxlength="80" placeholder="${tr("Нэр (заавал биш)")}" style="flex:1" value="${esc(meName())}" data-noi18n><button class="btn primary" id="fb-send">${tr("Илгээх")}</button></div>
     </div>
     ${isOwner?`<h3 class="sub">📥 ${tr("Ирсэн санал хүсэлт")} (${L.length}${nNew?`, <span style="color:var(--accent)">${nNew} ${tr("шинэ")}</span>`:""})</h3>
       <div class="list" style="margin-top:0">${L.length?L.map(([id,f])=>`<div class="tm-card" style="margin-top:0;${f.status==="new"?"border-color:var(--accent)":""}">
@@ -3185,7 +3185,7 @@ async function sendLyricsRequest(ctx,ov){
   const st=state.sets.get(ctx.setId), it=st&&st.items[ctx.idx]; const so=it&&songOf(it);
   try{
     await fdb.collection("requests").doc(newId()).set({type:"lyrics",setId:ctx.setId,idx:ctx.idx,songId:ctx.songId,ov,prev:ctx.base,setName:st?.name||"",songTitle:so?.title||"",
-      by:myEmail(),byName:me.displayName||me.email,createdAt:Date.now(),status:"pending"});
+      by:myEmail(),byName:meName()||me.email,createdAt:Date.now(),status:"pending"});
     notifyOwner(`📝 «${so?.title||""}» дууны үг солих хүсэлт илгээлээ (${st?.name||""}) — зөвшөөрөх үү?`,true);
     toast(tr("Хүсэлт илгээлээ — эзэмшигч хянаад зөвшөөрнө"));
   }catch(e){toast(tr("Илгээж чадсангүй — дахин оролдоно уу"))}
@@ -3226,7 +3226,7 @@ async function sendDrafts(){
   try{
     for(const id of ids){
       const d=drafts[id], base=serverSets.get(id);
-      await fdb.collection("requests").doc(newId()).set({setId:id,data:JSON.parse(JSON.stringify(d)),isNew:!base,baseUpdatedAt:base?.updatedAt||0,setName:d.name||"",by:me.email.toLowerCase(),byName:me.displayName||me.email,createdAt:Date.now(),status:"pending"});
+      await fdb.collection("requests").doc(newId()).set({setId:id,data:JSON.parse(JSON.stringify(d)),isNew:!base,baseUpdatedAt:base?.updatedAt||0,setName:d.name||"",by:me.email.toLowerCase(),byName:meName()||me.email,createdAt:Date.now(),status:"pending"});
       delete drafts[id]; saveDrafts(); notifyOwner(`📝 «${d.name||"Жагсаалт"}» жагсаалтын засварын хүсэлт илгээлээ — зөвшөөрөх үү?`,true);
     }
     overlayDrafts(); renderAll(); toast("Хүсэлт илгээлээ — эзэмшигч хянаад зөвшөөрнө");
@@ -3351,13 +3351,13 @@ async function attachAudio(file){
 function openSettings(needKey){
   const k=getApiKey();
   openModal(`<h2>Тохиргоо</h2>
-    ${mode==="db"?(me?`<div class="sl-song"><span class="avatar">${esc((me.displayName||me.email).slice(0,1))}</span><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(me.displayName||"")}</div><div style="font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(me.email)} · ${isOwner?"Эзэмшигч":isEditor?"Засах эрхтэй":"Зөвхөн үзэх"}</div></div><button class="btn small" id="st-out">Гарах</button></div>`
+    ${mode==="db"?(me?`<div class="sl-song"><span class="avatar">${esc((meName()||me.email).slice(0,1))}</span><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(meName())}</div><div style="font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(me.email)} · ${isOwner?"Эзэмшигч":isEditor?"Засах эрхтэй":"Зөвхөн үзэх"}</div></div><button class="btn small" id="st-out">Гарах</button></div>`
       :`<button class="btn primary" id="st-in" style="width:100%">Google-ээр нэвтрэх</button><div class="help">Үзэхэд нэвтрэх шаардлагагүй. Засварлахын тулд нэвтэрнэ.</div>`):""}
     ${isOwner?`<h3 class="sub">Өгөгдөл оруулах</h3><div class="help" style="margin:0 0 8px">Claude дээрх аппын «⬇ Бүх өгөгдлийг хуулах» товчоор хуулсан текстээ энд буулгана.</div>
       <textarea class="in" id="st-imp" style="min-height:90px;font-size:12px" placeholder='{"songs":{…},"sets":{…},"members":{…}}'></textarea>
       <button class="btn" id="st-impbtn" style="width:100%;margin-top:6px">⬆ Оруулах</button><div id="st-impmsg" class="help" style="display:none"></div>`:""}
     ${isOwner&&mode==="db"&&me?`<details class="st-ntfy" id="visbox"><summary>👁 ${tr("Харагдах тохиргоо")}</summary><div style="margin-top:8px">${visHtml()}</div></details>`:""}
-    ${isOwner&&mode==="db"&&me?`<details class="st-ntfy" id="edbox"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt" id="edcnt">${state.editors.size}</span></summary><div class="help" style="margin:8px 0">${tr("Энд нэмсэн Gmail хаягтай хүн нэвтэрмэгц засах эрхтэй болно. «✎ Эрх» товчоор хүн бүрийн нэр, юуг засахыг сонгоно.")}</div><div id="edlist">${editorsListHtml()}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><select class="in" id="newEditorName" onchange="edPick(this)" data-noi18n style="flex:1;min-width:150px">${memberOpts("")}</select><input class="in" id="newEditor" type="email" placeholder="нэр@gmail.com" style="flex:2;min-width:160px"><button class="btn primary" id="addEditor">${tr("Нэмэх")}</button></div></details>`:""}
+    ${isOwner&&mode==="db"&&me?`<details class="st-ntfy" id="edbox"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt" id="edcnt">${state.editors.size}</span></summary><div class="help" style="margin:8px 0">${tr("Энд нэмсэн Gmail хаягтай хүн нэвтэрмэгц засах эрхтэй болно. «✎ Эрх» товчоор хүн бүрийн нэр, юуг засахыг сонгоно.")}</div><div id="edlist">${editorsListHtml()}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><input class="in" id="newEditorName" maxlength="60" autocomplete="off" placeholder="${tr("Нэр")}" style="flex:1;min-width:150px"><input class="in" id="newEditor" type="email" placeholder="нэр@gmail.com" style="flex:2;min-width:160px"><button class="btn primary" id="addEditor">${tr("Нэмэх")}</button></div></details>`:""}
     ${isOwner&&mode==="db"&&me?`<details class="st-ntfy"><summary>📲 ${tr("Утасны мэдэгдэл")}${ntfyTopic?` <span class="st-on">● ${tr("Идэвхтэй")}</span>`:""}</summary><div id="ntfybox"></div></details>`:""}
     <h3 class="sub">Зурагнаас таних (заавал биш)</h3>
     <div class="help" style="margin:0 0 8px">${needKey?"<b>Зураг таних функцэд Claude API түлхүүр хэрэгтэй.</b><br>":""}console.anthropic.com дээрээс авсан түлхүүрээ оруулна. Энэ төхөөрөмж дээр л хадгалагдана, хэнд ч харагдахгүй. Нэг дуу таниулахад ойролцоогоор хэдэн цент зарцуулна.</div>
@@ -3387,28 +3387,28 @@ document.addEventListener("click",async e=>{ // ⚙ тохиргоо дотор�
   if(e.target.id==="addEditor"){
     const v=document.getElementById("newEditor").value.trim().toLowerCase();
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){toast("Зөв и-мэйл хаяг оруулна уу");return}
-    const mid=document.getElementById("newEditorName").value, mm=state.members.get(mid), nm=((mm&&mm.name)||"").slice(0,60); if(!mm){toast(tr("Багийн гишүүнээс сонгоно уу"));return}
-    try{await fdb.collection("editors").doc(v).set({addedAt:Date.now(),name:nm,perm:{...PERM_DEF}});document.getElementById("newEditor").value="";document.getElementById("newEditorName").value="";toast("Нэмлээ"); if(mm.email!==v) save("members",mid,{...mm,email:v})}catch(err){handleWriteErr(err)}
+    const nm=document.getElementById("newEditorName").value.trim(); if(!nm){toast(tr("Нэрийг нь бичнэ үү"));return}
+    try{await fdb.collection("editors").doc(v).set({addedAt:Date.now(),name:nm,perm:{...PERM_DEF}});document.getElementById("newEditor").value="";document.getElementById("newEditorName").value="";toast("Нэмлээ")}catch(err){handleWriteErr(err)}
   }
   const pe=e.target.closest("[data-edperm]"); if(pe){ openEditorPerm(pe.dataset.edperm); return }
   const u=e.target.closest("[data-unedit]");
   if(u){ const em=u.dataset.unedit; confirmBox(tr("Засах эрхийг хасах уу?"),esc(edName(em)||em),async()=>{try{await fdb.collection("editors").doc(em).delete(); await teamGone(em)}catch(err){handleWriteErr(err)}}) }
 });
 function openEditorPerm(em){
-  if(!isOwner) return; const d=state.editors.get(em)||{}; const p={...PERM_DEF,...(d.perm||{})}, cur=(teamList().find(([,m])=>mailOf(m)===em)||[""])[0];
+  if(!isOwner) return; const d=state.editors.get(em)||{}; const p={...PERM_DEF,...(d.perm||{})};
   openModal(`<h2>✎ ${tr("Засах эрх")}</h2><div class="help" data-noi18n style="margin:0 0 10px">${esc(em)}</div>
-    <div class="cp-lbl">${tr("Нэр")}</div><div><select class="in" id="ep-name" data-noi18n style="width:100%">${memberOpts(cur)}</select></div>
+    <div class="cp-lbl">${tr("Нэр")}</div><div><input class="in" id="ep-name" maxlength="60" autocomplete="off" data-noi18n value="${esc(d.name||"")}" style="width:100%"></div>
     <div class="cp-lbl" style="margin-top:12px">${tr("Юуг засах эрхтэй вэ?")}</div>
     <table class="vis-t"><tbody>${PERM_KEYS.map(([k,l])=>`<tr><td data-noi18n>${tr(l)}</td><td style="text-align:right"><label class="vis-sw"><input type="checkbox" data-ep="${k}" ${p[k]?"checked":""}><span></span></label></td></tr>`).join("")}</tbody></table>
     <div class="help" style="margin:8px 0 0">${tr("Унтраасан зүйлийг тэр хүн зөвхөн харна. Энэ цонх зөвхөн танд харагдана.")}</div>
     <div class="row" style="gap:8px;margin-top:16px"><button class="btn" style="flex:1" onclick="closeModal()">${tr("Болих")}</button><button class="btn primary" style="flex:1" id="ep-ok">${tr("Хадгалах")}</button></div>`);
-  document.getElementById("ep-ok").onclick=async()=>{ const mid=document.getElementById("ep-name").value, mm=state.members.get(mid), name=((mm&&mm.name)||d.name||"").slice(0,60); const perm={}; document.querySelectorAll("[data-ep]").forEach(c=>perm[c.dataset.ep]=c.checked);
-    try{ await fdb.collection("editors").doc(em).set({name,perm},{merge:true}); if(mm&&mm.email!==em) save("members",mid,{...mm,email:em}); closeModal(); toast(tr("Хадгаллаа")) }catch(err){ handleWriteErr(err) } };
+  document.getElementById("ep-ok").onclick=async()=>{ const name=document.getElementById("ep-name").value.trim()||d.name||""; const perm={}; document.querySelectorAll("[data-ep]").forEach(c=>perm[c.dataset.ep]=c.checked);
+    try{ await fdb.collection("editors").doc(em).set({name,perm},{merge:true}); closeModal(); toast(tr("Хадгаллаа")) }catch(err){ handleWriteErr(err) } };
 }
 
 /* ---------------- Хэл / Language (MN ⇄ EN) ---------------- */
 const I18N={
-"Маягтууд":"Forms","📝 Маягтууд":"📝 Forms","☕ Мөргөлийн дараах яриа":"☕ After-service chat","Мөргөлийн дараах яриа":"After-service chat","Энэ долоо хоногийн бэлтгэл":"This week's prep","Дуу бүр дээр I–V гэж дарна. 1 минут.":"Tap I–V for each song. One minute.","Жилийн яриа":"Yearly chat","Уулзахын өмнө бодоод ирэх хэдэн асуулт.":"A few questions to think about before we meet.","Амрах / багаас гарах":"Rest / stepping down","Товчхон бичээд илгээхэд ахлагч тантай ярилцана.":"Send a short note and your leader will talk with you.","Хөгжмийн сонсголт":"Musical assessment","Шинэ хүнийг сонсох үед бөглөнө. Зөвхөн ахлагч харна.":"Fill in while hearing a new person. Leader only.",
+"Маягтууд":"Forms","📝 Маягтууд":"📝 Forms","☕ Мөргөлийн дараах яриа":"☕ After-service chat","Мөргөлийн дараах яриа":"After-service chat","Энэ долоо хоногийн бэлтгэл":"This week's prep","Дуу бүр дээр I–V гэж дарна. 1 минут.":"Tap I–V for each song. One minute.","Жилийн дүгнэх яриа":"Yearly review chat","Уулзахын өмнө бодоод ирэх хэдэн асуулт.":"A few questions to think about before we meet.","Амралт & Багаас гарах":"Rest & stepping down","Товчхон бичээд илгээхэд ахлагч тантай ярилцана.":"Send a short note and your leader will talk with you.","Хөгжмийн сонсгол":"Musical assessment","ДаСэ амралтаа авах":"Take my DaSe rest","Багаас гарах хүсэлтэй байна":"I would like to leave the team","Шинэ хүнийг сонсох үед бөглөнө. Зөвхөн ахлагч харна.":"Fill in while hearing a new person. Leader only.",
 "Шинэ гишүүний эхний 90 хоног":"New member: first 90 days","＋ Шинэ гишүүн нэмэх":"＋ Add new member","Шинэ гишүүн нэмэх":"Add new member","Одоогоор шинэ гишүүн алга.":"No new members yet.","Ирсэн маягт":"Received forms","Шинэ маягт алга.":"No new forms.","Үзсэн":"Seen","Миний илгээсэн":"Sent by me","Зөвхөн танд харагдана":"Only you can see this","Зөвхөн ахлагч уншина. Бүгдийг бөглөх албагүй.":"Only the leader reads this. You can skip questions.","Зөвхөн танд хадгалагдана.":"Saved for you only.","Дараа үргэлжлүүлэх":"Finish later","Аль жагсаалт?":"Which setlist?","Бэлтгэл дээр III, Ням гарагт IV эсвэл V байвал сайн.":"Aim for III by rehearsal, IV or V by Sunday.","Хэцүү хэсэг байвал…":"Any hard spot…","Тусламж хэрэгтэй юу? (заавал биш)":"Need any help? (optional)","Сонссон":"Heard it","Бүтцийг нь мэднэ":"Know the form","Аккорд харж тоглоно / дуулна":"Can play/sing with the chart","Зогсолтгүй, шилжилтийг мэднэ":"No stops, know transitions","Удирдаж чадна":"Could lead it",
 "Сайхан болсноос нь эхэлье. Хүнийг биш, болсон зүйлийг ярина.":"Start with what went well. Talk about the moment, not the person.","Юу сайхан болов?":"What went well?","Юуг засах вэ?":"What should we fix?","Юу дутсан бэ?":"What was missing?","Юу ойлгомжгүй байв?":"What was confusing?","Хэнд баярлалаа гэж хэлэх вэ?":"Who should we thank?","Дараагийн алхам: юуг, хэн, хэзээ?":"Next step: what, who, when?","Бодлоо бичээрэй…":"Write your thoughts…","Бодлоо бичээрэй":"Write your thoughts","Ням гараг":"Sunday","Илгээлээ. Баярлалаа!":"Sent. Thank you!","Зөвлөгч":"Mentor","Ахлагчийн хийх зүйл":"Leader's checklist",
 "Магтаалын":"Worship","баг":"Team","Магтаалын баг":"Worship Team",

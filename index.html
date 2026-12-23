@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
 <script src="songcache.js?v=1"></script>
-<script src="team.js?v=1"></script>
+<script src="team.js?v=2"></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -764,7 +764,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798280000";
+const APP_BUILD="1798300000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -3001,7 +3001,7 @@ function fmRulesNote(k){ return fmErr[k]?`<div class="help" style="margin:0 0 10
 function formsHtml(open){
   const boss=fmBoss(), n=fmNew();
   const btn=(k,i,t,s)=>`<button class="item" data-fm="${k}"><span style="font-size:22px">${i}</span><span class="grow"><div class="t" style="white-space:normal">${tr(t)}</div><div class="s">${tr(s)}</div></span></button>`+(isOwner&&mode==="db"?whoBtn(k):"");
-  const cards=(isOwner&&mode==="db"?linkBtn():"")+Object.entries(FM_KINDS).filter(([k])=>iSee(k)).map(([k,f])=>btn(k,f.i,f.t,f.s)).join("");
+  const cards=Object.entries(FM_KINDS).filter(([k])=>iSee(k)).map(([k,f])=>btn(k,f.i,f.t,f.s)).join("");
   const mine=!boss&&fmSubs.length?`<details class="shreq-done" data-k="mine" ${open.has("mine")?"open":""}><summary>${tr("Миний илгээсэн")} (${fmSubs.length})</summary>${fmSubs.map(x=>subCard(x,false,open)).join("")}</details>`:"";
   const fresh=fmSubs.filter(x=>x.state==="new"), old=fmSubs.filter(x=>x.state!=="new");
   const inbox=boss?`<div class="shreq-h" style="margin-top:14px">📥 ${tr("Ирсэн маягт")}${fresh.length?` <span class="shreq-n">${fresh.length}</span>`:""}<span class="shreq-lock">🔒 ${tr("Зөвхөн танд харагдана")}</span></div>${fresh.length?fresh.map(x=>subCard(x,true,open)).join(""):`<div class="shreq-empty">${tr("Шинэ маягт алга.")}</div>`}${old.length?`<details class="shreq-done" data-k="old" ${open.has("old")?"open":""}><summary>${tr("Үзсэн")} (${old.length})</summary>${old.map(x=>subCard(x,true,open)).join("")}</details>`:""}`:"";
@@ -3098,7 +3098,6 @@ document.getElementById("formsbox").addEventListener("click",async e=>{
   const b=e.target.closest("button"); if(!b) return; const D=b.dataset;
   if(D.fm) return openForm(D.fm);
   if(D.who) return openWho(D.who);
-  if(D.link) return openLink();
   if(D.onnew) return openOnEdit(null);
   if(D.on) return openOn(D.on);
   if(D.fmread) return fmPut("formSub",D.fmread,{state:"seen"},true).catch(fmFail);
@@ -3393,7 +3392,7 @@ document.addEventListener("click",async e=>{ // ⚙ тохиргоо дотор�
   }
   const pe=e.target.closest("[data-edperm]"); if(pe){ openEditorPerm(pe.dataset.edperm); return }
   const u=e.target.closest("[data-unedit]");
-  if(u){ const em=u.dataset.unedit; confirmBox(tr("Засах эрхийг хасах уу?"),esc(edName(em)||em),async()=>{try{await fdb.collection("editors").doc(em).delete()}catch(err){handleWriteErr(err)}}) }
+  if(u){ const em=u.dataset.unedit; confirmBox(tr("Засах эрхийг хасах уу?"),esc(edName(em)||em),async()=>{try{await fdb.collection("editors").doc(em).delete(); await teamGone(em)}catch(err){handleWriteErr(err)}}) }
 });
 function openEditorPerm(em){
   if(!isOwner) return; const d=state.editors.get(em)||{}; const p={...PERM_DEF,...(d.perm||{})}, cur=(teamList().find(([,m])=>mailOf(m)===em)||[""])[0];

@@ -25,8 +25,8 @@ function memberOpts(cur){ const L=teamList(), o=([i,m])=>`<option value="${esc(i
   return `<option value="">${tr("— Багаас сонгох —")}</option>${L.filter(inG).map(o).join("")}${B.length?`<optgroup label="${tr("Бусад")}">${B.map(o).join("")}</optgroup>`:""}` }
 /* Сонгох жагсаалт: зөвшөөрөгдсөн хүмүүс. Эрх нь хасагдсан ч харах эрх үлдсэн хүн байвал хасаж болохоор мөн гарна */
 const noneLeft=d=>d.talk===false&&!(d.forms||FORM_DEF).length;
-function people(){ const own=myEmail(), P=[...state.editors].map(([mail,x])=>({mail,name:x.name||mail,ed:true}));
-  for(const [mail,d] of teamM) if(!state.editors.has(mail)&&!noneLeft(d)) P.push({mail,name:d.name||mail,ed:false});
+function people(){ const own=myEmail(), P=[...state.editors].map(([mail,x])=>({mail,name:nameOf(mail)||x.name||mail,ed:true}));
+  for(const [mail,d] of teamM) if(!state.editors.has(mail)&&!noneLeft(d)) P.push({mail,name:nameOf(mail)||d.name||mail,ed:false});
   return P.filter(p=>p.mail!==own).sort((a,b)=>b.ed-a.ed||a.name.localeCompare(b.name,"mn")) }
 /* Засах эрхийг хасахад харах эрх нь хамт хасагдана */
 const teamGone=mail=>teamM.has(mail)?fdb.collection("team").doc(mail).delete():Promise.resolve();
@@ -59,8 +59,48 @@ function openWho(k){
     catch(e){ if($("wh-ok")) $("wh-ok").disabled=false; toast(tr("Хадгалж чадсангүй")) } };
 }
 
-/* Эзэмшигчийн апп дээрх нэр; бусдынх Google бүртгэлийнх нь нэр */
-const OWNER_NAME="Бямбаа", meName=()=>isOwner?OWNER_NAME:(me&&me.displayName)||"";
+/* ---------- Апп дээр харагдах нэр: names/{gmail} = {name, old[], at} ----------
+   Зөвшөөрөгдсөн хүн зөвхөн өөрийнхөө нэрийг солино; эзэмшигч бүгдийнхийг. old = өмнөх нэрнүүд */
+const OWNER_NAME="Бямбаа"; let names=new Map(), namesUn=null, nmBusy=false, nmAgain=false;
+const nameOf=mail=>(names.get(mail)||{}).name||"", sameNm=(a,b)=>!!low(a)&&low(a)===low(b);
+const meName=()=>nameOf(myEmail())||(isOwner?OWNER_NAME:myName)||(me&&me.displayName)||"";
+/* Илгээсэн маягт: өмнөх нэрээрээ илгээсэн бол шинэ нэрийг нь, өөр хүний нэр бичсэн бол хэвээр нь */
+const subWho=x=>{ const n=names.get(x.by); return n&&(n.old||[]).some(o=>sameNm(o,x.name))?n.name:x.name||"" };
+function watchNames(){
+  if(namesUn){ try{namesUn()}catch(e){} namesUn=null } names=new Map(); if(mode!=="db"||!fdb||!isEditor) return;
+  try{ namesUn=fdb.collection("names").onSnapshot(q=>{ names=new Map(q.docs.map(d=>[d.id,d.data()])); renderAuth(); renderAll(); if(isOwner&&!(q.metadata&&q.metadata.fromCache)) nameSync() },()=>{}) }catch(e){}
+}
+function putName(mail,name,more){ const c=names.get(mail)||{}; return fdb.collection("names").doc(mail).set({name,old:[...new Set([...(c.old||[]),c.name,...(more||[])])].filter(x=>x&&x!==name).slice(-20),at:Date.now()}) }
+/* Шинэ нэрийг гишүүний бүртгэл, хуваарь, засах эрхийн жагсаалтад тараана (эзэмшигчийн төхөөрөмж дээр) */
+async function nameSpread(mail,was,now){
+  const F={source:"server"}, c=n=>fdb.collection(n), M=(await c("members").get(F)).docs.map(d=>({id:d.id,...d.data()}));
+  const by=M.filter(m=>m.email===mail), nm=M.filter(m=>sameNm(m.name,was)), hit=by[0]||(nm.length===1&&!nm[0].email?nm[0]:null), prev=hit?hit.name:was, one=M.filter(m=>sameNm(m.name,prev)).length<=1;
+  if(hit||!nm.length) for(const d of (await c("schedule").get(F)).docs){ let ch=false;
+    const rows=(d.data().rows||[]).map(r=>(r.mid&&M.some(m=>m.id===r.mid)?hit&&r.mid===hit.id:one&&sameNm(r.name,prev))&&r.name!==now?(ch=true,{...r,name:now}):r);
+    if(ch) await c("schedule").doc(d.id).update({rows}) }
+  if(hit&&(hit.name!==now||hit.email!==mail)) await c("members").doc(hit.id).set({name:now,email:mail},{merge:true});
+  if(teamM.has(mail)) await c("team").doc(mail).set({name:now},{merge:true});
+  if(mail!==myEmail()) await c("editors").doc(mail).set({name:now},{merge:true});
+}
+/* Хүн өөрөө нэрээ сольсон бол editors дэх нэр зөрнө: тэр үед тараана */
+async function nameSync(){
+  if(nmBusy){ nmAgain=true; return } nmBusy=true;
+  try{ do{ nmAgain=false; const own=myEmail();
+    if(!names.has(own)) await putName(own,OWNER_NAME,[me&&me.displayName]);
+    for(const d of (await fdb.collection("editors").get({source:"server"})).docs){ const was=d.data().name||"", n=nameOf(d.id);
+      if(!n){ if(was) await putName(d.id,was) } else if(n!==was) await nameSpread(d.id,was,n) }
+  }while(nmAgain) }catch(e){ console.warn("names",e&&e.code) } nmBusy=false;
+}
+function openMyName(){
+  if(!me||!isEditor) return; const was=meName(), mail=myEmail();
+  openModal(`<h2>✎ ${tr("Миний нэр")}</h2><label class="f">${tr("Апп дээр харагдах нэр")}</label><input class="in" id="my-n" maxlength="40" autocomplete="off" data-noi18n value="${esc(was)}">
+    <div class="help">${isOwner?tr("Яриа, маягт, багийн жагсаалт, хуваарь дээр энэ нэрээр харагдана."):tr("Яриа, маягт дээр шууд солигдоно. Багийн жагсаалт, хуваарь дээр ахлагч апп-аа нээхэд солигдоно.")}</div>
+    <div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-mclose style="flex:1">${tr("Болих")}</button><button class="btn primary" id="my-ok" style="flex:1">${tr("Хадгалах")}</button></div>`);
+  const b=document.getElementById("my-ok");
+  b.onclick=async()=>{ const v=document.getElementById("my-n").value.trim().replace(/\s+/g," "); if(!v){ toast(tr("Нэрээ бичнэ үү")); return } if(v===was){ closeModal(); return }
+    b.disabled=true; try{ await putName(mail,v,[was,me.displayName]); if(isOwner) await nameSpread(mail,was,v); closeModal(); toast(tr("Хадгаллаа")) }catch(e){ b.disabled=false; toast(tr("Хадгалж чадсангүй")) } };
+}
+document.addEventListener("click",e=>{ if(e.target.closest("#st-name")) openMyName() });
 /* Маягтын өмнө илгээсэн хуучин нэршлийг шинээр нь харуулна */
 const FM_OLD={"1 сар амармаар байна":"ДаСэ амралтаа авах","Багаас гармаар байна":"Багаас гарах хүсэлтэй байна"}, fmNow=v=>FM_OLD[v]||v;
 
@@ -94,4 +134,5 @@ addEventListener("DOMContentLoaded",()=>Object.assign(I18N,{
 "Зөвшөөрөгдсөн хүн алга.":"Nobody has been allowed yet.","засах эрхгүй":"not an editor","Энд ⚙ Тохиргоо → «Засах эрхтэй хүмүүс» жагсаалтын хүмүүс гарна.":"This lists the people under ⚙ Settings → Editors.",
 "Шинэ гишүүний нэр":"New member's name","Шинэ гишүүний Gmail":"New member's Gmail","Зөвлөгчийн Gmail":"Mentor's Gmail",
 "Энэ хүний Gmail бүртгэлгүй байна. Нэг удаа бичвэл гишүүний бүртгэлд хадгалагдаж, дараа нь өөрөө гарна.":"No Gmail on file for this person. Type it once and it is saved to their member record.",
-"Шинэ хүнийг сонсох үед бөглөнө.":"Fill in while hearing a new person.","Ахлагч руу илгээгдэнэ.":"This is sent to the leader.","Нэрийг нь бичнэ үү":"Enter their name"}));
+"Шинэ хүнийг сонсох үед бөглөнө.":"Fill in while hearing a new person.","Ахлагч руу илгээгдэнэ.":"This is sent to the leader.","Нэрийг нь бичнэ үү":"Enter their name","Миний нэр":"My name","Апп дээр харагдах нэр":"Name shown in the app","Нэр солих":"Change name",
+"Яриа, маягт, багийн жагсаалт, хуваарь дээр энэ нэрээр харагдана.":"This name appears in the chat, forms, team list and schedule.","Яриа, маягт дээр шууд солигдоно. Багийн жагсаалт, хуваарь дээр ахлагч апп-аа нээхэд солигдоно.":"Changes right away in the chat and forms. The team list and schedule follow once the leader opens the app."}));

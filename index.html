@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
 <script src="songcache.js?v=1"></script>
-<script src="team.js?v=4"></script>
+<script src="team.js?v=5"></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -677,16 +677,16 @@ const state={songs:new Map(),sets:new Map(),members:new Map(),editors:new Map(),
 const COLS=["songs","sets","members","groups"];
 let fdb=null, auth=null, me=null, isEditor=false, isOwner=false, mode="loading", canWrite=false;
 /* ---------- Засах эрхтэй хүн бүрийн эрх (эзэмшигч ⚙ дотор сонгоно) ---------- */
-const PERM_KEYS=[["sets","📋 Жагсаалт үүсгэх, засах",true],["groups","🗂 Дууны багц үүсгэх",true],["songs","🎵 Дуу нэмэх, засах",false],["sched","📅 Хуваарь засах",false],["shreq","🔔 Ээлжийн хүсэлт шийдэх",false],["members","👥 Багийн гишүүд засах",false]];
+const PERM_KEYS=[["sets","📋 Жагсаалт үүсгэх, засах",true],["groups","🗂 Дууны багц үүсгэх",true],["songs","🎵 Дуу нэмэх, засах",false],["sched","📅 Хуваарь засах",false],["shreq","🔔 Ээлжийн хүсэлт шийдэх",false],["members","👥 Багийн гишүүд засах",false],["reqs","📨 Дуу, жагсаалтын хүсэлт шийдэх",false],["gall","🗃 Бүх багцыг засах, устгах",false],["bulk","☑ Дууг олноор нь засах, устгах",false],["vis","👁 Хэнд харагдахыг тохируулах",false],["forms","📝 Маягт, 90 хоног, яриа удирдах",false],["fb","💬 Санал хүсэлт унших",false],["ntfy","📲 Утасны мэдэгдэл тохируулах",false],["admin","🔑 Хүн нэмэх, эрх өөрчлөх",false]];
 const PERM_DEF=Object.fromEntries(PERM_KEYS.map(([k,,d])=>[k,d]));
 let myPerm={...PERM_DEF}, myName="", myEdUnsub=null;
 function perm(k){ if(mode!=="db"||isOwner) return true; return !!isEditor&&!!myPerm[k] }
 function edName(em){ const d=state.editors.get(em); return nameOf(em)||(d&&d.name)||"" }
 function canEditSongs(){return mode!=="db"||isOwner||perm("songs")}
-function fabVisible(){if(tab==="songs"&&typeof selMode!=="undefined"&&selMode)return false;if(tab==="sets")return canEditSet();return tab==="songs"?canEditSongs():canEditMembers()}
+function fabVisible(){if(tab==="songs"&&typeof selMode!=="undefined"&&selMode)return false;if(tab==="sets")return canEditSet();return tab==="songs"?canEditSongs()||askSong():canEditMembers()}
 function canPropose(){return mode==="db"&&!!me&&!isEditor}
 function canEditSet(){return (canWrite&&perm("sets"))||canPropose()}
-function canSaveCol(col){ return col==="sets"?(canWrite&&perm("sets")):col==="songs"?canEditSongs():col==="members"?canEditMembers():col==="groups"?canGroup():canWrite }
+function canSaveCol(col){ if(byReq&&(col==="sets"||col==="songs")&&perm("reqs")) return true; return col==="sets"?(canWrite&&perm("sets")):col==="songs"?canEditSongs():col==="members"?canEditMembers():col==="groups"?canGroup():canWrite }
 function canEditMembers(){return mode!=="db"||isOwner||perm("members")}
 /* ---------- Харагдах тохиргоо: эзэмшигч аль хэсгийг хэнд харуулахыг сонгоно ---------- */
 const VIS_KEYS=[["sched","📅 Хуваарь"],["shreq","🔔 Ээлжийн хүсэлтүүд"],["editors","✏️ Засах эрхтэй хүмүүс"],["members","👥 Багийн гишүүд"],["enc","🏕 Энкаунт хуваарь"]];
@@ -699,7 +699,7 @@ function applyVisSubs(){
   const wantM=isEditor||canSee("members");
   if(wantM&&!unsubMembers) unsubMembers=subscribe("members",()=>{});
   if(!wantM&&unsubMembers){ unsubMembers(); unsubMembers=null; state.members=new Map() }
-  const wantE=isOwner||canSee("editors");
+  const wantE=perm("admin")||perm("forms")||canSee("editors");
   if(wantE&&!unsubEditors) unsubEditors=subscribe("editors",()=>{});
   if(!wantE&&unsubEditors){ unsubEditors(); unsubEditors=null; state.editors=new Map() }
   if(!canSee("shreq")&&shiftUnsub){ try{shiftUnsub()}catch(e){} shiftUnsub=null; shiftReqs=[] }
@@ -715,7 +715,7 @@ function visHtml(){
   return `<table class="vis-t"><thead><tr><th></th><th>${tr("Нэвтрээгүй")}</th><th>${tr("Зөвшөөрөгдсөн")}</th></tr></thead><tbody>${VIS_KEYS.map(row).join("")}</tbody></table><div class="help" style="margin:8px 0 0">${tr("«Нэвтрээгүй» — Gmail-ээр нэвтрээгүй эсвэл засах эрхгүй хүмүүс. «Зөвшөөрөгдсөн» — засах эрхтэй хүмүүс. Та өөрөө бүгдийг үргэлж харна.")}</div>`;
 }
 document.addEventListener("change",async e=>{
-  const c=e.target.closest("[data-vis]"); if(!c||!isOwner||!fdb) return;
+  const c=e.target.closest("[data-vis]"); if(!c||!perm("vis")||!fdb) return;
   const [g,k]=c.dataset.vis.split("|"); const prev=vis[g][k]; vis[g][k]=c.checked;
   try{ await fdb.doc("config/visibility").set({guest:{...vis.guest},editor:{...vis.editor}}); toast(tr("Хадгаллаа")) }
   catch(err){ vis[g][k]=prev; c.checked=prev; toast(tr("Хадгалж чадсангүй")) }
@@ -747,8 +747,8 @@ function getEdLinks(){const out=[]; for(const el of [document.getElementById("ed
 function lyricsByRequest(){return mode==="db"&&!isOwner&&isEditor&&!!me&&!perm("songs")}
 /* ---- Багц (groups): эзэмшигч болон засах эрхтэй хүмүүс үүсгэнэ; зөвхөн өөрийнхөө үүсгэснийг засна ---- */
 function myEmail(){return String((me&&me.email)||"").toLowerCase()}
-function canGroup(){return mode!=="db"||isOwner||(isEditor&&perm("groups"))}
-function canManageGroup(g){if(!g) return false; if(mode!=="db"||isOwner) return true; return isEditor&&perm("groups")&&!!g.by&&g.by===myEmail()}
+function canGroup(){return mode!=="db"||isOwner||(isEditor&&(perm("groups")||perm("gall")))}
+function canManageGroup(g){if(!g) return false; if(perm("gall")) return true; return isEditor&&perm("groups")&&!!g.by&&g.by===myEmail()}
 function groupsSorted(){return [...state.groups].sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||""))}
 function groupSongIds(g){return (g&&g.songs||[]).filter(id=>state.songs.has(id))}
 let unsubMembers=null, unsubEditors=null, unsubReq=null, unsubSets=null;
@@ -764,7 +764,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798340000";
+const APP_BUILD="1798350000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -989,16 +989,13 @@ function init(){
     isEditor=isOwner;
     if(u&&!isOwner){ try{const d=await fdb.collection("editors").doc(u.email.toLowerCase()).get(); isEditor=d.exists}catch(e){isEditor=false} }
     if(myEdUnsub){ try{myEdUnsub()}catch(e){} myEdUnsub=null } myPerm={...PERM_DEF}; myName="";
-    if(u&&isEditor&&!isOwner){ try{ myEdUnsub=fdb.collection("editors").doc(u.email.toLowerCase()).onSnapshot(d=>{ const x=d.exists?d.data():{}; myPerm={...PERM_DEF,...(x.perm||{})}; myName=x.name||""; renderAuth(); renderAll() },()=>{}) }catch(e){} }
+    if(u&&isEditor&&!isOwner){ try{ myEdUnsub=fdb.collection("editors").doc(u.email.toLowerCase()).onSnapshot(d=>{ const x=d.exists?d.data():{}; myPerm={...PERM_DEF,...(x.perm||{})}; myName=x.name||""; permSubs(); renderAuth(); renderAll() },()=>{}) }catch(e){} }
     canWrite=isEditor;
     if(unsubMembers){unsubMembers();unsubMembers=null} if(unsubEditors){unsubEditors();unsubEditors=null}
     state.members=new Map(); state.editors=new Map();
     if(shiftUnsub){ try{shiftUnsub()}catch(e){} shiftUnsub=null; shiftReqs=[] }
-    watchVis(); watchTeam(); watchNames(); applyVisSubs();
-    if(unsubReq){unsubReq();unsubReq=null} pendReqs=new Map(); myReqs=new Map();
+    watchVis(); watchNames(); mySubs=""; permSubs();
     loadDrafts(); overlayDrafts();
-    if(isOwner) unsubReq=fdb.collection("requests").where("status","==","pending").onSnapshot(sn=>{pendReqs=new Map();sn.forEach(d=>pendReqs.set(d.id,d.data()));renderAll()},()=>{});
-    else if(u) unsubReq=fdb.collection("requests").where("by","==",u.email.toLowerCase()).onSnapshot(sn=>{myReqs=new Map();sn.forEach(d=>myReqs.set(d.id,d.data()));renderAll()},()=>{});
     renderAuth(); renderAll();
     if(u&&!isEditor) toast("Жагсаалтад хийсэн засвар тань хүсэлт болж эзэмшигчид очно.");
   });
@@ -1061,7 +1058,7 @@ function renderAll(){
 
 /* ---- Олон дуу сонгож устгах (зөвхөн эзэмшигч) ---- */
 let selMode=false, selSongs=new Set(), songListIds=[];
-function canBulk(){return mode==="db"?(isOwner&&canWrite):canWrite}
+function canBulk(){return mode==="db"?(canWrite&&perm("songs")&&perm("bulk")):canWrite}
 function canSelect(){return canBulk()||canGroup()}
 function renderSelBar(){
   const b=document.getElementById("selBtn"); if(b) b.style.display=canSelect()&&!selMode&&state.songs.size?"":"none";
@@ -1167,7 +1164,7 @@ function renderSongs(){
 function fmtDate(d){if(!d)return"";const [y,m,dd]=d.split("-");return `${y}.${m}.${dd}`}
 /* Жагсаалт бүрийг хэнд харуулахыг эзэмшигч сонгоно: all (бүгдэд) / editors (зөвшөөрөгдсөн) / owner (зөвхөн эзэмшигчид) */
 const SET_VIS=[["all","🌐","Бүгдэд"],["editors","👥","Зөвшөөрөгдсөн"],["owner","🔒","Зөвхөн надад"]];
-function setVisOk(s){ if(mode!=="db"||isOwner) return true; const v=(s&&s.vis)||"all"; return v==="all"||(v==="editors"&&isEditor) }
+function setVisOk(s){ if(perm("vis")) return true; const v=(s&&s.vis)||"all"; return v==="all"||(v==="editors"&&isEditor) }
 /* «Ням гарагт тааруулах»: асаалттай жагсаалтын огноо тухайн долоо хоногийн (Да–Ня) Ням гараг болно */
 function thisSundayIso(){ const d=new Date(); d.setDate(d.getDate()+((7-d.getDay())%7)); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0") }
 function applyAutoSun(){
@@ -1177,7 +1174,7 @@ function applyAutoSun(){
     else if(mode!=="db"){ try{lsSave()}catch(e){} } }
 }
 function visSets(){ return [...state.sets.entries()].filter(([,s])=>setVisOk(s)).sort((a,b)=>(b[1].date||"").localeCompare(a[1].date||"")) }
-function setVisBadge(s){ const v=s&&s.vis; if(!v||v==="all"||!(mode!=="db"||isOwner)) return ""; const o=SET_VIS.find(x=>x[0]===v); return o?` <span class="rqst sv-b ${v}">${o[1]} ${tr(o[2])}</span>`:"" }
+function setVisBadge(s){ const v=s&&s.vis; if(!v||v==="all"||!perm("vis")) return ""; const o=SET_VIS.find(x=>x[0]===v); return o?` <span class="rqst sv-b ${v}">${o[1]} ${tr(o[2])}</span>`:"" }
 function renderSets(){
   const el=document.getElementById("setlist");
   const sets=visSets();
@@ -1333,7 +1330,7 @@ function schedOpenSpecial(key){
   };
 }
 function permSummary(p){ const on=PERM_KEYS.filter(([k,,d])=>(p&&k in p)?p[k]:d); return on.length?on.map(([,l])=>l.split(" ")[0]).join(" "):tr("Зөвхөн харна") }
-function editorsListHtml(){ return [...state.editors.entries()].sort((a,b)=>((a[1].name||a[0]).localeCompare(b[1].name||b[0],"mn"))).map(([em,d])=>`<div class="sl-song ed-row"><span class="avatar">${esc(((d.name||em)[0]||"?").toUpperCase())}</span><span class="grow" style="flex:1;min-width:0"><div class="t" data-noi18n style="font-weight:700">${d.name?esc(d.name):`<span style="color:var(--muted);font-weight:500">${tr("Нэргүй")}</span>`}</div><div class="s" data-noi18n style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(em)}</div><div class="s" style="font-size:12px;margin-top:2px">${permSummary(d.perm)}</div></span><button class="btn small" data-edperm="${esc(em)}">✎ ${tr("Эрх")}</button><button class="btn ghost small" data-unedit="${esc(em)}" aria-label="Хасах">✕</button></div>`).join("")||`<div class="help" style="margin:0">${tr("Одоогоор хэн ч алга.")}</div>` }
+function editorsListHtml(){ return [...state.editors.entries()].sort((a,b)=>((a[1].name||a[0]).localeCompare(b[1].name||b[0],"mn"))).map(([em,d])=>`<div class="sl-song ed-row"><span class="avatar">${esc(((d.name||em)[0]||"?").toUpperCase())}</span><span class="grow" style="flex:1;min-width:0"><div class="t" data-noi18n style="font-weight:700">${d.name?esc(d.name):`<span style="color:var(--muted);font-weight:500">${tr("Нэргүй")}</span>`}</div><div class="s" data-noi18n style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(em)}</div><div class="s" style="font-size:12px;margin-top:2px">${permSummary(d.perm)}</div></span>${canPermOf(em)?`<button class="btn small" data-edperm="${esc(em)}">✎ ${tr("Эрх")}</button><button class="btn ghost small" data-unedit="${esc(em)}" aria-label="Хасах">✕</button>`:""}</div>`).join("")||`<div class="help" style="margin:0">${tr("Одоогоор хэн ч алга.")}</div>` }
 function schedHtml(){
   const ym=schedMonth, mon=+ym.split("-")[1], yr=schedYear(), D=schedDocs.get(yr), W=schedWeekList(ym,D), can=canEditSched(), ed=can&&schedEditing, rows=(D&&D.rows)||[], cells=(D&&D.cells)||{}, SP=(D&&D.special)||{};
   const cols=schedCols(ym,D);
@@ -1582,6 +1579,7 @@ function editorData(){
     tags:document.getElementById("ed-tags").value.split(",").map(t=>t.trim()).filter(Boolean),link:getEdLinks()[0]||"",links:getEdLinks(),linkNames:getEdLinkNames(),body};
 }
 function scheduleAutosave(){
+  if(editCtx&&editCtx.song) return;
   if(!document.getElementById("editSheet").classList.contains("on")) return;
   clearTimeout(autoT);
   if(!document.getElementById("ed-title").value.trim()){setEdStatus(canWrite?"Нэр оруулмагц хадгалагдана":"");return}
@@ -1621,6 +1619,7 @@ function doAutosave(){
   return saveChain;
 }
 async function finishEditing(){
+  if(editCtx&&editCtx.song) return sendSongRequest();
   const t=document.getElementById("ed-title").value.trim();
   const d=editorData();
   if(!t && d.body.trim()){toast("Дууны нэрээ бичнэ үү — нэргүй бол хадгалагдахгүй");document.getElementById("ed-title").focus();return}
@@ -1634,7 +1633,7 @@ async function finishEditing(){
   if(editIsNew&&editSaved) openSong(editId);
 }
 document.getElementById("ed-save").onclick=finishEditing;
-document.getElementById("ed-close").onclick=finishEditing;
+document.getElementById("ed-close").onclick=()=>editCtx&&editCtx.song?leaveSongRequest():finishEditing();
 ["ed-title","ed-author","ed-bpm","ed-tags","ed-body","ed-link"].forEach(i=>document.getElementById(i).addEventListener("input",scheduleAutosave));
 document.getElementById("ed-links-more").addEventListener("input",scheduleAutosave);
 document.getElementById("ed-link-name").addEventListener("input",scheduleAutosave);
@@ -2334,8 +2333,8 @@ function renderSetDetail(fillInputs){
   if(fillInputs || document.activeElement?.id!=="sd-date") document.getElementById("sd-date").value=s.date||"";
   if(fillInputs || document.activeElement?.id!=="sd-notes") document.getElementById("sd-notes").value=s.notes||"";
   ["sd-name","sd-date","sd-notes"].forEach(i=>document.getElementById(i).disabled=ro);
-  { const box=document.getElementById("sd-vis"); const own=mode==="db"&&isOwner; const v=s.vis||"all";
-    const canAuto=mode!=="db"||isOwner;
+  { const box=document.getElementById("sd-vis"); const own=mode==="db"&&perm("vis")&&perm("sets"); const v=s.vis||"all";
+    const canAuto=perm("vis")&&perm("sets");
     box.innerHTML=(own?`<div class="sd-vis"><span class="sd-vl">👁 ${tr("Хэнд харагдах")}</span><div class="sd-seg">${SET_VIS.map(([k,i,l])=>`<button type="button" class="${k===v?"on":""}" data-setvis="${k}">${i} ${tr(l)}</button>`).join("")}</div></div>`:"")+(canAuto?`<label class="sd-vis sd-auto"><span class="sd-vl">📅 ${tr("Огноог тухайн долоо хоногийн Ням гарагт тааруулах")}</span><span class="vis-sw" style="margin-left:auto"><input type="checkbox" data-autosun ${s.autoSun?"checked":""}><span></span></span></label>`:"")+(s.autoSun&&!canAuto?`<div class="help" style="margin:8px 0 0">📅 ${tr("Огноо Ням гарагт автоматаар таарна")}</div>`:"");
     document.getElementById("sd-date").disabled=ro||!!s.autoSun; }
   document.getElementById("sd-addsong").style.display=ro?"none":"";
@@ -2369,8 +2368,8 @@ function renderSetDetail(fillInputs){
   }).join(""):'<div class="empty" style="padding:16px">Хэн ч оноогдоогүй</div>';
 }
 const sdTeamOpen=new Set();
-document.getElementById("sd-vis").addEventListener("change",e=>{ const c=e.target.closest("[data-autosun]"); if(!c||!(mode!=="db"||isOwner)) return; const on=c.checked; updateSet(s=>{ if(on){ s.autoSun=true; s.date=thisSundayIso() } else delete s.autoSun }); toast(on?tr("Огноо Ням гарагт автоматаар таарна"):tr("Автомат огноо унтарлаа")) });
-document.getElementById("sd-vis").addEventListener("click",e=>{ const b=e.target.closest("[data-setvis]"); if(!b||!isOwner) return; const v=b.dataset.setvis; updateSet(s=>{ if(v==="all") delete s.vis; else s.vis=v }); toast(v==="all"?tr("Бүгдэд харагдана"):v==="editors"?tr("Зөвхөн зөвшөөрөгдсөн хүмүүст харагдана"):tr("Зөвхөн танд харагдана")) });
+document.getElementById("sd-vis").addEventListener("change",e=>{ const c=e.target.closest("[data-autosun]"); if(!c||!perm("vis")) return; const on=c.checked; updateSet(s=>{ if(on){ s.autoSun=true; s.date=thisSundayIso() } else delete s.autoSun }); toast(on?tr("Огноо Ням гарагт автоматаар таарна"):tr("Автомат огноо унтарлаа")) });
+document.getElementById("sd-vis").addEventListener("click",e=>{ const b=e.target.closest("[data-setvis]"); if(!b||!perm("vis")) return; const v=b.dataset.setvis; updateSet(s=>{ if(v==="all") delete s.vis; else s.vis=v }); toast(v==="all"?tr("Бүгдэд харагдана"):v==="editors"?tr("Зөвхөн зөвшөөрөгдсөн хүмүүст харагдана"):tr("Зөвхөн танд харагдана")) });
 function updateSet(fn){const s=structuredClone(state.sets.get(curSet));if(!s)return;fn(s);save("sets",curSet,s)}
 let setTimer=null;
 function debouncedSetField(field,val){
@@ -2793,12 +2792,12 @@ let toastT;function toast(t){const el=document.getElementById("toast");el.textCo
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
   tab=b.dataset.tab;
   document.getElementById("fab").style.display=fabVisible()?"":"none";renderUndo();
-  document.getElementById("fab-t").textContent={songs:"Дуу нэмэх",sets:"Жагсаалт нэмэх",team:"Гишүүн нэмэх"}[tab];
+  document.getElementById("fab-t").textContent=fabLabel();
   document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+tab));
   window.scrollTo(0,0);
 });
-document.getElementById("fab").onclick=()=>{ if(tab==="songs"){if(canEditSongs())openEditor();else toast("Дуу засахыг зөвхөн эзэмшигч хийнэ")} else if(tab==="sets")newSet(); else openMember(); };
+document.getElementById("fab").onclick=()=>{ if(tab==="songs"){if(canEditSongs())openEditor();else if(askSong())openSongRequest();else toast("Дуу засахыг зөвхөн эзэмшигч хийнэ")} else if(tab==="sets")newSet(); else openMember(); };
 document.getElementById("q").oninput=e=>{query=e.target.value;document.getElementById("qclr").style.display=query?"":"none";renderSongs()};
 document.getElementById("qclr").onclick=()=>{const q=document.getElementById("q");q.value="";query="";document.getElementById("qclr").style.display="none";renderSongs();q.focus()};
 /* Багц: дарахад шүүнэ, удаан дарахад нэр солих / устгах */
@@ -2981,7 +2980,7 @@ function ntfyLine(col,id,data,del){
 }
 function renderNtfy(){
   const box=document.getElementById("ntfybox"); if(!box) return;
-  if(!isOwner||mode!=="db"||!me){box.innerHTML="";return}
+  if(!perm("ntfy")||mode!=="db"||!me){box.innerHTML="";return}
   if(!ntfyLoaded){ if(renderNtfy.busy) return; renderNtfy.busy=true; box.innerHTML=""; loadNtfy().then(()=>{renderNtfy.busy=false; if(ntfyLoaded) renderNtfy()}); return }
   const t=ntfyTopic;
   box.innerHTML=`<div class="tm-card" style="margin:8px 0 0">
@@ -2999,7 +2998,7 @@ function renderNtfy(){
 }
 document.addEventListener("click",async e=>{ // ⚙ тохиргоо доторх утасны мэдэгдэл
   if(!e.target.closest("#ntfybox")) return;
-  const b=e.target.closest("button"); if(!b||!isOwner) return;
+  const b=e.target.closest("button"); if(!b||!perm("ntfy")) return;
   const setTopic=async on=>{ const topic=on?"magtaal-"+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join(""):null;
     try{ if(topic) await fdb.collection("meta").doc("notify").set({topic,on:true,updatedAt:Date.now()}); else await fdb.collection("meta").doc("notify").delete();
       ntfyTopic=topic; ntfyLoaded=true; renderNtfy(); if(topic) toast(tr("Идэвхжлээ — ntfy апп дээр сэдвээ нэмнэ үү")) }catch(err){handleWriteErr(err)} };
@@ -3016,7 +3015,7 @@ const FM_LS="magtaal-forms-v1", FM_DRAFT="magtaal-form-draft-v1";
 const ROMAN=["I","II","III","IV","V"];
 const RD_LV=["Сонссон","Бүтцийг нь мэднэ","Аккорд харж тоглоно / дуулна","Зогсолтгүй, шилжилтийг мэднэ","Удирдаж чадна"];
 let fmSubs=[], fmOn=[], fmTalk=[], fmUn=[], fmSig="", fmErr={}, fmOpen=false, tkOpen=false, tkWeek=null, tkQ="0";
-const fmBoss=()=>mode!=="db"||isOwner;
+const fmBoss=()=>perm("forms");
 const fmP=s=>{ try{ return JSON.parse(s||"{}")||{} }catch(e){ return {} } };
 const fmAuthor=()=>meName()||(()=>{ try{ return localStorage.getItem("magtaal-form-name")||"" }catch(e){ return "" } })();
 const fmDate=iso=>{ if(!iso) return ""; const [y,m,d]=String(iso).split("-"); return d?`${y}.${m}.${d}`:`${y}.${m}` };
@@ -3078,17 +3077,17 @@ async function fmDel(col,id){
 function fmWatch(){
   if(mode==="local"){ if(fmSig!=="local"){ fmSig="local"; fmApplyLocal() } return }
   if(mode!=="db"||!fdb) return;
-  const em=myEmail(), fo=canSee("forms"), ta=canSee("talk"), sig=[em,isOwner,isEditor,fo,ta].join("|"); if(sig===fmSig) return; fmSig=sig;
+  const em=myEmail(), fo=canSee("forms"), ta=canSee("talk"), sig=[em,fmBoss(),isEditor,fo,ta].join("|"); if(sig===fmSig) return; fmSig=sig;
   fmUn.forEach(u=>{try{u()}catch(e){}}); fmUn=[]; fmSubs=[]; fmOn=[]; fmTalk=[]; fmErr={};
   const sub=(k,q,set)=>{ try{ fmUn.push(q.onSnapshot(sn=>{ delete fmErr[k]; set(sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))); renderForms(); renderFbBadge() },e=>{ fmErr[k]=e&&e.code||"err"; renderForms() })) }catch(e){} };
   if(em){ const s=fdb.collection("formSub"), o=fdb.collection("onboard");
-    if(fo) sub("formSub",isOwner?s:s.where("by","==",em),L=>fmSubs=L); sub("onboard",isOwner?o:o.where("emails","array-contains",em),L=>fmOn=L) }
+    if(fo) sub("formSub",fmBoss()?s:s.where("by","==",em),L=>fmSubs=L); sub("onboard",fmBoss()?o:o.where("emails","array-contains",em),L=>fmOn=L) }
   if(ta) sub("talk",fdb.collection("talk").orderBy("createdAt","desc").limit(300),L=>fmTalk=L);
 }
 function fmFail(e){ toast(e&&e.code==="permission-denied"?tr("Илгээх эрх алга — ахлагчид хэлнэ үү"):tr("Илгээж чадсангүй — дахин оролдоно уу")) }
 
 /* ---------- Баг цэс дэх харагдац ---------- */
-function fmNew(){ return isOwner?fmSubs.filter(x=>x.state==="new"&&x.by!==myEmail()).length:0 }
+function fmNew(){ return fmBoss()?fmSubs.filter(x=>x.state==="new"&&x.by!==myEmail()).length:0 }
 function renderForms(){
   const el=document.getElementById("formsbox"); if(!el) return; fmWatch();
   if(mode==="loading"){ el.innerHTML=""; return }
@@ -3104,11 +3103,11 @@ function renderForms(){
 function fmRulesNote(k){ return fmErr[k]?`<div class="help" style="margin:0 0 10px">${isOwner?tr("Firebase дээр энэ хэсгийн дүрэм нэмэгдээгүй байна. Rules хэсэгт шинэ дүрмээ нэмээд Publish дарна уу."):tr("Энэ хэсэг одоохондоо нээгдээгүй байна.")}</div>`:"" }
 function formsHtml(open){
   const boss=fmBoss(), n=fmNew();
-  const btn=(k,i,t,s)=>`<button class="item" data-fm="${k}"><span style="font-size:22px">${i}</span><span class="grow"><div class="t" style="white-space:normal">${tr(t)}</div><div class="s">${tr(s)}</div></span></button>`+(isOwner&&mode==="db"?whoBtn(k):"");
+  const btn=(k,i,t,s)=>`<button class="item" data-fm="${k}"><span style="font-size:22px">${i}</span><span class="grow"><div class="t" style="white-space:normal">${tr(t)}</div><div class="s">${tr(s)}</div></span></button>`+(fmBoss()&&mode==="db"?whoBtn(k):"");
   const cards=Object.entries(FM_KINDS).filter(([k])=>iSee(k)).map(([k,f])=>btn(k,f.i,f.t,f.s)).join("");
   const mine=!boss&&fmSubs.length?`<details class="shreq-done" data-k="mine" ${open.has("mine")?"open":""}><summary>${tr("Миний илгээсэн")} (${fmSubs.length})</summary>${fmSubs.map(x=>subCard(x,false,open)).join("")}</details>`:"";
   const fresh=fmSubs.filter(x=>x.state==="new"), old=fmSubs.filter(x=>x.state!=="new");
-  const inbox=boss?`<div class="shreq-h" style="margin-top:14px">📥 ${tr("Ирсэн маягт")}${fresh.length?` <span class="shreq-n">${fresh.length}</span>`:""}<span class="shreq-lock">🔒 ${tr("Зөвхөн танд харагдана")}</span></div>${fresh.length?fresh.map(x=>subCard(x,true,open)).join(""):`<div class="shreq-empty">${tr("Шинэ маягт алга.")}</div>`}${old.length?`<details class="shreq-done" data-k="old" ${open.has("old")?"open":""}><summary>${tr("Үзсэн")} (${old.length})</summary>${old.map(x=>subCard(x,true,open)).join("")}</details>`:""}`:"";
+  const inbox=boss?`<div class="shreq-h" style="margin-top:14px">📥 ${tr("Ирсэн маягт")}${fresh.length?` <span class="shreq-n">${fresh.length}</span>`:""}<span class="shreq-lock">🔒 ${tr("Маягт удирдах эрхтэй хүнд харагдана")}</span></div>${fresh.length?fresh.map(x=>subCard(x,true,open)).join(""):`<div class="shreq-empty">${tr("Шинэ маягт алга.")}</div>`}${old.length?`<details class="shreq-done" data-k="old" ${open.has("old")?"open":""}><summary>${tr("Үзсэн")} (${old.length})</summary>${old.map(x=>subCard(x,true,open)).join("")}</details>`:""}`:"";
   const onb=boss||fmOn.length?`<div class="shreq-h" style="margin-top:14px">🌱 ${tr("Шинэ гишүүний эхний 90 хоног")}</div>${fmOn.map(o=>onCard(o)).join("")||`<div class="shreq-empty">${tr("Одоогоор шинэ гишүүн алга.")}</div>`}${boss?`<button class="btn small" data-onnew="1">＋ ${tr("Шинэ гишүүн нэмэх")}</button>`:""}`:"";
   return `<details class="tm-wrap" id="fm-wrap" ${fmOpen?"open":""}><summary>📝 ${tr("Маягтууд")}${n?` <span class="shreq-n">${n}</span>`:""}<span class="tm-hint">${fmOpen?tr("Нуух"):tr("Харах")}</span></summary>${fmRulesNote("formSub")}<div class="list" style="margin-top:0">${cards}</div>${mine}${onb}${inbox}</details>`;
 }
@@ -3139,7 +3138,7 @@ function fmField(f,v){ const [k,l,ty,o]=f;
 function openForm(k){
   document.getElementById("modalBox").onclick=null; const F=FM_KINDS[k]; fmCur={k,d:fmDraft(k)}; const nm=fmCur.d._name||fmAuthor();
   const names=[...new Set([...state.members.values()].map(m=>m.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"mn"));
-  openModal(`<h2>${F.i} ${tr(F.t)}</h2><div class="help" style="margin:0 0 4px">${F.boss?(fmBoss()?tr("Зөвхөн танд хадгалагдана."):tr("Ахлагч руу илгээгдэнэ.")):tr("Зөвхөн ахлагч уншина. Бүгдийг бөглөх албагүй.")}</div>${F.boss?"":`<label class="f">${tr("Таны нэр")}</label><input class="in" id="fm-name" list="fm-names" maxlength="60" value="${esc(nm)}" autocomplete="off"><datalist id="fm-names">${names.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`}<div id="fm-body"></div>
+  openModal(`<h2>${F.i} ${tr(F.t)}</h2><div class="help" style="margin:0 0 4px">${F.boss?(fmBoss()?tr("Зөвхөн танд хадгалагдана."):tr("Ахлагч руу илгээгдэнэ.")):tr("Зөвхөн ахлагч уншина. Бүгдийг бөглөх албагүй.").replace("Зөвхөн ахлагч уншина.","Ахлагч болон түүний эрх өгсөн хүн уншина.").replace("Only the leader reads this.","The leader and people they authorise read this.")}</div>${F.boss?"":`<label class="f">${tr("Таны нэр")}</label><input class="in" id="fm-name" list="fm-names" maxlength="60" value="${esc(nm)}" autocomplete="off"><datalist id="fm-names">${names.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`}<div id="fm-body"></div>
     <div class="row" style="gap:8px;margin-top:16px"><button class="btn" style="flex:1" data-mclose>${tr("Дараа үргэлжлүүлэх")}</button><button class="btn primary" style="flex:1" id="fm-send">${F.boss?tr("Хадгалах"):tr("Илгээх")}</button></div>`);
   document.getElementById("modalBox").scrollTop=0; fmPaint();
 }
@@ -3191,9 +3190,9 @@ function openOn(id){
 /* ---------- Мөргөлийн дараах яриа ---------- */
 function talkHtml(){
   tkWeek=tkWeek||lastSunday(); const L=fmTalk.filter(m=>m.week===tkWeek).sort((a,b)=>a.createdAt-b.createdAt), em=myEmail();
-  const bub=m=>{ const own=mode!=="db"||(em&&m.by===em); return `<div class="tk-b${own?" me":""}"><small data-noi18n>${esc(nameOf(m.by)||m.name||"")}</small><div data-noi18n>${esc(m.text)}</div>${own||isOwner?`<button data-tkdel="${m.id}" aria-label="Устгах">✕</button>`:""}</div>` };
+  const bub=m=>{ const own=mode!=="db"||(em&&m.by===em); return `<div class="tk-b${own?" me":""}"><small data-noi18n>${esc(nameOf(m.by)||m.name||"")}</small><div data-noi18n>${esc(m.text)}</div>${own||fmBoss()?`<button data-tkdel="${m.id}" aria-label="Устгах">✕</button>`:""}</div>` };
   const q=TK_Q.map(([i,t],k)=>{ const A=L.filter(m=>m.q===String(k)); return `<div class="tk-q${tkQ===String(k)?" on":""}"><button data-tkq="${k}">${i} ${tr(t)}</button>${A.map(bub).join("")}</div>` }).join("");
-  return `<details class="tm-wrap" id="tk-wrap" ${tkOpen?"open":""}><summary>☕ ${tr("Мөргөлийн дараах яриа")}${L.length?` <span class="tm-cnt">${L.length}</span>`:""}<span class="tm-hint">${tkOpen?tr("Нуух"):tr("Харах")}</span></summary>${fmRulesNote("talk")}<div class="tk">${isOwner&&mode==="db"?whoBtn("talk"):""}
+  return `<details class="tm-wrap" id="tk-wrap" ${tkOpen?"open":""}><summary>☕ ${tr("Мөргөлийн дараах яриа")}${L.length?` <span class="tm-cnt">${L.length}</span>`:""}<span class="tm-hint">${tkOpen?tr("Нуух"):tr("Харах")}</span></summary>${fmRulesNote("talk")}<div class="tk">${fmBoss()&&mode==="db"?whoBtn("talk"):""}
    <div class="sched-head"><button class="icon" data-tkw="-7" aria-label="Өмнөх Ням гараг">‹</button><div class="sched-ttl"><b data-noi18n>${fmDate(tkWeek)}</b><small>${tr("Ням гараг")}</small></div><button class="icon" data-tkw="7" aria-label="Дараах Ням гараг" ${tkWeek>=lastSunday()?"disabled style=\"opacity:.35\"":""}>›</button></div>
    <div class="help" style="margin:0 0 10px">${tr("Сайхан болсноос нь эхэлье. Хүнийг биш, болсон зүйлийг ярина.")}</div>${q}
    <div class="tk-in"><div class="tk-now">${TK_Q[+tkQ][0]} ${tr(TK_Q[+tkQ][1])}</div>${mode==="db"&&!fmAuthor()?`<input class="in" id="tk-name" maxlength="60" placeholder="${tr("Таны нэр")}" style="margin-bottom:8px">`:""}<div class="row" style="align-items:flex-end"><textarea class="in fm-ta" id="tk-in" rows="2" maxlength="800" placeholder="${tr("Бодлоо бичээрэй…")}"></textarea><button class="btn primary" id="tk-send">${tr("Илгээх")}</button></div></div></div></details>`;
@@ -3220,18 +3219,18 @@ document.getElementById("formsbox").addEventListener("change",e=>{ const v=e.tar
 let fbUnsub=null, fbList=new Map();
 function renderFeedback(){
   const box=document.getElementById("fbbox"); if(!box) return;
-  if(mode==="db"&&isOwner&&!fbUnsub){ try{ fbUnsub=fdb.collection("feedback").onSnapshot(sn=>{fbList=new Map(); for(const d of sn.docs) fbList.set(d.id,d.data()); renderFeedback(); renderFbBadge()},()=>{}) }catch(e){} }
-  if(!isOwner&&fbUnsub){try{fbUnsub()}catch(e){} fbUnsub=null; fbList=new Map()}
+  if(mode==="db"&&perm("fb")&&!fbUnsub){ try{ fbUnsub=fdb.collection("feedback").onSnapshot(sn=>{fbList=new Map(); for(const d of sn.docs) fbList.set(d.id,d.data()); renderFeedback(); renderFbBadge()},()=>{}) }catch(e){} }
+  if(!perm("fb")&&fbUnsub){try{fbUnsub()}catch(e){} fbUnsub=null; fbList=new Map()}
   const draft=document.getElementById("fb-text")?.value||"";
   const L=[...fbList.entries()].sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
   const nNew=L.filter(([,f])=>f.status==="new").length;
   box.innerHTML=`<h3 class="sub">💬 ${tr("Санал хүсэлт")}</h3>
     <div class="tm-card" style="margin-top:0">
-      <div class="help" style="margin:0 0 8px">${tr("Апптай холбоотой санал, хүсэлт, алдаагаа бичээрэй. Зөвхөн эзэмшигч уншина.")}</div>
+      <div class="help" style="margin:0 0 8px">${tr("Апптай холбоотой санал, хүсэлт, алдаагаа бичээрэй. Ахлагч болон түүний эрх өгсөн хүн уншина.")}</div>
       <textarea class="in" id="fb-text" maxlength="2000" style="min-height:90px;font-family:inherit;font-size:15px" placeholder="${tr("Таны санал…")}" data-noi18n></textarea>
       <div class="row" style="margin-top:8px"><input class="in" id="fb-name" maxlength="80" placeholder="${tr("Нэр (заавал биш)")}" style="flex:1" value="${esc(meName())}" data-noi18n><button class="btn primary" id="fb-send">${tr("Илгээх")}</button></div>
     </div>
-    ${isOwner?`<h3 class="sub">📥 ${tr("Ирсэн санал хүсэлт")} (${L.length}${nNew?`, <span style="color:var(--accent)">${nNew} ${tr("шинэ")}</span>`:""})</h3>
+    ${perm("fb")?`<h3 class="sub">📥 ${tr("Ирсэн санал хүсэлт")} (${L.length}${nNew?`, <span style="color:var(--accent)">${nNew} ${tr("шинэ")}</span>`:""})</h3>
       <div class="list" style="margin-top:0">${L.length?L.map(([id,f])=>`<div class="tm-card" style="margin-top:0;${f.status==="new"?"border-color:var(--accent)":""}">
         <div style="white-space:pre-wrap;overflow-wrap:anywhere" data-noi18n>${esc(f.text||"")}</div>
         <div class="row" style="margin-top:8px;font-size:13px;color:var(--muted)"><span style="flex:1" data-noi18n>${esc(f.name||f.by||tr("Нэр бичээгүй"))} · ${fmtTime(f.createdAt)}</span>
@@ -3240,7 +3239,7 @@ function renderFeedback(){
 }
 function renderFbBadge(){
   const btn=document.querySelector('.tabs [data-tab="team"]'); if(!btn) return;
-  const n=isOwner?[...fbList.values()].filter(f=>f.status==="new").length+fmNew():0; let b=btn.querySelector(".nbadge");
+  const n=[...fbList.values()].filter(f=>f.status==="new").length+(mode==="db"?fmNew():0); let b=btn.querySelector(".nbadge");
   if(n){ if(!b){b=document.createElement("span");b.className="nbadge";b.setAttribute("data-noi18n","");btn.appendChild(b)} b.textContent=n>9?"9+":String(n) } else if(b) b.remove();
 }
 document.getElementById("fbbox").addEventListener("click",async e=>{
@@ -3255,14 +3254,13 @@ document.getElementById("fbbox").addEventListener("click",async e=>{
     }catch(err){toast(tr("Илгээж чадсангүй — дахин оролдоно уу"))}
     btn.disabled=false; return;
   }
-  const r=e.target.closest("[data-fbread]"); if(r&&isOwner){try{await fdb.collection("feedback").doc(r.dataset.fbread).update({status:"read"})}catch(err){handleWriteErr(err)} return}
-  const d=e.target.closest("[data-fbdel]"); if(d&&isOwner){const id=d.dataset.fbdel; confirmBox(tr("Энэ саналыг устгах уу?"),"",async()=>{try{await fdb.collection("feedback").doc(id).delete()}catch(err){handleWriteErr(err)}})}
+  const r=e.target.closest("[data-fbread]"); if(r&&perm("fb")){try{await fdb.collection("feedback").doc(r.dataset.fbread).update({status:"read"})}catch(err){handleWriteErr(err)} return}
+  const d=e.target.closest("[data-fbdel]"); if(d&&perm("fb")){const id=d.dataset.fbdel; confirmBox(tr("Энэ саналыг устгах уу?"),"",async()=>{try{await fdb.collection("feedback").doc(id).delete()}catch(err){handleWriteErr(err)}})}
 });
 function renderReqBadge(){
-  const btn=document.querySelector('.tabs [data-tab="sets"]'); if(!btn) return;
-  const n=isOwner?pendReqs.size:0; let b=btn.querySelector(".nbadge");
-  if(n){ if(!b){b=document.createElement("span");b.className="nbadge";b.setAttribute("data-noi18n","");btn.appendChild(b)} b.textContent=n>9?"9+":String(n); }
-  else if(b) b.remove();
+  renderSongReqs(); document.getElementById("fab-t").textContent=fabLabel(); const n=pendReqs.size, ns=[...pendReqs.values()].filter(isSongReq).length;
+  for(const [k,c] of [["songs",ns],["sets",n-ns]]){ const btn=document.querySelector(`.tabs [data-tab="${k}"]`); if(!btn) continue; let b=btn.querySelector(".nbadge");
+    if(c){ if(!b){b=document.createElement("span");b.className="nbadge";b.setAttribute("data-noi18n","");btn.appendChild(b)} b.textContent=c>9?"9+":String(c) } else if(b) b.remove() }
   try{ if(navigator.setAppBadge){ n?navigator.setAppBadge(n):navigator.clearAppBadge() } }catch(e){}
 }
 /* Зөвшөөрсөн/татгалзсан хүсэлтийн бичиг анх харагдсанаас хойш 10 секундын дараа алга болно */
@@ -3273,13 +3271,14 @@ function decidedVisible(rid){
 }
 function reqHeadHtml(){
   let h="";
-  if(isOwner&&pendReqs.size){
-    const L=[...pendReqs.entries()].sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+  const PR=[...pendReqs.entries()].filter(([,r])=>!isSongReq(r));
+  if(PR.length){
+    const L=PR.sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
     h+=`<div class="reqbox"><div style="font-weight:700;margin:2px 4px 8px">📨 Засварын хүсэлт (<span data-noi18n>${L.length}</span>)</div><div class="list" style="margin:0">${L.map(([rid,r])=>`<button class="item" data-req="${rid}"><span class="grow"><div class="t" data-noi18n>${esc(r.type==="lyrics"?(r.songTitle||"")+" · "+(r.setName||""):(r.setName||r.data?.name||""))}</div><div class="s"><span data-noi18n>${esc(nameOf(r.by)||r.byName||r.by)}</span> · ${r.type==="lyrics"?tr("дууны үг засах"):r.isNew?tr("шинэ жагсаалт"):tr("засвар")} · <span data-noi18n>${fmtTime(r.createdAt)}</span></div></span><span class="rqst pending">Хянах ›</span></button>`).join("")}</div></div>`;
   }
   if((canPropose()||lyricsByRequest())&&myReqs.size){
     const wk=Date.now()-7*864e5;
-    const L=[...myReqs.entries()].filter(([rid,r])=>r.status==="pending"||((r.decidedAt||r.createdAt||0)>wk&&decidedVisible(rid))).map(([,r])=>r).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,5);
+    const L=[...myReqs.entries()].filter(([rid,r])=>!isSongReq(r)&&(r.status==="pending"||((r.decidedAt||r.createdAt||0)>wk&&decidedVisible(rid)))).map(([,r])=>r).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,5);
     const lbl={pending:"Хүлээгдэж байна",approved:"Зөвшөөрсөн ✓",rejected:"Татгалзсан"};
     if(L.length) h+=`<div style="margin:0 0 14px"><div class="cp-lbl" style="margin:0 4px 6px">Таны илгээсэн хүсэлтүүд</div><div class="list" style="margin:0">${L.map(r=>`<div class="item" style="cursor:default"><span class="grow"><div class="t" data-noi18n>${esc(r.type==="lyrics"?(r.songTitle||"")+" · "+(r.setName||""):(r.setName||""))}</div><div class="s" data-noi18n>${fmtTime(r.createdAt)}</div></span><span class="rqst ${r.status}">${lbl[r.status]||r.status}</span></div>`).join("")}</div></div>`;
   }
@@ -3300,7 +3299,7 @@ function lineDiffHtml(a,b){
   return out.join("")||`<div style="color:var(--muted)">${tr("Зөвхөн аккорд өөрчлөгдсөн")}</div>`;
 }
 function openLyricsReview(rid){
-  const r=pendReqs.get(rid); if(!r||!isOwner) return;
+  const r=pendReqs.get(rid); if(!r||!perm("reqs")) return;
   const st=serverSets.get(r.setId); let idx=-1;
   if(st){ if(st.items?.[r.idx]?.songId===r.songId) idx=r.idx; else idx=(st.items||[]).findIndex(it=>it.songId===r.songId) }
   const cur=idx>=0?songOf(st.items[idx]):null;
@@ -3316,7 +3315,7 @@ function openLyricsReview(rid){
     closeModal();
     try{
       if(ok&&idx>=0){ const s2=structuredClone(serverSets.get(r.setId));
-        s2.items[idx].ov={key:r.ov?.key||"",body:r.ov?.body||""}; await save("sets",r.setId,s2); }
+        s2.items[idx].ov={key:r.ov?.key||"",body:r.ov?.body||""}; await saveReq("sets",r.setId,s2); }
       await fdb.collection("requests").doc(rid).update({status:ok?"approved":"rejected",decidedAt:Date.now()});
       toast(ok?tr("Зөвшөөрлөө — дууны үг шинэчлэгдлээ"):"Татгалзлаа");
     }catch(e){handleWriteErr(e)}
@@ -3367,7 +3366,7 @@ function diffHtml(cur,prop,isNew){
   return out.join("");
 }
 function openReview(rid){
-  const r=pendReqs.get(rid); if(!r||!isOwner) return;
+  const r=pendReqs.get(rid); if(!r||!perm("reqs")) return;
   if(r.type==="lyrics") return openLyricsReview(rid);
   const cur=serverSets.get(r.setId), prop=r.data||{};
   const conflict=cur&&!r.isNew&&(cur.updatedAt||0)!==(r.baseUpdatedAt||0);
@@ -3381,7 +3380,7 @@ function openReview(rid){
   const decide=async ok=>{
     closeModal();
     try{
-      if(ok){ const d=JSON.parse(JSON.stringify(prop)); await save("sets",r.setId,d); }
+      if(ok){ const d=JSON.parse(JSON.stringify(prop)); await saveReq("sets",r.setId,d); }
       await fdb.collection("requests").doc(rid).update({status:ok?"approved":"rejected",decidedAt:Date.now()});
       toast(ok?"Зөвшөөрлөө — жагсаалт шинэчлэгдлээ":"Татгалзлаа");
     }catch(e){handleWriteErr(e)}
@@ -3457,12 +3456,12 @@ function openSettings(needKey){
   openModal(`<h2>Тохиргоо</h2>
     ${mode==="db"?(me?`<div class="sl-song"><span class="avatar">${esc((meName()||me.email).slice(0,1))}</span><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(meName())}</div><div style="font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(me.email)} · ${isOwner?"Эзэмшигч":isEditor?"Засах эрхтэй":"Зөвхөн үзэх"}</div></div>${isEditor?`<button class="btn small" id="st-name">✎ ${tr("Нэр солих")}</button>`:""}<button class="btn small" id="st-out">Гарах</button></div>`
       :`<button class="btn primary" id="st-in" style="width:100%">Google-ээр нэвтрэх</button><div class="help">Үзэхэд нэвтрэх шаардлагагүй. Засварлахын тулд нэвтэрнэ.</div>`):""}
-    ${isOwner?`<h3 class="sub">Өгөгдөл оруулах</h3><div class="help" style="margin:0 0 8px">Claude дээрх аппын «⬇ Бүх өгөгдлийг хуулах» товчоор хуулсан текстээ энд буулгана.</div>
+    ${mode!=="db"?"":perm("songs")&&perm("sets")&&perm("members")&&perm("bulk")?`<h3 class="sub">Өгөгдөл оруулах</h3><div class="help" style="margin:0 0 8px">Claude дээрх аппын «⬇ Бүх өгөгдлийг хуулах» товчоор хуулсан текстээ энд буулгана.</div>
       <textarea class="in" id="st-imp" style="min-height:90px;font-size:12px" placeholder='{"songs":{…},"sets":{…},"members":{…}}'></textarea>
       <button class="btn" id="st-impbtn" style="width:100%;margin-top:6px">⬆ Оруулах</button><div id="st-impmsg" class="help" style="display:none"></div>`:""}
-    ${isOwner&&mode==="db"&&me?`<details class="st-ntfy" id="visbox"><summary>👁 ${tr("Харагдах тохиргоо")}</summary><div style="margin-top:8px">${visHtml()}</div></details>`:""}
-    ${isOwner&&mode==="db"&&me?`<details class="st-ntfy" id="edbox"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt" id="edcnt">${state.editors.size}</span></summary><div class="help" style="margin:8px 0">${tr("Энд нэмсэн Gmail хаягтай хүн нэвтэрмэгц засах эрхтэй болно. «✎ Эрх» товчоор хүн бүрийн нэр, юуг засахыг сонгоно.")}</div><div id="edlist">${editorsListHtml()}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><input class="in" id="newEditorName" maxlength="60" autocomplete="off" placeholder="${tr("Нэр")}" style="flex:1;min-width:150px"><input class="in" id="newEditor" type="email" placeholder="нэр@gmail.com" style="flex:2;min-width:160px"><button class="btn primary" id="addEditor">${tr("Нэмэх")}</button></div></details>`:""}
-    ${isOwner&&mode==="db"&&me?`<details class="st-ntfy"><summary>📲 ${tr("Утасны мэдэгдэл")}${ntfyTopic?` <span class="st-on">● ${tr("Идэвхтэй")}</span>`:""}</summary><div id="ntfybox"></div></details>`:""}
+    ${perm("vis")&&mode==="db"&&me?`<details class="st-ntfy" id="visbox"><summary>👁 ${tr("Харагдах тохиргоо")}</summary><div style="margin-top:8px">${visHtml()}</div></details>`:""}
+    ${perm("admin")&&mode==="db"&&me?`<details class="st-ntfy" id="edbox"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt" id="edcnt">${state.editors.size}</span></summary><div class="help" style="margin:8px 0">${tr("Энд нэмсэн Gmail хаягтай хүн нэвтэрмэгц засах эрхтэй болно. «✎ Эрх» товчоор хүн бүрийн нэр, юуг засахыг сонгоно.")}</div><div id="edlist">${editorsListHtml()}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><input class="in" id="newEditorName" maxlength="60" autocomplete="off" placeholder="${tr("Нэр")}" style="flex:1;min-width:150px"><input class="in" id="newEditor" type="email" placeholder="нэр@gmail.com" style="flex:2;min-width:160px"><button class="btn primary" id="addEditor">${tr("Нэмэх")}</button></div></details>`:""}
+    ${perm("ntfy")&&mode==="db"&&me?`<details class="st-ntfy"><summary>📲 ${tr("Утасны мэдэгдэл")}${ntfyTopic?` <span class="st-on">● ${tr("Идэвхтэй")}</span>`:""}</summary><div id="ntfybox"></div></details>`:""}
     <h3 class="sub">Зурагнаас таних (заавал биш)</h3>
     <div class="help" style="margin:0 0 8px">${needKey?"<b>Зураг таних функцэд Claude API түлхүүр хэрэгтэй.</b><br>":""}console.anthropic.com дээрээс авсан түлхүүрээ оруулна. Энэ төхөөрөмж дээр л хадгалагдана, хэнд ч харагдахгүй. Нэг дуу таниулахад ойролцоогоор хэдэн цент зарцуулна.</div>
     <input class="in" id="st-key" type="password" placeholder="sk-ant-..." value="${esc(k)}" autocomplete="off">
@@ -3487,11 +3486,12 @@ function openSettings(needKey){
 document.getElementById("setBtn").onclick=()=>openSettings(false);
 document.getElementById("authBtn").onclick=()=>me?openSettings(false):signIn();
 document.addEventListener("click",async e=>{ // ⚙ тохиргоо доторх засах эрхтэй хүмүүс
-  if(!e.target.closest("#edbox")||!isOwner) return;
+  if(!e.target.closest("#edbox")||!perm("admin")) return;
   if(e.target.id==="addEditor"){
     const v=document.getElementById("newEditor").value.trim().toLowerCase();
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){toast("Зөв и-мэйл хаяг оруулна уу");return}
     const nm=document.getElementById("newEditorName").value.trim(); if(!nm){toast(tr("Нэрийг нь бичнэ үү"));return}
+    if(state.editors.has(v)){toast(tr("Энэ хүн жагсаалтад байна"));return}
     try{await fdb.collection("editors").doc(v).set({addedAt:Date.now(),name:nm,perm:{...PERM_DEF}});await putName(v,nm);document.getElementById("newEditor").value="";document.getElementById("newEditorName").value="";toast("Нэмлээ")}catch(err){handleWriteErr(err)}
   }
   const pe=e.target.closest("[data-edperm]"); if(pe){ openEditorPerm(pe.dataset.edperm); return }
@@ -3499,15 +3499,17 @@ document.addEventListener("click",async e=>{ // ⚙ тохиргоо дотор�
   if(u){ const em=u.dataset.unedit; confirmBox(tr("Засах эрхийг хасах уу?"),esc(edName(em)||em),async()=>{try{await fdb.collection("editors").doc(em).delete(); await teamGone(em)}catch(err){handleWriteErr(err)}}) }
 });
 function openEditorPerm(em){
-  if(!isOwner) return; const d=state.editors.get(em)||{}; const p={...PERM_DEF,...(d.perm||{})};
+  if(!canPermOf(em)) return; const d=state.editors.get(em)||{}, KS=PERM_KEYS.filter(([k])=>isOwner||k!=="admin"); const p={...PERM_DEF,...(d.perm||{})};
   openModal(`<h2>✎ ${tr("Засах эрх")}</h2><div class="help" data-noi18n style="margin:0 0 10px">${esc(em)}</div>
     <div class="cp-lbl">${tr("Нэр")}</div><div><input class="in" id="ep-name" maxlength="60" autocomplete="off" data-noi18n value="${esc(edName(em))}" style="width:100%"></div>
     <div class="cp-lbl" style="margin-top:12px">${tr("Юуг засах эрхтэй вэ?")}</div>
-    <table class="vis-t"><tbody>${PERM_KEYS.map(([k,l])=>`<tr><td data-noi18n>${tr(l)}</td><td style="text-align:right"><label class="vis-sw"><input type="checkbox" data-ep="${k}" ${p[k]?"checked":""}><span></span></label></td></tr>`).join("")}</tbody></table>
-    <div class="help" style="margin:8px 0 0">${tr("Унтраасан зүйлийг тэр хүн зөвхөн харна. Энэ цонх зөвхөн танд харагдана.")}</div>
+    <div class="row" style="gap:8px;margin:0 0 4px"><button class="btn small" data-epall="1">${tr("Бүгдийг асаах")}</button><button class="btn small" data-epall="0">${tr("Бүгдийг унтраах")}</button></div><table class="vis-t"><tbody>${KS.map(([k,l])=>`<tr><td data-noi18n>${tr(l)}</td><td style="text-align:right"><label class="vis-sw"><input type="checkbox" data-ep="${k}" ${p[k]?"checked":""}><span></span></label></td></tr>`).join("")}</tbody></table>
+    <div class="help" style="margin:8px 0 0">${tr("Унтраасан зүйлийг тэр хүн хийж чадахгүй.")}${isOwner?" "+tr("🔑-г зөвхөн та өөрөө асаана. «Бүгдийг асаах» товч түүнд хүрэхгүй. 🔑-тэй хүн бусдад эрх өгч, хүн нэмж чадна, харин таны эрхийг хөндөж чадахгүй."):""}</div>
     <div class="row" style="gap:8px;margin-top:16px"><button class="btn" style="flex:1" onclick="closeModal()">${tr("Болих")}</button><button class="btn primary" style="flex:1" id="ep-ok">${tr("Хадгалах")}</button></div>`);
+  document.querySelectorAll("[data-epall]").forEach(b=>b.onclick=()=>document.querySelectorAll("[data-ep]").forEach(c=>{ if(c.dataset.ep!=="admin") c.checked=b.dataset.epall==="1" }));
+  document.querySelector('[data-ep="bulk"]').addEventListener("change",e=>{ if(e.target.checked) document.querySelector('[data-ep="songs"]').checked=true });
   document.getElementById("ep-ok").onclick=async()=>{ const name=document.getElementById("ep-name").value.trim()||edName(em), was=edName(em); const perm={}; document.querySelectorAll("[data-ep]").forEach(c=>perm[c.dataset.ep]=c.checked);
-    try{ await fdb.collection("editors").doc(em).set({perm},{merge:true}); if(name&&name!==was){ await putName(em,name); await nameSpread(em,was,name) } closeModal(); toast(tr("Хадгаллаа")) }catch(err){ handleWriteErr(err) } };
+    try{ await fdb.collection("editors").doc(em).set({perm},{merge:true}); if(name&&name!==was){ await putName(em,name); if(isOwner) await nameSpread(em,was,name) } closeModal(); toast(tr("Хадгаллаа")) }catch(err){ handleWriteErr(err) } };
 }
 
 /* ---------------- Хэл / Language (MN ⇄ EN) ---------------- */

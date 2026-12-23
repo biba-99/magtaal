@@ -9,12 +9,12 @@ const okMail=x=>/^[^@\s\/]+@[^@\s\/]+\.[a-z]+$/.test(x), low=x=>String(x||"").tr
 function watchTeam(){
   if(teamUn){ try{teamUn()}catch(e){} teamUn=null } teamM=new Map(); myTeam=null; if(mode!=="db"||!fdb||!myEmail()) return;
   const c=fdb.collection("team");
-  try{ teamUn=isOwner?c.onSnapshot(q=>{ teamM=new Map(q.docs.map(d=>[d.id,d.data()])); renderForms() },()=>{})
+  try{ teamUn=perm("forms")||perm("admin")?c.onSnapshot(q=>{ teamM=new Map(q.docs.map(d=>[d.id,d.data()])); myTeam=teamM.get(myEmail())||null; renderForms() },()=>{})
     :c.doc(myEmail()).onSnapshot(d=>{ myTeam=d.exists?d.data():null; renderForms() },()=>{}) }catch(e){}
 }
 /* Зөвшөөрөл: team бүртгэлтэй бол түүгээр, бүртгэлгүй засах эрхтэй хүнд анхны тохиргоогоор */
 function allowed(d,ed,k){ return d?(k==="talk"?d.talk!==false:(d.forms||FORM_DEF).includes(k)):!!ed&&k!=="listen"&&!!vis.editor[k==="talk"?"talk":"forms"] }
-function iSee(k){ return mode!=="db"||isOwner||(!!me&&allowed(myTeam,isEditor,k)) }
+function iSee(k){ return perm("forms")||(!!me&&allowed(myTeam,isEditor,k)) }
 const nowOk=(mail,k)=>allowed(teamM.get(mail)||null,state.editors.has(mail),k);
 const teamDoc=(mail,x)=>({at:Date.now(),talk:nowOk(mail,"talk"),forms:Object.keys(FM_KINDS).filter(k=>nowOk(mail,k)),...x});
 
@@ -33,12 +33,12 @@ const teamGone=mail=>teamM.has(mail)?fdb.collection("team").doc(mail).delete():P
 
 /* Гишүүн хадгалах, устгах бүрт team ба засах эрхийн нэрийг дагуулж шинэчилнэ */
 function teamSync(mid,prev,data){
-  if(mode!=="db"||!isOwner) return Promise.resolve();
+  if(mode!=="db"||!(perm("forms")||perm("admin"))) return Promise.resolve();
   const a=(prev&&prev.email)||"", b=(data&&data.email)||"", own=myEmail(), c=fdb.collection("team"), W=[];
   if(b&&b!==own){ const cur=teamM.get(b), old=a!==b&&teamM.get(a), src=cur||old, ed=state.editors.has(b);
     if((src||ed)&&(!cur||cur.mid!==mid||cur.name!==data.name)) W.push(c.doc(b).set(src?{at:Date.now(),talk:src.talk!==false,forms:src.forms||FORM_DEF,mid,name:data.name}:teamDoc(b,{mid,name:data.name}))) }
   if(a&&a!==b&&![...state.members].some(([i,m])=>i!==mid&&m.email===a)&&teamM.has(a)) W.push(c.doc(a).delete());
-  const ed=b&&state.editors.get(b); if(ed&&!ed.name) W.push(fdb.collection("editors").doc(b).set({name:data.name},{merge:true}));
+  const ed=b&&state.editors.get(b); if(ed&&!ed.name&&canPermOf(b)) W.push(fdb.collection("editors").doc(b).set({name:data.name},{merge:true}));
   return Promise.all(W).catch(()=>toast(tr("Хадгалж чадсангүй")));
 }
 
@@ -48,7 +48,7 @@ function whoBtn(k){ const P=people(), n=P.filter(p=>nowOk(p.mail,k)).length;
   return `<button class="btn small" data-who="${k}" style="margin:0 0 6px;align-self:flex-start">👁 ${!n?tr("Зөвхөн танд харагдана"):n===P.length?`${tr("Зөвшөөрөгдсөн бүх хүнд харагдана")} (${n})`:`${n} ${tr("хүнд харагдана")}`} ▾</button>` }
 function openWho(k){
   const P=people();
-  openModal(`<h2>👁 ${tr("Хэнд харагдах вэ?")}</h2><div class="help" style="margin:0 0 8px"><b>${whoTitle(k)}</b><br>${k==="talk"?tr("Сонгосон хүмүүс яриаг уншиж, бичнэ. Та үргэлж харна."):tr("Сонгосон хүмүүст маягт харагдаж, бөглөж болно. Бөглөсөн хариуг зөвхөн та болон илгээсэн хүн өөрөө харна.")}</div>
+  openModal(`<h2>👁 ${tr("Хэнд харагдах вэ?")}</h2><div class="help" style="margin:0 0 8px"><b>${whoTitle(k)}</b><br>${k==="talk"?tr("Сонгосон хүмүүс яриаг уншиж, бичнэ. Та үргэлж харна."):tr("Сонгосон хүмүүст маягт харагдаж, бөглөж болно. Бөглөсөн хариуг илгээсэн хүн өөрөө болон маягт удирдах эрхтэй хүн харна.")}</div>
     ${P.length>1?`<label class="fm-ck"><input type="checkbox" id="wh-all"> <b>${tr("Бүгд")}</b></label>`:""}${P.map(p=>`<label class="fm-ck"><input type="checkbox" data-wh="${esc(p.mail)}" ${nowOk(p.mail,k)?"checked":""}> <span><span data-noi18n>${esc(p.name)}</span>${p.ed?"":` <small style="color:var(--muted)">· ${tr("засах эрхгүй")}</small>`}</span></label>`).join("")||`<div class="shreq-empty">${tr("Зөвшөөрөгдсөн хүн алга.")}</div>`}
     <div class="help">${tr("Энд ⚙ Тохиргоо → «Засах эрхтэй хүмүүс» жагсаалтын хүмүүс гарна.")}</div>
     <div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-mclose style="flex:1">${tr("Болих")}</button><button class="btn primary" id="wh-ok" style="flex:1">${tr("Хадгалах")}</button></div>`);
@@ -123,14 +123,90 @@ function openOnEdit(id){
     const d={name,email,mentor:m?m.name:(id&&!cur?o.mentor||"":""),mentorId:mid,mentorEmail:mm,emails:[...new Set([email,mm].filter(Boolean))],first:id?$("on-f").value:""};
     $("on-ok").disabled=true;
     try{ if(id) await fmPut("onboard",id,d,true); else await fmPut("onboard",newId(),{...d,checks:{},createdAt:Date.now()});
-      closeModal(); toast(tr("Хадгаллаа")); if(m&&mm&&m.email!==mm) save("members",mid,{...m,email:mm}) }catch(e){ if($("on-ok")) $("on-ok").disabled=false; fmFail(e) } };
+      closeModal(); toast(tr("Хадгаллаа")); if(m&&mm&&m.email!==mm&&canEditMembers()) save("members",mid,{...m,email:mm}) }catch(e){ if($("on-ok")) $("on-ok").disabled=false; fmFail(e) } };
   if(id) $("on-del").onclick=()=>confirmBox(tr("Устгах уу?"),o.name,()=>fmDel("onboard",id).catch(fmFail));
 }
+
+/* ---------- Эрх шилжүүлэх: эзэмшигч editors/{gmail}.perm дотор үйлдэл бүрийг асаана ---------- */
+let mySubs="";
+function permSubs(){ const s=JSON.stringify([myPerm,isEditor,isOwner,myEmail()]); if(s===mySubs) return; mySubs=s; watchTeam(); applyVisSubs(); watchReqs() }
+/* Эрх олгох эрхтэй хүн: өөрийнхөө болон бусад «эрх олгогч»-ийн эрхийг хөндөхгүй, 🔑 эрхийг өөрөө өгч чадахгүй */
+const canPermOf=em=>isOwner||(perm("admin")&&em!==myEmail()&&!((state.editors.get(em)||{}).perm||{}).admin);
+let reqUn=null, byReq=false;
+function watchReqs(){
+  if(unsubReq){ try{unsubReq()}catch(e){} unsubReq=null } if(reqUn){ try{reqUn()}catch(e){} reqUn=null } pendReqs=new Map(); myReqs=new Map(); if(mode!=="db"||!fdb||!me) return;
+  const c=fdb.collection("requests"), m=sn=>new Map(sn.docs.map(d=>[d.id,d.data()]));
+  if(perm("reqs")) unsubReq=c.where("status","==","pending").onSnapshot(sn=>{ pendReqs=m(sn); renderAll() },()=>{});
+  if(!isOwner) reqUn=c.where("by","==",myEmail()).onSnapshot(sn=>{ myReqs=m(sn); renderAll() },()=>{});
+}
+/* Хүсэлт зөвшөөрөх эрхтэй хүн дуу, жагсаалт засах эрхгүй ч зөвшөөрсөн зүйлээ хадгална */
+function saveReq(col,id,data){ byReq=true; try{ return save(col,id,data) } finally{ byReq=false } }
+
+/* ---------- Дуу нэмэх хүсэлт: requests/{id} {type:"song", data:{…}, note} ---------- */
+const askSong=()=>mode==="db"&&!!me&&!canEditSongs();
+function fabLabel(){ return tr(tab==="songs"?(askSong()?"Дуу нэмэх хүсэлт":"Дуу нэмэх"):tab==="sets"?"Жагсаалт нэмэх":"Гишүүн нэмэх") }
+function openSongRequest(){
+  openEditor(); editCtx={req:true,song:true}; setEditorCtx(true); setEdStatus("");
+  document.getElementById("ed-head").textContent=tr("Дуу нэмэх хүсэлт"); document.getElementById("ed-save").textContent=tr("Илгээх");
+  document.getElementById("ed-ctx").innerHTML=`🎵 <b>${tr("Нэр нь заавал, бусад нь мэдэж байгаагаараа.")}</b> ${tr("Холбоос, үг, аккорд бичвэл илүү хурдан нэмэгдэнэ. Зөвшөөрсний дараа дууны санд орно.")}`;
+}
+function closeSongRequest(){ editCtx=null; setEditorCtx(false); hide("editSheet"); document.getElementById("ed-save").textContent=tr("Болсон") }
+function leaveSongRequest(){ const d=editorData(); if(!d.title&&!d.body.trim()&&!d.link) return closeSongRequest(); confirmBox(tr("Хүсэлтээ илгээхгүй гарах уу?"),tr("Бичсэн зүйл тань устна."),closeSongRequest) }
+const sameSong=t=>[...state.songs.values()].find(s=>low(s.title).replace(/\s*мд\s*\d+$/,"")===low(t).replace(/\s*мд\s*\d+$/,""));
+function sendSongRequest(){
+  const d=editorData(); if(!d.title){ toast(tr("Дууны нэрээ бичнэ үү")); document.getElementById("ed-title").focus(); return }
+  const dup=sameSong(d.title);
+  openModal(`<h2>🎵 ${tr("Дуу нэмэх хүсэлт")}</h2><div style="font-weight:700" data-noi18n>${esc(d.title)}</div>
+    ${dup?`<div class="offline" style="display:block;margin-top:8px">⚠ ${tr("Ийм нэртэй дуу санд байна.")}</div>`:""}
+    <label class="f">${tr("Тайлбар (заавал биш)")}</label><textarea class="in" id="sr-note" maxlength="500" rows="3" style="font-family:inherit;min-height:90px" placeholder="${tr("Яагаад нэмүүлэх гэсэн, хэзээ хэрэгтэй вэ…")}"></textarea>
+    <div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-mclose style="flex:1">${tr("Болих")}</button><button class="btn primary" id="sr-ok" style="flex:1">${tr("Илгээх")}</button></div>`);
+  const b=document.getElementById("sr-ok");
+  b.onclick=async()=>{ b.disabled=true; const note=document.getElementById("sr-note").value.trim();
+    try{ await fdb.collection("requests").doc(newId()).set({type:"song",songTitle:d.title,data:JSON.parse(JSON.stringify(d)),note,by:myEmail(),byName:meName()||me.email,createdAt:Date.now(),status:"pending"});
+      closeModal(); closeSongRequest(); toast(tr("Хүсэлт илгээлээ — зөвшөөрөхөд дууны санд нэмэгдэнэ")); notifyOwner(`🎵 «${d.title}» дууг нэмүүлэх хүсэлт илгээлээ`,true)
+    }catch(e){ b.disabled=false; toast(tr("Илгээж чадсангүй — дахин оролдоно уу")) } };
+}
+const isSongReq=r=>r.type==="song";
+function songReqHtml(){
+  let h=""; const L=[...pendReqs].filter(([,r])=>isSongReq(r)).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+  if(L.length) h+=`<div class="reqbox"><div style="font-weight:700;margin:2px 4px 8px">🎵 ${tr("Дуу нэмэх хүсэлт")} (<span data-noi18n>${L.length}</span>)</div><div class="list" style="margin:0">${L.map(([id,r])=>`<button class="item" data-req="${id}"><span class="grow"><div class="t" data-noi18n>${esc(r.songTitle||"")}</div><div class="s" data-noi18n>${esc(nameOf(r.by)||r.byName||r.by)} · ${fmtTime(r.createdAt)}</div></span><span class="rqst pending">${tr("Хянах ›")}</span></button>`).join("")}</div></div>`;
+  const lbl={pending:"Хүлээгдэж байна",approved:"Зөвшөөрсөн ✓",rejected:"Татгалзсан"}, wk=Date.now()-7*864e5;
+  const M=[...myReqs.values()].filter(r=>isSongReq(r)&&(r.status==="pending"||(r.decidedAt||0)>wk)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,5);
+  if(M.length) h+=`<div style="margin:0 0 14px"><div class="cp-lbl" style="margin:0 4px 6px">${tr("Таны хүссэн дуунууд")}</div><div class="list" style="margin:0">${M.map(r=>`<div class="item" style="cursor:default"><span class="grow"><div class="t" data-noi18n>${esc(r.songTitle||"")}</div><div class="s" data-noi18n>${fmtTime(r.createdAt)}</div></span><span class="rqst ${r.status}">${tr(lbl[r.status]||r.status)}</span></div>`).join("")}</div></div>`;
+  return h;
+}
+function renderSongReqs(){
+  let el=document.getElementById("songreqs"); const L=document.getElementById("songlist"); if(!L) return;
+  if(!el){ el=document.createElement("div"); el.id="songreqs"; el.style.marginTop="12px"; L.before(el); el.onclick=e=>{ const b=e.target.closest("[data-req]"); if(b) openSongReview(b.dataset.req) } }
+  const h=songReqHtml(); if(el._h!==h){ el._h=h; el.innerHTML=h }
+}
+function openSongReview(rid){
+  const r=pendReqs.get(rid); if(!r||!perm("reqs")) return; const d=r.data||{}, dup=sameSong(d.title), links=songLinks(d);
+  openModal(`<h2 data-noi18n>${esc(d.title||"")}</h2><div class="help" style="margin-top:0" data-noi18n>${esc(nameOf(r.by)||r.byName||r.by)} · ${fmtTime(r.createdAt)}</div>
+    ${dup?`<div class="offline" style="display:block">⚠ ${tr("Ийм нэртэй дуу санд байна.")}</div>`:""}${r.note?`<div class="shr-r" data-noi18n style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.note)}</div>`:""}
+    <div style="margin:8px 0;color:var(--muted)" data-noi18n>${[d.author,d.key,d.bpm&&d.bpm+" BPM"].filter(Boolean).map(esc).join(" · ")}</div>
+    ${links.map(u=>`<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none;margin:0 6px 6px 0" data-noi18n>🔗 ${esc(linkName(d,u)||linkLabel(u))}</a>`).join("")}
+    <div class="song" style="--fs:15px;max-height:42vh;overflow:auto;margin:8px 0" data-noi18n>${String(d.body||"").trim()?renderSong(d.body,0,null):`<span style="color:var(--muted)">${tr("Үг бичээгүй байна.")}</span>`}</div>
+    <div class="row" style="margin-top:12px;gap:8px"><button class="btn danger" id="rv-no">${tr("Татгалзах")}</button><span style="flex:1"></span><button class="btn" data-mclose>${tr("Хаах")}</button><button class="btn primary" id="rv-ok">${tr("Зөвшөөрөх")}</button></div>
+    ${canEditSongs()?`<button class="btn" id="rv-ed" style="width:100%;margin-top:8px">✎ ${tr("Зөвшөөрөөд засах")}</button>`:""}`);
+  const decide=async(ok,ed)=>{ closeModal();
+    try{ const x=await fdb.collection("requests").doc(rid).get(); if(!x.exists||x.data().status!=="pending"){ toast(tr("Энэ хүсэлтийг аль хэдийн шийдсэн байна")); return }
+      if(ok&&!state.songs.has(rid)) await saveReq("songs",rid,{...JSON.parse(JSON.stringify(d)),tags:[]});
+      await fdb.collection("requests").doc(rid).update({status:ok?"approved":"rejected",decidedAt:Date.now(),decidedBy:myEmail()});
+      toast(ok?tr("Дуу санд нэмэгдлээ"):tr("Татгалзлаа")); if(ed) openEditor(rid) }catch(e){ handleWriteErr(e) } };
+  document.getElementById("rv-ok").onclick=()=>decide(true); document.getElementById("rv-no").onclick=()=>decide(false);
+  const e=document.getElementById("rv-ed"); if(e) e.onclick=()=>decide(true,true);
+}
+addEventListener("DOMContentLoaded",()=>Object.assign(I18N,{"Дуу нэмэх хүсэлт":"Request a song","Нэр нь заавал, бусад нь мэдэж байгаагаараа.":"Only the title is required.","Холбоос, үг, аккорд бичвэл илүү хурдан нэмэгдэнэ. Зөвшөөрсний дараа дууны санд орно.":"A link, lyrics or chords help it get added faster. It joins the songbook once approved.",
+"Хүсэлтээ илгээхгүй гарах уу?":"Leave without sending?","Бичсэн зүйл тань устна.":"What you wrote will be lost.","Дууны нэрээ бичнэ үү":"Enter the song title","Ийм нэртэй дуу санд байна.":"A song with this title is already in the songbook.","Тайлбар (заавал биш)":"Note (optional)","Яагаад нэмүүлэх гэсэн, хэзээ хэрэгтэй вэ…":"Why, and when do you need it…",
+"Хүсэлт илгээлээ — зөвшөөрөхөд дууны санд нэмэгдэнэ":"Request sent — it joins the songbook once approved","Таны хүссэн дуунууд":"Songs you requested","Хянах ›":"Review ›","Үг бичээгүй байна.":"No lyrics yet.","Зөвшөөрөөд засах":"Approve and edit","Энэ хүсэлтийг аль хэдийн шийдсэн байна":"This request was already decided","Дуу санд нэмэгдлээ":"Song added","Татгалзлаа":"Declined",
+"📨 Дуу, жагсаалтын хүсэлт шийдэх":"📨 Decide song and setlist requests","🗃 Бүх багцыг засах, устгах":"🗃 Edit and delete all groups","☑ Дууг олноор нь засах, устгах":"☑ Bulk edit and delete songs","👁 Хэнд харагдахыг тохируулах":"👁 Visibility settings","📝 Маягт, 90 хоног, яриа удирдах":"📝 Manage forms, 90 days, chat","💬 Санал хүсэлт унших":"💬 Read feedback","📲 Утасны мэдэгдэл тохируулах":"📲 Phone notification settings","🔑 Хүн нэмэх, эрх өөрчлөх":"🔑 Add people, change permissions","Маягт удирдах эрхтэй хүнд харагдана":"Visible to people who manage forms","Апптай холбоотой санал, хүсэлт, алдаагаа бичээрэй. Ахлагч болон түүний эрх өгсөн хүн уншина.":"Share ideas, requests or bugs about the app. The leader and people they authorise read them.","Унтраасан зүйлийг тэр хүн хийж чадахгүй.":"They cannot do anything that is turned off.","Энэ хүн жагсаалтад байна":"This person is already on the list","Бүгдийг асаах":"Turn all on","Бүгдийг унтраах":"Turn all off",
+"🔑-г зөвхөн та өөрөө асаана. «Бүгдийг асаах» товч түүнд хүрэхгүй. 🔑-тэй хүн бусдад эрх өгч, хүн нэмж чадна, харин таны эрхийг хөндөж чадахгүй.":"Only you can turn on 🔑, and “Turn all on” leaves it alone. Someone with 🔑 can add people and give permissions, but cannot touch yours."}));
 
 /* Англи орчуулга */
 addEventListener("DOMContentLoaded",()=>Object.assign(I18N,{
 "— Багаас сонгох —":"— Choose from the team —","Зөвшөөрөгдсөн бүх хүнд харагдана":"Visible to everyone allowed","хүнд харагдана":"people can see this","Хэнд харагдах вэ?":"Who can see this?",
-"Сонгосон хүмүүс яриаг уншиж, бичнэ. Та үргэлж харна.":"The people you pick can read and write in the chat. You always see it.","Сонгосон хүмүүст маягт харагдаж, бөглөж болно. Бөглөсөн хариуг зөвхөн та болон илгээсэн хүн өөрөө харна.":"The people you pick can see and fill in this form. Only you and the sender see the answers.",
+"Сонгосон хүмүүс яриаг уншиж, бичнэ. Та үргэлж харна.":"The people you pick can read and write in the chat. You always see it.","Сонгосон хүмүүст маягт харагдаж, бөглөж болно. Бөглөсөн хариуг илгээсэн хүн өөрөө болон маягт удирдах эрхтэй хүн харна.":"The people you pick can see and fill in this form. The sender and people who manage forms see the answers.",
 "Зөвшөөрөгдсөн хүн алга.":"Nobody has been allowed yet.","засах эрхгүй":"not an editor","Энд ⚙ Тохиргоо → «Засах эрхтэй хүмүүс» жагсаалтын хүмүүс гарна.":"This lists the people under ⚙ Settings → Editors.",
 "Шинэ гишүүний нэр":"New member's name","Шинэ гишүүний Gmail":"New member's Gmail","Зөвлөгчийн Gmail":"Mentor's Gmail",
 "Энэ хүний Gmail бүртгэлгүй байна. Нэг удаа бичвэл гишүүний бүртгэлд хадгалагдаж, дараа нь өөрөө гарна.":"No Gmail on file for this person. Type it once and it is saved to their member record.",

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
 <script src="songcache.js?v=1"></script>
-<script src="team.js?v=8"></script><script src="yearsum.js?v=2"></script>
+<script src="team.js?v=8"></script><script src="yearsum.js?v=2"></script><script src="books.js?v=1"></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -765,7 +765,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798450000";
+const APP_BUILD="1798460000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -3095,7 +3095,7 @@ function renderForms(){
   if(mode==="loading"){ el.innerHTML=""; return }
   const act=document.activeElement, ti=act&&act.id==="tk-in"?[act.selectionStart,act.selectionEnd]:null, dr=document.getElementById("tk-in")?.value||"", dn=document.getElementById("tk-name")?.value;
   const open=new Set([...el.querySelectorAll("details[data-k][open]")].map(d=>d.dataset.k));
-  el.innerHTML=(canSee("forms")||fmOn.length?formsHtml(open):"")+(canSee("talk")?talkHtml():""); obTick();
+  el.innerHTML=(typeof booksHtml==="function"?booksHtml():"")+(canSee("forms")||fmOn.length?formsHtml(open):"")+(canSee("talk")?talkHtml():""); obTick();
   const w=document.getElementById("fm-wrap"), t=document.getElementById("tk-wrap");
   const hint=(d,v)=>{ const h=d.querySelector(".tm-hint"); if(h) h.textContent=v?tr("Нуух"):tr("Харах") };
   if(w) w.ontoggle=()=>{ fmOpen=w.open; hint(w,fmOpen) };
@@ -3453,7 +3453,7 @@ async function attachAudio(file){
   if(editId===id) renderEdAudio();
 }
 
-/* Гарын авлагын PDF: GitHub дахь Магтаалын баг апп-ын гарын авлага.pdf. Файл байхгүй бол товч гарахгүй, эзэмшигчид л сануулна */ const GD="Магтаалын баг апп-ын гарын авлага.pdf"; async function gdShow(){ const el=document.getElementById("st-guide"); if(!el) return; let ok=false; try{ ok=(await fetch(GD,{method:"HEAD",cache:"no-cache"})).ok }catch(e){} if(!ok&&!isOwner) return; el.innerHTML=`<div style="padding:14px;border:2px solid var(--accent);border-radius:14px;background:var(--accent-soft)"><div style="font-weight:700;font-size:17px">📖 ${tr("Апп-ын гарын авлага")}</div>${ok?`<div style="font-size:13px;margin:2px 0 10px">${tr("Апп-ыг хэрхэн ашиглахыг зурагтай тайлбарласан. PDF файл.")}</div><a class="btn primary" href="${GD}" download="Магтаалын баг апп-ын гарын авлага.pdf" style="display:block;text-align:center;text-decoration:none;font-size:16px">⬇ ${tr("Гарын авлага татаж авах")}</a><a class="btn" href="${GD}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px;color:var(--ink)">👁 ${tr("Татахгүйгээр нээж унших")}</a>`:`<div style="font-size:13px;margin-top:2px">${tr("PDF файл хараахан ороогүй байна. Энэ мэдэгдэл зөвхөн танд харагдана.")}</div>`}</div>` } function openSettings(needKey){
+function gdShow(){ const el=document.getElementById("st-guide"); if(el&&typeof bkSettings==="function") el.innerHTML=bkSettings() } function openSettings(needKey){
   const k=getApiKey();
   openModal(`<h2>Тохиргоо</h2>
     ${mode==="db"?(me?`<div class="sl-song"><span class="avatar">${esc((meName()||me.email).slice(0,1))}</span><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(meName())}</div><div style="font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(me.email)} · ${isOwner?"Эзэмшигч":isEditor?"Засах эрхтэй":"Зөвхөн үзэх"}</div></div>${isEditor?`<button class="btn small" id="st-name">✎ ${tr("Нэр солих")}</button>`:""}<button class="btn small" id="st-out">Гарах</button></div>`

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
 <script src="songcache.js?v=1"></script>
-<script src="team.js?v=6"></script>
+<script src="team.js?v=7"></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -765,7 +765,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798380000";
+const APP_BUILD="1798390000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -3079,11 +3079,11 @@ async function fmDel(col,id){
 function fmWatch(){
   if(mode==="local"){ if(fmSig!=="local"){ fmSig="local"; fmApplyLocal() } return }
   if(mode!=="db"||!fdb) return;
-  const em=myEmail(), fo=canSee("forms"), ta=canSee("talk"), sig=[em,fmBoss(),isEditor,fo,ta].join("|"); if(sig===fmSig) return; fmSig=sig;
+  const em=myEmail(), fo=canSee("forms"), ta=canSee("talk"), sig=[em,fmBoss(),isOwner,isEditor,fo,ta].join("|"); if(sig===fmSig) return; fmSig=sig;
   fmUn.forEach(u=>{try{u()}catch(e){}}); fmUn=[]; fmSubs=[]; fmOn=[]; fmTalk=[]; fmErr={};
   const sub=(k,q,set)=>{ try{ fmUn.push(q.onSnapshot(sn=>{ delete fmErr[k]; set(sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))); renderForms(); renderFbBadge() },e=>{ fmErr[k]=e&&e.code||"err"; renderForms() })) }catch(e){} };
   if(em){ const s=fdb.collection("formSub"), o=fdb.collection("onboard");
-    if(fo) sub("formSub",fmBoss()?s:s.where("by","==",em),L=>fmSubs=L); sub("onboard",fmBoss()?o:o.where("emails","array-contains",em),L=>fmOn=L) }
+    if(fo){ if(isOwner||!fmBoss()) sub("formSub",isOwner?s:s.where("by","==",em),L=>fmSubs=L); else { /* Жилийн дүгнэх яриа: зөвхөн эзэмшигч ба бичсэн хүн уншина */ const P={}, put=(k,L)=>{ P[k]=L; fmSubs=Object.values(P).flat().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)) }; ["ready","rest","listen"].forEach(k=>sub("formSub",s.where("kind","==",k),L=>put(k,L))); sub("formOwn",s.where("by","==",em),L=>put("own",L.filter(x=>x.kind==="year"))) } } sub("onboard",fmBoss()?o:o.where("emails","array-contains",em),L=>fmOn=L) }
   if(ta) sub("talk",fdb.collection("talk").orderBy("createdAt","desc").limit(300),L=>fmTalk=L);
 }
 function fmFail(e){ toast(e&&e.code==="permission-denied"?tr("Илгээх эрх алга — ахлагчид хэлнэ үү"):tr("Илгээж чадсангүй — дахин оролдоно уу")) }
@@ -3123,7 +3123,7 @@ function subCard(x,boss,open){
     var tag=(x.kind==="rest"&&b.a)||(x.kind==="listen"&&b.p)?`<span class="shr-st">${esc(b.a&&x.kind==="rest"?fmNow(b.a):b.p)}</span>`:"";
     if(boss&&F.lead) inner+=`<div class="fm-lead"><small>${tr("Ахлагчийн хийх зүйл")}</small>${F.lead.map((t,i)=>`<label class="fm-ck"><input type="checkbox" data-fmlead="${x.id}|${i}" ${L[i]?"checked":""}> <span>${tr(t)}</span></label>`).join("")}</div>`;
   }
-  return `<details class="shr" data-k="${esc(x.id)}" ${open&&open.has(x.id)?"open":""}><summary class="shr-top" style="cursor:pointer;list-style:none"><span>${F.i}</span><b data-noi18n>${esc(x.kind==="listen"&&b.n?b.n:subWho(x))}</b><span class="shr-d">${tr(F.t)}${b.week?` · ${fmDate(b.week)}`:""}</span>${tag}<span class="fm-ar">▾</span></summary>${inner}<div class="shr-foot"><span data-noi18n>${fmtTime(x.createdAt)}</span><span style="flex:1"></span>${boss?`${x.state==="new"?`<button class="btn small" data-fmread="${x.id}">✓ ${tr("Үзсэн")}</button>`:""}<button class="btn ghost small" data-fmdel="${x.id}" aria-label="Устгах">🗑</button>`:""}</div></details>`;
+  return `<details class="shr" data-k="${esc(x.id)}" ${open&&open.has(x.id)?"open":""}><summary class="shr-top" style="cursor:pointer;list-style:none"><span>${F.i}</span><b data-noi18n>${esc(x.kind==="listen"&&b.n?b.n:subWho(x))}</b><span class="shr-d">${tr(F.t)}${b.week?` · ${fmDate(b.week)}`:""}</span>${tag}<span class="fm-ar">▾</span></summary>${inner}<div class="shr-foot"><span data-noi18n>${fmtTime(x.createdAt)}</span><span style="flex:1"></span>${boss&&(isOwner||x.kind!=="year")?`${x.state==="new"?`<button class="btn small" data-fmread="${x.id}">✓ ${tr("Үзсэн")}</button>`:""}<button class="btn ghost small" data-fmdel="${x.id}" aria-label="Устгах">🗑</button>`:""}</div></details>`;
 }
 function onCard(o){ const all=ON_SEC.flatMap(s=>s[1]), n=all.filter(c=>(o.checks||{})[c[0]]).length;
   return `<button class="item" data-on="${o.id}" style="margin-bottom:8px"><span class="avatar">${esc((o.name||"?")[0].toUpperCase())}</span><span class="grow"><div class="t" data-noi18n>${esc(o.name)}</div><div class="s">${o.mentor?tr("Зөвлөгч")+": "+esc(nameOf(o.mentorEmail)||o.mentor)+" · ":""}${n} / ${all.length}</div><div class="fm-bar"><i style="width:${Math.round(n/all.length*100)}%"></i></div></span></button>` }
@@ -3140,7 +3140,7 @@ function fmField(f,v){ const [k,l,ty,o]=f;
 function openForm(k){
   document.getElementById("modalBox").onclick=null; const F=FM_KINDS[k]; fmCur={k,d:fmDraft(k)}; const nm=fmCur.d._name||fmAuthor();
   const names=[...new Set([...state.members.values()].map(m=>m.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"mn"));
-  openModal(`<h2>${F.i} ${tr(F.t)}</h2><div class="help" style="margin:0 0 4px">${F.boss?(fmBoss()?tr("Зөвхөн танд хадгалагдана."):tr("Ахлагч руу илгээгдэнэ.")):tr("Зөвхөн ахлагч уншина. Бүгдийг бөглөх албагүй.").replace("Зөвхөн ахлагч уншина.","Ахлагч болон түүний эрх өгсөн хүн уншина.").replace("Only the leader reads this.","The leader and people they authorise read this.")}</div>${F.boss?"":`<label class="f">${tr("Таны нэр")}</label><input class="in" id="fm-name" list="fm-names" maxlength="60" value="${esc(nm)}" autocomplete="off"><datalist id="fm-names">${names.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`}<div id="fm-body"></div>
+  openModal(`<h2>${F.i} ${tr(F.t)}</h2><div class="help" style="margin:0 0 4px">${F.boss?(fmBoss()?tr("Зөвхөн танд хадгалагдана."):tr("Ахлагч руу илгээгдэнэ.")):k==="year"?tr("Зөвхөн ахлагч уншина. Бүгдийг бөглөх албагүй."):tr("Зөвхөн ахлагч уншина. Бүгдийг бөглөх албагүй.").replace("Зөвхөн ахлагч уншина.","Ахлагч болон түүний эрх өгсөн хүн уншина.").replace("Only the leader reads this.","The leader and people they authorise read this.")}</div>${F.boss?"":`<label class="f">${tr("Таны нэр")}</label><input class="in" id="fm-name" list="fm-names" maxlength="60" value="${esc(nm)}" autocomplete="off"><datalist id="fm-names">${names.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`}<div id="fm-body"></div>
     <div class="row" style="gap:8px;margin-top:16px"><button class="btn" style="flex:1" data-mclose>${tr("Дараа үргэлжлүүлэх")}</button><button class="btn primary" style="flex:1" id="fm-send">${F.boss?tr("Хадгалах"):tr("Илгээх")}</button></div>`);
   document.getElementById("modalBox").scrollTop=0; fmPaint();
 }

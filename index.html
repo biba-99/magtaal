@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
 <script src="songcache.js?v=1"></script>
-<script src="team.js?v=5"></script>
+<script src="team.js?v=6"></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -765,7 +765,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798370000";
+const APP_BUILD="1798380000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -3059,8 +3059,8 @@ const ON_SEC=[
  ["Дагаж суралцах — 8 бэлтгэл",[["s1","1","З"],["s2","2","З"],["s3","3","З"],["s4","4","З"],["s5","5","З"],["s6","6","З"],["s7","7","З"],["s8","8","З"]]],
  ["Анхны үйлчлэл",[["f1","Анхаарах нэг зүйлийг нь хэлж өгсөн","А"],["f2","Мөргөлийн өмнө урам хайрласан","А"],["f3","Долоо хоногийн дундуур: нэг магтаал, нэг алхам","А"]]],
  ["30 дахь өдөр",[["d1","Ахлагчтай уулзсан","А Ш"],["d2","Нэг мөргөлийн бичлэгээ өөрөө сонссон","Ш"]]],
- ["60 дахь өдөр",[["e1","Сард хэдэн удаа үйлчлэхээ ярилцсан","А Ш"],["e2","Зөвлөгч юу сайн байгааг нь хэлсэн","З"]]],
- ["90 дэх өдөр",[["g1","Багтаа дассан эсэхээ ярилцсан","А Ш"],["g2","Дараа нь сурах нэг зүйлээ сонгосон","Ш"]]]
+ ["60 дахь өдөр",[["m60","Ахлагчтай уулзсан","А Ш"],["e1","Сард хэдэн удаа үйлчлэхээ ярилцсан","А Ш"],["e2","Зөвлөгч юу сайн байгааг нь хэлсэн","З"]]],
+ ["90 дэх өдөр",[["m90","Ахлагчтай уулзсан","А Ш"],["g1","Багтаа дассан эсэхээ ярилцсан","А Ш"],["g2","Дараа нь сурах нэг зүйлээ сонгосон","Ш"]]]
 ];
 const TK_Q=[["👏","Юу сайхан болов?"],["🛠","Юуг засах вэ?"],["🔎","Юу дутсан бэ?"],["❓","Юу ойлгомжгүй байв?"],["🙏","Хэнд баярлалаа гэж хэлэх вэ?"],["📌","Дараагийн алхам: юуг, хэн, хэзээ?"]];
 
@@ -3095,7 +3095,7 @@ function renderForms(){
   if(mode==="loading"){ el.innerHTML=""; return }
   const act=document.activeElement, ti=act&&act.id==="tk-in"?[act.selectionStart,act.selectionEnd]:null, dr=document.getElementById("tk-in")?.value||"", dn=document.getElementById("tk-name")?.value;
   const open=new Set([...el.querySelectorAll("details[data-k][open]")].map(d=>d.dataset.k));
-  el.innerHTML=(canSee("forms")||fmOn.length?formsHtml(open):"")+(canSee("talk")?talkHtml():"");
+  el.innerHTML=(canSee("forms")||fmOn.length?formsHtml(open):"")+(canSee("talk")?talkHtml():""); obTick();
   const w=document.getElementById("fm-wrap"), t=document.getElementById("tk-wrap");
   const hint=(d,v)=>{ const h=d.querySelector(".tm-hint"); if(h) h.textContent=v?tr("Нуух"):tr("Харах") };
   if(w) w.ontoggle=()=>{ fmOpen=w.open; hint(w,fmOpen) };
@@ -3517,7 +3517,7 @@ function openEditorPerm(em){
 /* ---------------- Хэл / Language (MN ⇄ EN) ---------------- */
 const I18N={
 "Маягтууд":"Forms","📝 Маягтууд":"📝 Forms","☕ Мөргөлийн дараах яриа":"☕ After-service chat","Мөргөлийн дараах яриа":"After-service chat","Энэ долоо хоногийн бэлтгэл":"This week's prep","Дуу бүр дээр I–V гэж дарна. 1 минут.":"Tap I–V for each song. One minute.","Жилийн дүгнэх яриа":"Yearly review chat","Уулзахын өмнө бодоод ирэх хэдэн асуулт.":"A few questions to think about before we meet.","Амралт & Багаас гарах":"Rest & stepping down","Товчхон бичээд илгээхэд ахлагч тантай ярилцана.":"Send a short note and your leader will talk with you.","Хөгжмийн сонсгол":"Musical assessment","ДаСэ амралтаа авах":"Take my DaSe rest","Багаас гарах хүсэлтэй байна":"I would like to leave the team","Шинэ хүнийг сонсох үед бөглөнө. Зөвхөн ахлагч харна.":"Fill in while hearing a new person. Leader only.",
-"Шинэ гишүүний эхний 90 хоног":"New member: first 90 days","＋ Шинэ гишүүн нэмэх":"＋ Add new member","Шинэ гишүүн нэмэх":"Add new member","Одоогоор шинэ гишүүн алга.":"No new members yet.","Ирсэн маягт":"Received forms","Шинэ маягт алга.":"No new forms.","Үзсэн":"Seen","Миний илгээсэн":"Sent by me","Зөвхөн танд харагдана":"Only you can see this","Зөвхөн ахлагч уншина. Бүгдийг бөглөх албагүй.":"Only the leader reads this. You can skip questions.","Зөвхөн танд хадгалагдана.":"Saved for you only.","Дараа үргэлжлүүлэх":"Finish later","Аль жагсаалт?":"Which setlist?","Бэлтгэл дээр III, Ням гарагт IV эсвэл V байвал сайн.":"Aim for III by rehearsal, IV or V by Sunday.","Хэцүү хэсэг байвал…":"Any hard spot…","Тусламж хэрэгтэй юу? (заавал биш)":"Need any help? (optional)","Сонссон":"Heard it","Бүтцийг нь мэднэ":"Know the form","Аккорд харж тоглоно / дуулна":"Can play/sing with the chart","Зогсолтгүй, шилжилтийг мэднэ":"No stops, know transitions","Удирдаж чадна":"Could lead it",
+"Шинэ гишүүний эхний 90 хоног":"New member: first 90 days","Уулзалтын сануулга":"Meeting reminder","Уулзсан":"We met","Дараа сануулна":"Remind me later","Хуудсыг нээх":"Open page","хоног":"days","Маргааш":"Tomorrow","Өнөөдөр":"Today","Өчигдөр байсан":"Was yesterday","өдрийн өмнө байсан":"days ago","Шинэ гишүүнтэй уулзаж ярилцаарай.":"Time to meet and talk with the new member.","«Уулзсан» гэж дарвал энэ сануулга дахин гарахгүй.":"Tap “We met” and this reminder will not appear again.","Тэмдэглэлээ. Дахин сануулахгүй.":"Saved. No more reminders for this.","＋ Шинэ гишүүн нэмэх":"＋ Add new member","Шинэ гишүүн нэмэх":"Add new member","Одоогоор шинэ гишүүн алга.":"No new members yet.","Ирсэн маягт":"Received forms","Шинэ маягт алга.":"No new forms.","Үзсэн":"Seen","Миний илгээсэн":"Sent by me","Зөвхөн танд харагдана":"Only you can see this","Зөвхөн ахлагч уншина. Бүгдийг бөглөх албагүй.":"Only the leader reads this. You can skip questions.","Зөвхөн танд хадгалагдана.":"Saved for you only.","Дараа үргэлжлүүлэх":"Finish later","Аль жагсаалт?":"Which setlist?","Бэлтгэл дээр III, Ням гарагт IV эсвэл V байвал сайн.":"Aim for III by rehearsal, IV or V by Sunday.","Хэцүү хэсэг байвал…":"Any hard spot…","Тусламж хэрэгтэй юу? (заавал биш)":"Need any help? (optional)","Сонссон":"Heard it","Бүтцийг нь мэднэ":"Know the form","Аккорд харж тоглоно / дуулна":"Can play/sing with the chart","Зогсолтгүй, шилжилтийг мэднэ":"No stops, know transitions","Удирдаж чадна":"Could lead it",
 "Сайхан болсноос нь эхэлье. Хүнийг биш, болсон зүйлийг ярина.":"Start with what went well. Talk about the moment, not the person.","Юу сайхан болов?":"What went well?","Юуг засах вэ?":"What should we fix?","Юу дутсан бэ?":"What was missing?","Юу ойлгомжгүй байв?":"What was confusing?","Хэнд баярлалаа гэж хэлэх вэ?":"Who should we thank?","Дараагийн алхам: юуг, хэн, хэзээ?":"Next step: what, who, when?","Бодлоо бичээрэй…":"Write your thoughts…","Бодлоо бичээрэй":"Write your thoughts","Ням гараг":"Sunday","Илгээлээ. Баярлалаа!":"Sent. Thank you!","Зөвлөгч":"Mentor","Ахлагчийн хийх зүйл":"Leader's checklist",
 "Магтаалын":"Worship","баг":"Team","Магтаалын баг":"Worship Team",
 "Дуунууд":"Songs","Жагсаалт":"Setlists","Баг":"Team",

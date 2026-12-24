@@ -15,15 +15,15 @@ function bkWatch(){
 const bkWho=b=>people().filter(p=>p.ed&&(b.mails||[]).includes(p.mail));
 function booksHtml(){
   bkWatch(); if(!isOwner&&!bks.length) return ""; if(mode!=="db"||!myEmail()) return "";
-  const row=b=>{ const n=isOwner?bkWho(b).length:0; return `<button class="item" data-bkopen="${esc(b.id)}"><span style="font-size:22px">📘</span><span class="grow"><div class="t" data-noi18n style="white-space:normal">${esc(b.t||"PDF")}</div><div class="s">PDF · <span data-noi18n>${mb(b.size||0)}</span></div></span></button>`+(isOwner?`<div class="row" style="gap:8px;margin:0 0 6px"><button class="btn small" data-bkwho="${esc(b.id)}">👁 ${n?`${n} ${tr("хүнд харагдана")}`:tr("Зөвхөн танд харагдана")} ▾</button><button class="btn small" data-bkedit="${esc(b.id)}">✎ ${tr("Засах")}</button></div>`:"") };
+  const row=b=>{ const n=isOwner?bkWho(b).length:0; return `<button class="item" data-bkopen="${esc(b.id)}"><span style="font-size:22px">📘</span><span class="grow"><div class="t" data-noi18n style="white-space:normal">${esc(b.t||"PDF")}</div><div class="s">PDF · <span data-noi18n>${mb(b.size||0)}</span></div></span></button>`+(isOwner?`<div class="row" style="gap:8px;margin:0 0 6px"><span style="flex:1;font-size:13px;color:var(--muted)">👁 ${n?`${n} ${tr("хүнд харагдана")}`:tr("Зөвхөн танд харагдана")}</span><button class="btn small" data-bkedit="${esc(b.id)}">✎ ${tr("Засах")}</button></div>`:"") };
   return `<details class="tm-wrap" id="bk-wrap" ${bkOpen?"open":""}><summary>📚 ${bkT("Гарын авлага")} <span class="tm-cnt">${bks.length}</span><span class="tm-hint">${bkOpen?tr("Нуух"):tr("Харах")}</span></summary>
-    ${bkErr&&isOwner?`<div class="help" style="margin:0 0 10px">${tr("Firebase дээр энэ хэсгийн дүрэм нэмэгдээгүй байна. Rules хэсэгт шинэ дүрмээ нэмээд Publish дарна уу.")}</div>`:`<div class="list" style="margin-top:0">${bks.map(row).join("")||`<div class="shreq-empty">${bkT("Одоогоор файл алга.")}</div>`}</div>${isOwner?`<button class="btn small" id="bk-new" data-bknew="1">⬆ ${bkT("PDF оруулах")}</button><div class="help">${bkT("Шинээр оруулсан файл эхэндээ зөвхөн танд харагдана.")}</div>`:""}`}</details>`;
+    ${bkErr&&isOwner?`<div class="help" style="margin:0 0 10px">${tr("Firebase дээр энэ хэсгийн дүрэм нэмэгдээгүй байна. Rules хэсэгт шинэ дүрмээ нэмээд Publish дарна уу.")}</div>`:`<div class="list" style="margin-top:0">${bks.map(row).join("")||`<div class="shreq-empty">${bkT("Одоогоор файл алга.")}</div>`}</div>${isOwner?`<button class="btn small" id="bk-new" data-bknew="1">⬆ ${bkT("PDF оруулах")}</button><div class="help">${bkT("Шинээр оруулсан файл эхэндээ зөвхөн танд харагдана.")} ${bkT("Хэнд харуулахыг ⚙ → 🔐 Эрхийн тохиргоо дотор сонгоно.")}</div>`:""}`}</details>`;
 }
 
 /* ⚙ Тохиргоо дээрх хэсэг: өөрт нь харагдах гарын авлагууд л гарна */
 function bkSettings(){
-  bkWatch(); if(!bks.length&&!(isOwner&&mode==="db")) return "";
-  return `<div style="padding:14px;border:2px solid var(--accent);border-radius:14px;background:var(--accent-soft)"><div style="font-weight:700;font-size:17px;margin-bottom:8px">📚 ${bkT("Гарын авлага")}</div>${bks.map(b=>`<button class="btn primary" data-bkopen="${esc(b.id)}" style="display:block;width:100%;margin-top:8px;font-size:16px;white-space:normal">⬇ <span data-noi18n>${esc(b.t||"PDF")}</span></button>`).join("")}${isOwner?`<div style="font-size:13px;margin-top:8px">${bkT("Баг → «📚 Гарын авлага» дотор файл оруулж, хэнд харуулахаа сонгоно.")}</div>`:""}</div>`;
+  bkWatch(); if(!bks.length) return "";
+  return `<div style="padding:14px;border:2px solid var(--accent);border-radius:14px;background:var(--accent-soft)"><div style="font-weight:700;font-size:17px;margin-bottom:8px">📚 ${bkT("Гарын авлага")}</div>${bks.map(b=>`<button class="btn primary" data-bkopen="${esc(b.id)}" style="display:block;width:100%;margin-top:8px;font-size:16px;white-space:normal">⬇ <span data-noi18n>${esc(b.t||"PDF")}</span></button>`).join("")}</div>`;
 }
 
 /* ---------- Нээх, татах ---------- */
@@ -55,7 +55,7 @@ async function bkUpload(file,id){
   try{
     for(let i=0;i<n;i++) await fdb.collection("bookParts").doc(f+"_"+i).set({b:bid,i,d:firebase.firestore.Blob.fromUint8Array(u8.subarray(i*BK_PART,(i+1)*BK_PART))});
     const d={f,n,size:u8.length}; if(old){ await fdb.collection("books").doc(bid).update(d); bkDrop(old.f,old.n); closeModal(); toast(bkT("Файл солигдлоо")); return }
-    const doc={t,...d,mails:[],at:Date.now()}; await fdb.collection("books").doc(bid).set(doc); bkOpen=true; if(!bkGet(bid)) bks.push({id:bid,...doc}); renderForms(); toast(bkT("Орлоо. Одоо хэнд харуулахаа сонгоно уу.")); openBkWho(bid);
+    const doc={t,...d,mails:[],at:Date.now()}; await fdb.collection("books").doc(bid).set(doc); bkOpen=true; if(!bkGet(bid)) bks.push({id:bid,...doc}); renderForms(); toast(bkT("Орлоо. Хэнд харуулахаа эндээс сонгоно уу.")); if(typeof rgBack==="function") rgBack("rg-bk"); else openBkWho(bid);
   }catch(e){ bkDrop(f,n); toast(e&&e.code==="permission-denied"?tr("Firebase дээр энэ хэсгийн дүрэм нэмэгдээгүй байна. Rules хэсэгт шинэ дүрмээ нэмээд Publish дарна уу."):tr("Хадгалж чадсангүй")) }
 }
 function openBkWho(id){
@@ -63,10 +63,10 @@ function openBkWho(id){
   openModal(`<h2>👁 ${tr("Хэнд харагдах вэ?")}</h2><div class="help" style="margin:0 0 8px"><b data-noi18n>📘 ${esc(b.t)}</b><br>${bkT("Сонгосон хүмүүс энэ файлыг нээж, татаж чадна. Та үргэлж харна.")} ${bkT("Татаж авсан файлыг буцааж авах боломжгүй.")}</div>
     ${P.length>1?`<label class="fm-ck"><input type="checkbox" id="bw-all"> <b>${tr("Бүгд")}</b></label>`:""}${P.map(p=>`<label class="fm-ck"><input type="checkbox" data-bw="${esc(p.mail)}" ${M.has(p.mail)?"checked":""}> <span data-noi18n>${esc(p.name)}</span></label>`).join("")||`<div class="shreq-empty">${tr("Зөвшөөрөгдсөн хүн алга.")}</div>`}
     <div class="help">${tr("Энд ⚙ Тохиргоо → «Засах эрхтэй хүмүүс» жагсаалтын хүмүүс гарна.")}</div>
-    <div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-mclose style="flex:1">${tr("Болих")}</button><button class="btn primary" id="bw-ok" style="flex:1">${tr("Хадгалах")}</button></div>`);
+    <div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-rg="back|rg-bk" style="flex:1">${tr("Болих")}</button><button class="btn primary" id="bw-ok" style="flex:1">${tr("Хадгалах")}</button></div>`);
   const C=[...document.querySelectorAll("[data-bw]")], all=bkEl("bw-all"), ref=()=>{ if(all){ all.checked=C.every(c=>c.checked); all.indeterminate=!all.checked&&C.some(c=>c.checked) } };
   C.forEach(c=>c.onchange=ref); if(all) all.onchange=()=>C.forEach(c=>c.checked=all.checked); ref();
-  bkEl("bw-ok").onclick=async()=>{ const k=bkEl("bw-ok"); k.disabled=true; try{ await fdb.collection("books").doc(id).update({mails:C.filter(c=>c.checked).map(c=>c.dataset.bw)}); closeModal(); toast(tr("Хадгаллаа")) }catch(e){ k.disabled=false; toast(tr("Хадгалж чадсангүй")) } };
+  bkEl("bw-ok").onclick=async()=>{ const k=bkEl("bw-ok"); k.disabled=true; try{ await fdb.collection("books").doc(id).update({mails:C.filter(c=>c.checked).map(c=>c.dataset.bw)}); rgBack("rg-bk"); toast(tr("Хадгаллаа")) }catch(e){ k.disabled=false; toast(tr("Хадгалж чадсангүй")) } };
 }
 function openBkEdit(id){
   const b=bkGet(id); if(!b||!isOwner) return;

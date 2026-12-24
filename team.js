@@ -9,12 +9,12 @@ const okMail=x=>/^[^@\s\/]+@[^@\s\/]+\.[a-z]+$/.test(x), low=x=>String(x||"").tr
 function watchTeam(){
   if(teamUn){ try{teamUn()}catch(e){} teamUn=null } teamM=new Map(); myTeam=null; if(mode!=="db"||!fdb||!myEmail()) return;
   const c=fdb.collection("team");
-  try{ teamUn=perm("forms")||perm("admin")?c.onSnapshot(q=>{ teamM=new Map(q.docs.map(d=>[d.id,d.data()])); myTeam=teamM.get(myEmail())||null; renderForms() },()=>{})
+  try{ teamUn=perm("vis")||perm("admin")?c.onSnapshot(q=>{ teamM=new Map(q.docs.map(d=>[d.id,d.data()])); myTeam=teamM.get(myEmail())||null; renderForms() },()=>{})
     :c.doc(myEmail()).onSnapshot(d=>{ myTeam=d.exists?d.data():null; renderForms() },()=>{}) }catch(e){}
 }
 /* Зөвшөөрөл: team бүртгэлтэй бол түүгээр, бүртгэлгүй засах эрхтэй хүнд анхны тохиргоогоор */
 function allowed(d,ed,k){ return d?(k==="talk"?d.talk!==false:(d.forms||FORM_DEF).includes(k)):!!ed&&k!=="listen"&&!!vis.editor[k==="talk"?"talk":"forms"] }
-function iSee(k){ return perm("forms")||(!!me&&allowed(myTeam,isEditor,k)) }
+function iSee(k){ return perm(k==="talk"?"talk":"r_"+k)||(!!me&&allowed(myTeam,isEditor,k)) }
 const nowOk=(mail,k)=>allowed(teamM.get(mail)||null,state.editors.has(mail),k);
 const teamDoc=(mail,x)=>({at:Date.now(),talk:nowOk(mail,"talk"),forms:Object.keys(FM_KINDS).filter(k=>nowOk(mail,k)),...x});
 
@@ -33,7 +33,7 @@ const teamGone=mail=>teamM.has(mail)?fdb.collection("team").doc(mail).delete():P
 
 /* Гишүүн хадгалах, устгах бүрт team ба засах эрхийн нэрийг дагуулж шинэчилнэ */
 function teamSync(mid,prev,data){
-  if(mode!=="db"||!(perm("forms")||perm("admin"))) return Promise.resolve();
+  if(mode!=="db"||!(perm("vis")||perm("admin"))) return Promise.resolve();
   const a=(prev&&prev.email)||"", b=(data&&data.email)||"", own=myEmail(), c=fdb.collection("team"), W=[];
   if(b&&b!==own){ const cur=teamM.get(b), old=a!==b&&teamM.get(a), src=cur||old, ed=state.editors.has(b);
     if((src||ed)&&(!cur||cur.mid!==mid||cur.name!==data.name)) W.push(c.doc(b).set(src?{at:Date.now(),talk:src.talk!==false,forms:src.forms||FORM_DEF,mid,name:data.name}:teamDoc(b,{mid,name:data.name}))) }
@@ -48,7 +48,7 @@ function whoBtn(k){ const P=people(), n=P.filter(p=>nowOk(p.mail,k)).length;
   return `<button class="btn small" data-who="${k}" style="margin:0 0 6px;align-self:flex-start">👁 ${!n?tr("Зөвхөн танд харагдана"):n===P.length?`${tr("Зөвшөөрөгдсөн бүх хүнд харагдана")} (${n})`:`${n} ${tr("хүнд харагдана")}`} ▾</button>` }
 function openWho(k){
   const P=people();
-  openModal(`<h2>👁 ${tr("Хэнд харагдах вэ?")}</h2><div class="help" style="margin:0 0 8px"><b>${whoTitle(k)}</b><br>${k==="talk"?tr("Сонгосон хүмүүс яриаг уншиж, бичнэ. Та үргэлж харна."):k==="year"?tr("Сонгосон хүмүүст маягт харагдаж, бөглөж болно. Бөглөсөн хариуг зөвхөн ахлагч болон илгээсэн хүн өөрөө харна."):tr("Сонгосон хүмүүст маягт харагдаж, бөглөж болно. Бөглөсөн хариуг илгээсэн хүн өөрөө болон маягт удирдах эрхтэй хүн харна.")}</div>
+  openModal(`<h2>👁 ${tr("Хэнд харагдах вэ?")}</h2><div class="help" style="margin:0 0 8px"><b>${whoTitle(k)}</b><br>${k==="talk"?tr("Сонгосон хүмүүс яриаг уншиж, бичнэ. Та үргэлж харна."):tr("Сонгосон хүмүүст маягт харагдаж, бөглөж болно. Бөглөсөн хариуг илгээсэн хүн өөрөө, ахлагч, унших эрхтэй хүн харна.")}${isOwner&&k!=="talk"?`<br><b>${tr("Хариуг уншдаг хүн")}:</b> <span data-noi18n>${[meName(),...[...state.editors].filter(([,x])=>permOf(x.perm)["r_"+k]).map(([m,x])=>nameOf(m)||x.name||m)].map(esc).join(", ")}</span>`:""}</div>
     ${P.length>1?`<label class="fm-ck"><input type="checkbox" id="wh-all"> <b>${tr("Бүгд")}</b></label>`:""}${P.map(p=>`<label class="fm-ck"><input type="checkbox" data-wh="${esc(p.mail)}" ${nowOk(p.mail,k)?"checked":""}> <span><span data-noi18n>${esc(p.name)}</span>${p.ed?"":` <small style="color:var(--muted)">· ${tr("засах эрхгүй")}</small>`}</span></label>`).join("")||`<div class="shreq-empty">${tr("Зөвшөөрөгдсөн хүн алга.")}</div>`}
     <div class="help">${tr("Энд ⚙ Тохиргоо → «Засах эрхтэй хүмүүс» жагсаалтын хүмүүс гарна.")}</div>
     <div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-mclose style="flex:1">${tr("Болих")}</button><button class="btn primary" id="wh-ok" style="flex:1">${tr("Хадгалах")}</button></div>`);
@@ -226,7 +226,7 @@ addEventListener("DOMContentLoaded",()=>Object.assign(I18N,{"Дуу нэмэх �
 addEventListener("DOMContentLoaded",()=>Object.assign(I18N,{
 "— Багаас сонгох —":"— Choose from the team —","Зөвшөөрөгдсөн бүх хүнд харагдана":"Visible to everyone allowed","хүнд харагдана":"people can see this","Хэнд харагдах вэ?":"Who can see this?",
 "Сонгосон хүмүүс яриаг уншиж, бичнэ. Та үргэлж харна.":"The people you pick can read and write in the chat. You always see it.","Сонгосон хүмүүст маягт харагдаж, бөглөж болно. Бөглөсөн хариуг илгээсэн хүн өөрөө болон маягт удирдах эрхтэй хүн харна.":"The people you pick can see and fill in this form. The sender and people who manage forms see the answers.",
-"Сонгосон хүмүүст маягт харагдаж, бөглөж болно. Бөглөсөн хариуг зөвхөн ахлагч болон илгээсэн хүн өөрөө харна.":"The people you pick can see and fill in this form. Only the leader and the sender can read the answers.","Зөвшөөрөгдсөн хүн алга.":"Nobody has been allowed yet.","засах эрхгүй":"not an editor","Энд ⚙ Тохиргоо → «Засах эрхтэй хүмүүс» жагсаалтын хүмүүс гарна.":"This lists the people under ⚙ Settings → Editors.",
+"Сонгосон хүмүүст маягт харагдаж, бөглөж болно. Бөглөсөн хариуг илгээсэн хүн өөрөө, ахлагч, унших эрхтэй хүн харна.":"The people you pick can see and fill in this form. The sender, the leader and people with reading permission see the answers.","Хариуг уншдаг хүн":"Who reads the answers","Илгээсэн маягтаас юуг унших вэ?":"Which submitted forms can they read?","Бусад эрх":"Other permissions","🎯 Бэлтгэлийн маягт унших":"🎯 Read weekly prep forms","🌤 Жилийн дүгнэх яриа унших":"🌤 Read yearly reviews","😴 Амралт, багаас гарах маягт унших":"😴 Read rest and leaving forms","🎧 Хөгжмийн сонсголын маягт унших":"🎧 Read musical assessments","🌱 Шинэ гишүүний 90 хоног удирдах":"🌱 Manage new members’ 90 days","☕ Мөргөлийн дараах яриа удирдах":"☕ Manage after-service chat","Унших эрхтэй хүнд харагдана":"Visible to people allowed to read","Унших эрхтэй хүмүүст харагдана.":"Visible to people allowed to read.","Ахлагч болон энэ маягтыг унших эрх авсан хүн уншина. Бүгдийг бөглөх албагүй.":"The leader and people given permission to read this form can see it. You can skip questions.","Маягт унших эрх болон 🔑-г зөвхөн та асаана. «Бүгдийг асаах» товч тэдгээрт хүрэхгүй, нэг бүрчлэн асаана. 🔑-тэй хүн бусдад өөр эрх өгч, хүн нэмж чадна.":"Only you can turn on form reading and 🔑. “Turn all on” leaves them alone; switch each one on yourself. Someone with 🔑 can add people and give the other permissions.","Зөвшөөрөгдсөн хүн алга.":"Nobody has been allowed yet.","засах эрхгүй":"not an editor","Энд ⚙ Тохиргоо → «Засах эрхтэй хүмүүс» жагсаалтын хүмүүс гарна.":"This lists the people under ⚙ Settings → Editors.",
 "Шинэ гишүүний нэр":"New member's name","Шинэ гишүүний Gmail":"New member's Gmail","Зөвлөгчийн Gmail":"Mentor's Gmail",
 "Энэ хүний Gmail бүртгэлгүй байна. Нэг удаа бичвэл гишүүний бүртгэлд хадгалагдаж, дараа нь өөрөө гарна.":"No Gmail on file for this person. Type it once and it is saved to their member record.",
 "Шинэ хүнийг сонсох үед бөглөнө.":"Fill in while hearing a new person.","Ахлагч руу илгээгдэнэ.":"This is sent to the leader.","Нэрийг нь бичнэ үү":"Enter their name","Миний нэр":"My name","Апп дээр харагдах нэр":"Name shown in the app","Нэр солих":"Change name",

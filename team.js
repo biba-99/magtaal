@@ -105,6 +105,25 @@ document.addEventListener("click",e=>{ if(e.target.closest("#st-name")) openMyNa
 const FM_OLD={"1 сар амармаар байна":"ДаСэ амралтаа авах","Багаас гармаар байна":"Багаас гарах хүсэлтэй байна"}, fmNow=v=>FM_OLD[v]||v;
 
 /* ---------- Шинэ гишүүн + зөвлөгч ---------- */
+/* 30, 60, 90 хоногийн уулзалтын сануулга: урд өдрөөс нь эхлээд 5 өдөр, апп руу орох бүрд, зөвхөн эзэмшигч ба тухайн хүний зөвлөгчид. «Уулзсан» дарвал тэр сануулга бүгдэд гарахаа болино */
+const OB_M=[[30,"d1"],[60,"m60"],[90,"m90"]]; let obSeen=false, obHid=0, obTm=0;
+function obDue(){ const t=schedIso(new Date()), L=[]; fmOn.forEach(o=>{ if(o.first&&(isOwner||low(o.mentorEmail)===myEmail())) OB_M.forEach(([n,k])=>{ const d=fmAdd(o.first,n); if(!(o.checks||{})[k]&&t>=fmAdd(d,-1)&&t<=fmAdd(d,3)) L.push({o,n,k,d}) }) }); return L.sort((a,b)=>a.d.localeCompare(b.d)) }
+function obWhen(d){ const t=schedIso(new Date()), i=[-1,0,1,2,3].find(x=>fmAdd(d,x)===t); return i===-1?tr("Маргааш"):i===0?tr("Өнөөдөр"):i===1?tr("Өчигдөр байсан"):i+" "+tr("өдрийн өмнө байсан") }
+function obPaint(){ const L=obDue(), open=document.getElementById("modal").classList.contains("on")&&document.getElementById("ob-list"); if(!L.length){ if(open) closeModal(); return }
+  const h=L.map(x=>{ return `<div class="shr"><div class="shr-top"><b data-noi18n>${esc(x.o.name)}</b><span class="shr-st ok">${x.n} ${tr("хоног")}</span><span class="shr-d"><b>${obWhen(x.d)}</b> · <span data-noi18n>${fmDate(x.d)}</span></span></div><div class="shr-r">${tr("Шинэ гишүүнтэй уулзаж ярилцаарай.")}${x.o.mentor?` ${tr("Зөвлөгч")}: <span data-noi18n>${esc(nameOf(x.o.mentorEmail)||x.o.mentor)}</span>`:""}</div><div class="row" style="gap:8px;margin-top:10px"><button class="btn small" data-obsee="${esc(x.o.id)}">${tr("Хуудсыг нээх")}</button><span style="flex:1"></span><button class="btn small shr-yes" data-obok="${esc(x.o.id)}|${x.k}">✓ ${tr("Уулзсан")}</button></div></div>` }).join("");
+  if(open){ open.innerHTML=h; return }
+  document.getElementById("modalBox").onclick=null; fmCur=null;
+  openModal(`<h2>🌱 ${tr("Уулзалтын сануулга")}</h2><div id="ob-list">${h}</div><div class="help" style="margin-top:8px">${tr("«Уулзсан» гэж дарвал энэ сануулга дахин гарахгүй.")}</div><div class="row" style="margin-top:12px"><button class="btn" data-mclose style="flex:1">${tr("Дараа сануулна")}</button></div>`);
+  document.getElementById("modalBox").scrollTop=0;
+  document.getElementById("ob-list").onclick=async e=>{ const b=e.target.closest("button"); if(!b) return; if(b.dataset.obsee){ openOn(b.dataset.obsee); return } if(!b.dataset.obok) return;
+    const [id,k]=b.dataset.obok.split("|"), o=fmOn.find(x=>x.id===id); if(!o) return; b.disabled=true;
+    try{ await fmPut("onboard",id,{checks:{...(o.checks||{}),[k]:true}},true); toast(tr("Тэмдэглэлээ. Дахин сануулахгүй.")) }catch(err){ b.disabled=false; fmFail(err) } };
+}
+/* Өөр цонх, дуу засвар, «Удирдах» горим нээлттэй бол хүлээгээд дараа нь гаргана */
+function obTick(){ clearTimeout(obTm); if(document.getElementById("ob-list")&&document.getElementById("modal").classList.contains("on")){ obPaint(); return } if(obSeen||document.hidden||!obDue().length) return;
+  if(document.querySelector("#modal.on,#lead.on,#editSheet.on")){ obTm=setTimeout(obTick,3000); return } obSeen=true; obPaint() }
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) obHid=Date.now(); else if(obHid&&Date.now()-obHid>60000){ obSeen=false; obTick() } });
+
 function openOnEdit(id){
   const o=id?fmOn.find(x=>x.id===id):{}; if(!o) return; fmCur=null;
   const cur=o.mentorId||(teamList().find(([,m])=>o.mentor&&low(m.name)===low(o.mentor))||[""])[0], known=mailOf(state.members.get(cur));

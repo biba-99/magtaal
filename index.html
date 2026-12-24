@@ -765,7 +765,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798390000";
+const APP_BUILD="1798400000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -3050,7 +3050,7 @@ const FM_KINDS={
   ["a","Хэмнэл тогтвортой","scale"],["b","Нот, аялгуу зөв","scale"],["c","Зөөлөн, хүчтэйг ялгаж тоглодог","scale"],["d","Бусдыг сонсож нийлдэг","scale"],["e","Өгсөн дуундаа бэлдсэн","scale"],["f","Зөвлөгөө авч өөрчилдөг","scale"],
   ["_2","Дуучин бол","head"],["g","Аялгууг ганцаараа барьдаг","scale"],["h","Хоолой хувааж дуулдаг","scale"],["i","Амьсгал, хоолойн хяналт","scale"],
   ["_3","Хөгжимчин бол","head"],["j","Аккорд харж тоглодог","scale"],["k","Хамтлагийн дунд зайгаа мэддэг","scale"],
-  ["l","Хүний хувьд","many",["Чуулгандаа тогтмол ирдэг","Сурах хүсэлтэй","Хүнтэй эелдэг","Цаг гаргахад бэлэн"]],
+  ["l","Хүний хувьд","many",["Чуулгандаа тогтмол ирдэг","Сурах хүсэлтэй","Хүнтэй эелдэг харьцдаг","Цаг гаргахад бэлэн"]],
   ["m","Хоёр давуу тал","long"],["o","Дараагийн нэг, хоёр алхам","long"],
   ["p","Хариу","one",["Тийм","Одоохондоо биш","Өөр үйлчлэл"]],["q","Хариу хэлэх өдөр","date"]]}
 };

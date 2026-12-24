@@ -28,7 +28,7 @@ function rgHtml(){
     +(a?`<details class="st-ntfy" id="edbox"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt" id="edcnt">${state.editors.size}</span></summary><div class="help" style="margin:8px 0">${tr("Энд нэмсэн Gmail хаягтай хүн нэвтэрмэгц засах эрхтэй болно. «✎ Эрх» товчоор хүн бүрийн нэр, юуг засахыг сонгоно.")}</div><div id="edlist">${editorsListHtml()}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><input class="in" id="newEditorName" maxlength="60" autocomplete="off" placeholder="${tr("Нэр")}" style="flex:1;min-width:150px"><input class="in" id="newEditor" type="email" placeholder="нэр@gmail.com" style="flex:2;min-width:160px"><button class="btn primary" id="addEditor">${tr("Нэмэх")}</button></div></details>`:"")
     +rgBox("rg-fm","📝 "+rgT("Маягт ба яриа"),rgFormsHtml())
     +(isOwner?rgBox("rg-bk","📚 "+rgT("Гарын авлага"),rgBooksHtml()):"")
-    +(v&&perm("sets")?rgBox("rg-set","📋 "+rgT("Үйлчлэлийн жагсаалт"),rgSetsHtml()):"")
+    /* Жагсаалт бүрийг хэнд харуулахыг тухайн жагсаалтын дотор сонгоно */
     +(v?rgBox("visbox","👁 "+rgT("Хуваарь, гишүүд зэрэг хэсгүүд"),visHtml()):"");
 }
 

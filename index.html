@@ -186,7 +186,7 @@ button.sl-link,button.ld-link{cursor:pointer;color:inherit;padding:0}
 .lead .ld-h{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
 .lead .ld-n{width:34px;height:34px;border-radius:50%;background:#fff;color:#b4532a;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
 .lead .ld-t{font-size:23px;font-weight:800;flex:1;min-width:0;color:#fff;letter-spacing:-.01em;line-height:1.2}
-.lead .keybadge{background:#2a2016;color:#f0a070}
+.lead .keybadge{background:#2a2016;color:#f0a070}@media (max-width:640px){.lead .ld-h{flex-wrap:wrap;gap:8px 10px}.lead .ld-h .ld-t{flex:1 1 calc(100% - 44px);overflow-wrap:anywhere}.lead .ld-h .ld-t+*{margin-left:44px}}
 .lead .ld-h .keybadge{background:#fff;color:#b4532a;font-size:16px}
 .lead .note{background:#2a2016;color:#f0c9a8;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:14px}
 .member-roles{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -765,7 +765,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798360000";
+const APP_BUILD="1798370000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }

@@ -10,8 +10,8 @@ function ySumBtn(){ return `<button class="btn primary" style="width:100%;margin
 function ysData(y){
   const m=new Map(); fmSubs.filter(x=>x.kind==="year"&&ysOf(x)===y).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(x=>m.set(x.by||low(x.name),x));
   const R=[...m.values()].map(x=>({by:x.by||"",name:String(subWho(x)||"?").trim(),b:fmP(x.body)})).sort((a,b)=>a.name.localeCompare(b.name,"mn"));
-  const all=teamList(), T=all.filter(x=>(x[1].groups||[]).includes(SCHED_GROUP)), own=isOwner?myEmail():"";
-  const miss=(T.length?T:all).map(x=>x[1]).filter(q=>{ const e=mailOf(q); return !(own&&(e===own||sameNm(q.name,meName())))&&!R.some(r=>(e&&e===r.by)||sameNm(r.name,q.name)) }).map(q=>q.name||"");
+  /* Бөглөөгүй: Gmail-ээр бүртгэгдсэн (засах эрхтэй) бөгөөд энэ маягт харагдаж байгаа хүмүүс л. Тэр бүртгэлийг хардаггүй хүнд жагсаалт гарахгүй */
+  const miss=fmWho()?people().filter(p=>p.ed&&nowOk(p.mail,"year")&&!R.some(r=>r.by===p.mail||sameNm(r.name,p.name))).map(p=>p.name):[];
   return {R,miss};
 }
 /* Хэсэг бүр: {t гарчиг, rows:[[нэр, тоо, хүмүүс]]} эсвэл {t, says:[[хүн, бичсэн зүйл]]} */

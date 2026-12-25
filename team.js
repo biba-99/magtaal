@@ -43,7 +43,7 @@ function teamSync(mid,prev,data){
 }
 
 /* ---------- Хэнд харагдах ---------- */
-const whoTitle=k=>k==="talk"?"☕ "+tr("Мөргөлийн дараах яриа"):FM_KINDS[k].i+" "+tr(FM_KINDS[k].t);
+const whoTitle=k=>k==="talk"?"☕ "+tr("Мөргөлийн дараах яриа"):k==="year"&&typeof moT==="function"?"🌤 "+moT("Жилийн, сарын дүгнэх яриа"):FM_KINDS[k].i+" "+tr(FM_KINDS[k].t);
 function whoBtn(k){ const P=people(), n=P.filter(p=>nowOk(p.mail,k)).length;
   return `<button class="btn small" data-who="${k}" style="margin:0 0 6px;align-self:flex-start">👁 ${!n?tr("Зөвхөн танд харагдана"):n===P.length?`${tr("Зөвшөөрөгдсөн бүх хүнд харагдана")} (${n})`:`${n} ${tr("хүнд харагдана")}`} ▾</button>` }
 function openWho(k){

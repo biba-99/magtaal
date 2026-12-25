@@ -765,7 +765,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798510000";
+const APP_BUILD="1798520000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -1234,7 +1234,7 @@ function schedWeeks(ym){ // тухайн сартай давхцах Даваа�
 function schedWeekList(ym,D){ const W=schedWeeks(ym); const ov=D&&D.weeksN&&D.weeksN[ym]; if(!ov) return W; const out=W.slice(0,ov); while(out.length<ov){ const d=new Date(out[out.length-1]||new Date()); d.setDate(d.getDate()+7); out.push(d) } return out }
 function schedMonthLbl(ym){ const [y,m]=ym.split("-").map(Number); return `${y} оны ${m}-р сар` }
 function schedShift(ym,k){ const [y,m]=ym.split("-").map(Number); const d=new Date(y,m-1+k,1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0") }
-function schedRestList(v){ return String(v==null?"":v).split(/[,\s;/]+/).map(x=>parseInt(x,10)).filter(x=>x>=1&&x<=12) }
+/* ДаСэ он тус бүрд: member.schedRestY[он]=[сар…]. Хуучин нийтлэг schedRest зөвхөн 2027 он хүртэл, тухайн онд тусад нь оруулаагүй үед */ function schedRestMem(m,yr){ const y=m&&m.schedRestY&&m.schedRestY[yr]; if(Array.isArray(y)) return schedRestList(y.join(",")); return m&&Array.isArray(m.schedRest)&&yr<="2027"?schedRestList(m.schedRest.join(",")):null } function schedNoRest(rows){ return structuredClone(rows||[]).map(x=>{ delete x.rest; return x }) } function schedRestList(v){ return String(v==null?"":v).split(/[,\s;/]+/).map(x=>parseInt(x,10)).filter(x=>x>=1&&x<=12) }
 function loadSched(){
   if(schedLoaded||mode==="loading"||!(canSee("sched")||canSee("enc"))) return; schedLoaded=true;
   const local=()=>{ try{ const o=JSON.parse(localStorage.getItem("magtaal-sched3")||"null"); if(o) schedDocs=new Map(Object.entries(o)) }catch(e){} renderTeam() };
@@ -1323,7 +1323,7 @@ function schedOpenSpecial(key){
     if(b.id==="sp-del"){ confirmBox(tr("Энэ өдрийг устгах уу?"),esc(S.name||key),()=>{ const D2=schedCur(); if(D2.special) delete D2.special[key]; saveSched(D2) }); return }
     if(b.id!=="sp-ok") return;
     const iso=document.getElementById("sp-date").value, nm=document.getElementById("sp-name").value.trim(); if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)){ toast(tr("Огноогоо сонгоно уу")); return } if(!nm){ toast(tr("Нэрээ бичнэ үү")); return }
-    const tyr=iso.slice(0,4); const T=tyr===yr?D:structuredClone(schedDocs.get(tyr)||{rows:structuredClone(D.rows||[]),cells:{}}); T.special=T.special||{};
+    const tyr=iso.slice(0,4); const T=tyr===yr?D:structuredClone(schedDocs.get(tyr)||{rows:schedNoRest(D.rows),cells:{}}); T.special=T.special||{};
     let cellsSp=structuredClone(S.cells||{});
     if(isNew&&document.getElementById("sp-copy").checked){ const ym2=iso.slice(0,7); const W=schedWeekList(ym2,T); const [yy,mm,dd]=iso.split("-").map(Number); const dt=new Date(yy,mm-1,dd); let wi=W.findIndex(w=>{const mon=new Date(w); mon.setDate(w.getDate()-6); return dt>=mon&&dt<=w}); if(wi>=0) for(const {id} of T.rows||[]){ const v=schedVal(T,ym2,id,wi); if(v) cellsSp[id]=v } }
     if(!isNew&&key!==iso&&T===D) delete T.special[key];
@@ -1339,7 +1339,7 @@ function schedHtml(){
   const showPhone=mode!=="db"||isEditor;
   const phoneOf=r=>{ if(!showPhone) return ""; const m=r.mid&&state.members.get(r.mid); if(m&&m.phone) return m.phone; for(const [,x] of state.members) if((x.name||"").trim().toLowerCase()===(r.name||"").trim().toLowerCase()&&x.phone) return x.phone; return "" };
   const showRest=showPhone; // ДаСэ зөвхөн засах эрхтэй хүмүүст (members сан нь тэдэнд л уншигдана)
-  const restOf=r=>{ if(!showRest) return []; const m=r.mid&&state.members.get(r.mid); if(m&&Array.isArray(m.schedRest)) return schedRestList(m.schedRest.join(",")); const own=schedRestList(r.rest); if(own.length) return own; const sib=rows.find(x=>(x.name||"").trim()===(r.name||"").trim()&&schedRestList(x.rest).length); return sib?schedRestList(sib.rest):[] };
+  const restOf=r=>{ if(!showRest) return []; const m=r.mid&&state.members.get(r.mid); const ry=schedRestMem(m,yr); if(ry) return ry; const own=schedRestList(r.rest); if(own.length) return own; const sib=rows.find(x=>(x.name||"").trim()===(r.name||"").trim()&&schedRestList(x.rest).length); return sib?schedRestList(sib.rest):[] };
   const edBtn=can&&rows.length?`<button class="btn small sch-edit${ed?" primary":""}" data-schedit="1">${ed?"✓ "+tr("Дуусгах"):"✎ "+tr("Засах")}</button>`:"";
   const head=`${SCHED_LOGO}<div class="sched-head"><button class="icon" data-schm="-1" aria-label="Өмнөх сар">‹</button><div class="sched-ttl"><span>📅 ${yr} ${tr("оны хуваарь")} · <span data-noi18n style="text-transform:none;letter-spacing:0">${esc(SCHED_GROUP)}</span></span><b data-noi18n>${schedMonthLbl(ym)}</b><small>${W.length} ${tr("долоо хоног")}${ed?` <button class="sch-wk" data-schwk="-1" aria-label="Долоо хоног хасах">−</button><button class="sch-wk" data-schwk="1" aria-label="Долоо хоног нэмэх">+</button>`:""}</small></div><button class="icon" data-schm="1" aria-label="Дараах сар">›</button></div>${edBtn?`<div class="sch-edrow">${ed?`<span class="sch-edhint">✎ ${tr("Засварын горим")}</span>`:""}${edBtn}</div>`:""}`;
   if(!rows.length){
@@ -1409,12 +1409,12 @@ document.getElementById("teamlist").addEventListener("click",e=>{
 function schedOpenRow(rid){
   const D=schedCur(); const isNew=!rid; const r=isNew?{id:newId(),name:"",role:""}:D.rows.find(x=>x.id===rid); if(!r) return; const idx=D.rows.indexOf(r);
   const sib=D.rows.find(x=>(x.name||"").trim()===(r.name||"").trim()&&r.name&&schedRestList(x.rest).length);
-  const mem0=r.mid&&state.members.get(r.mid); const restNow=mem0&&Array.isArray(mem0.schedRest)?schedRestList(mem0.schedRest.join(",")):(schedRestList(r.rest).length?schedRestList(r.rest):(sib?schedRestList(sib.rest):[]));
+  const mem0=r.mid&&state.members.get(r.mid); const yr=schedYear(), restNow=schedRestMem(mem0,yr)||(schedRestList(r.rest).length?schedRestList(r.rest):(sib?schedRestList(sib.rest):[]));
   const names=[...new Set([...state.members.values()].map(m=>m.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"mn"));
   openModal(`<h2>${isNew?tr("Мөр нэмэх"):tr("Мөр засах")}</h2>
     <div class="cp-lbl">${tr("Нэр")}</div><div><input class="in" id="sch-name" list="sch-names" value="${esc(r.name)}" autocomplete="off" style="width:100%"></div><datalist id="sch-names">${names.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
     <div class="cp-lbl" style="margin-top:10px">${tr("Үйлчлэл")}</div><div><input class="in" id="sch-role" list="sch-roles" value="${esc(r.role)}" placeholder="Vocal, Keyboard, Drum…" autocomplete="off" style="width:100%"></div><datalist id="sch-roles">${["Vocal","Keyboard","Acoustic","Guitar","Solo","Bass","Drum",...ROLES].filter((x,i,a)=>a.indexOf(x)===i).map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
-    <div class="cp-lbl" style="margin-top:10px">${tr("Дахин сэргэлт — амрах сар (1–12, хэд хэдэн бол таслалаар)")}</div><div><input class="in" id="sch-rest" inputmode="numeric" value="${esc(restNow.join(", "))}" placeholder="${tr("жишээ: 7")}" style="width:100%"></div>
+    <div class="cp-lbl" style="margin-top:10px"><span data-noi18n>${yr}</span> ${tr("оны дахин сэргэлт — амрах сар (1–12, хэд хэдэн бол таслалаар)")}</div><div><input class="in" id="sch-rest" inputmode="numeric" value="${esc(restNow.join(", "))}" placeholder="${tr("жишээ: 7")}" style="width:100%"></div><div class="help" style="margin-top:4px">${tr("Зөвхөн энэ онд хамаарна. Бусад он өөрчлөгдөхгүй.")}</div>
     ${isNew?"":`<div class="row" style="gap:8px;margin-top:12px"><button class="btn small" id="sch-up" ${idx<=0?"disabled":""}>▲ ${tr("Дээш")}</button><button class="btn small" id="sch-dn" ${idx>=D.rows.length-1?"disabled":""}>▼ ${tr("Доош")}</button><span style="flex:1"></span><button class="btn danger small" id="sch-del">✕ ${tr("Устгах")}</button></div>`}
     <div class="row" style="gap:8px;margin-top:16px"><button class="btn" style="flex:1" onclick="closeModal()">${tr("Болих")}</button><button class="btn primary" style="flex:1" id="sch-ok">${tr("Хадгалах")}</button></div>`);
   ["sch-name","sch-role","sch-rest"].forEach(id=>enterOk(document.getElementById(id),"sch-ok"));
@@ -1425,7 +1425,7 @@ function schedOpenRow(rid){
       // ДаСэ-г нийтэд нээлттэй хуваарьт биш, зөвхөн засах эрхтэй хүмүүст уншигдах гишүүний бүртгэлд хадгална
       const mem=r.mid&&state.members.get(r.mid);
       D.rows.forEach(x=>{ if((x.name||"").trim()===nm){ if(mem) delete x.rest; else if(rs.length) x.rest=rs; else delete x.rest } });
-      if(mem&&JSON.stringify(mem.schedRest||[])!==JSON.stringify(rs)){ const nm2={...mem}; if(rs.length) nm2.schedRest=rs; else delete nm2.schedRest; save("members",r.mid,nm2) }
+      if(mem&&JSON.stringify(schedRestMem(mem,yr)||[])!==JSON.stringify(rs)) save("members",r.mid,{...mem,schedRestY:{...(mem.schedRestY||{}),[yr]:rs}});
       closeModal(); saveSched(D); return }
     if(b.id==="sch-del"){ D.rows.splice(idx,1); delete (D.cells||{})[r.id]; Object.values(D.months||{}).forEach(m=>delete m[r.id]); closeModal(); saveSched(D); return }
     if(b.id==="sch-up"||b.id==="sch-dn"){ const j=idx+(b.id==="sch-up"?-1:1); [D.rows[idx],D.rows[j]]=[D.rows[j],D.rows[idx]]; closeModal(); saveSched(D); return }
@@ -1452,7 +1452,7 @@ document.getElementById("teamlist").addEventListener("click",e=>{
   const c=e.target.closest("[data-schc]"); if(c){ const [rid,wi]=c.dataset.schc.split(":"); const D=schedCur(); D.cells=D.cells||{}; const nx=v=>v===""?"x":v==="x"?"L":""; if(schedScope==="month"){ schedSetMo(D,schedMonth,rid,wi,nx(schedVal(D,schedMonth,rid,wi))); saveSched(D); return } const row=D.cells[rid]=D.cells[rid]||{}; const nv=nx(row[wi]||""); if(nv) row[wi]=nv; else delete row[wi]; saveSched(D); return }
   const rr=e.target.closest("[data-schrow]"); if(rr){ if(schedScope==="month"){ toast(tr("Нэр, үүрэг, ДаСэ-г «Бүтэн жил» дээр засна")); return } schedOpenRow(rr.dataset.schrow); return }
   if(e.target.closest("[data-schadd]")){ schedOpenRow(null); return }
-  const cp=e.target.closest("[data-schcopy]"); if(cp){ const P=schedDocs.get(cp.dataset.schcopy); if(P) saveSched({rows:structuredClone(P.rows||[]),cells:structuredClone(P.cells||{})}); return }
+  const cp=e.target.closest("[data-schcopy]"); if(cp){ const P=schedDocs.get(cp.dataset.schcopy); if(P) saveSched({rows:schedNoRest(P.rows),cells:structuredClone(P.cells||{})}); return }
   if(e.target.closest("[data-schclear]")){ confirmBox(tr("Бүх тэмдэглэгээг арилгах уу?"),tr("Нэрсийн жагсаалт үлдэнэ."),()=>{ const D=schedCur(); D.cells={}; delete D.months; saveSched(D) }); return }
   if(e.target.closest("[data-schfill]")){ const ms=[...state.members.entries()].filter(([,m])=>(m.groups||[]).includes(SCHED_GROUP)).sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||"","mn"));
     const rows=[]; ms.forEach(([id,m])=>{ const rs=(m.roles||[]).filter(x=>x&&x!=="Ахлагч"&&x!=="Удирдагч"); (rs.length?rs:[""]).forEach(rl=>rows.push({id:newId(),name:m.name||"",role:rl,mid:id})) }); saveSched({rows,cells:{}}); return }
@@ -3568,7 +3568,7 @@ const I18N={
 "Хөрвүүлэх аккордын мөр олдсонгүй":"No chord lines found to convert","Хөрвүүллээ — аккордуудаа шалгаарай":"Converted — check your chords",
 "Дууны нэрээ бичнэ үү — нэргүй бол хадгалагдахгүй":"Add a song title — songs without a title aren't saved",
 "Нэр":"Name","Огноо":"Date","Дуунууд ":"Songs","Баг (энэ үйлчлэлд)":"Team (this service)","Тэмдэглэл":"Notes",
-"+ Дуу нэмэх":"+ Add song","Нүдэн дээр дарж: хоосон → ■ → L. 🎉/⭐ гарчиг дээр дарж тэр өдрийг засна.":"Tap a cell: empty → ■ → L. Tap a 🎉/⭐ heading to edit that day.","Зөвхөн энэ сар":"This month only","Бүтэн жил":"Whole year","Зөвхөн энэ сард өөрчилсөн":"Changed for this month only","Энэ сард тусад нь өөрчилсөн нүд бий. Жилийн засвар тэдгээрт нөлөөлөхгүй.":"This month has its own changes. Yearly edits do not affect them.","Энэ сарыг жилийн хуваарьт буцаах":"Reset this month to the yearly plan","Энэ сарыг жилийн хуваарьт буцаах уу?":"Reset this month to the yearly plan?","Нүд өөрчлөхөд 12 сард бүгдэд нь өөрчлөгдөнө. Нэр, мөрийг ч эндээс засна.":"Changing a cell changes all 12 months. Names and rows are edited here too.","Нүд өөрчлөхөд зөвхөн энэ сар өөрчлөгдөнө. Бусад сар хэвээрээ үлдэнэ.":"Changing a cell affects this month only. Other months stay the same.","Нэр, үүрэг, ДаСэ-г «Бүтэн жил» дээр засна":"Edit names, roles and rest months under «Whole year»","Энкаунт - Дотоод эдгэрлийн семинар":"Encounter - Inner Healing Seminar","🏕 Энкаунт - Дотоод эдгэрлийн семинар":"🏕 Encounter - Inner Healing Seminar","+ Гишүүн оноох":"+ Assign member","Бэлтгэлийн цаг, онцгой зааварчилгаа…":"Rehearsal time, special instructions…",
+"+ Дуу нэмэх":"+ Add song","Нүдэн дээр дарж: хоосон → ■ → L. 🎉/⭐ гарчиг дээр дарж тэр өдрийг засна.":"Tap a cell: empty → ■ → L. Tap a 🎉/⭐ heading to edit that day.","Зөвхөн энэ сар":"This month only","Бүтэн жил":"Whole year","Зөвхөн энэ сард өөрчилсөн":"Changed for this month only","Энэ сард тусад нь өөрчилсөн нүд бий. Жилийн засвар тэдгээрт нөлөөлөхгүй.":"This month has its own changes. Yearly edits do not affect them.","Энэ сарыг жилийн хуваарьт буцаах":"Reset this month to the yearly plan","Энэ сарыг жилийн хуваарьт буцаах уу?":"Reset this month to the yearly plan?","Нүд өөрчлөхөд 12 сард бүгдэд нь өөрчлөгдөнө. Нэр, мөрийг ч эндээс засна.":"Changing a cell changes all 12 months. Names and rows are edited here too.","Нүд өөрчлөхөд зөвхөн энэ сар өөрчлөгдөнө. Бусад сар хэвээрээ үлдэнэ.":"Changing a cell affects this month only. Other months stay the same.","Нэр, үүрэг, ДаСэ-г «Бүтэн жил» дээр засна":"Edit names, roles and rest months under «Whole year»","Энкаунт - Дотоод эдгэрлийн семинар":"Encounter - Inner Healing Seminar","🏕 Энкаунт - Дотоод эдгэрлийн семинар":"🏕 Encounter - Inner Healing Seminar","оны дахин сэргэлт — амрах сар (1–12, хэд хэдэн бол таслалаар)":"rest month(s) (1–12, separate with commas)","Зөвхөн энэ онд хамаарна. Бусад он өөрчлөгдөхгүй.":"Applies to this year only. Other years stay the same.","+ Гишүүн оноох":"+ Assign member","Бэлтгэлийн цаг, онцгой зааварчилгаа…":"Rehearsal time, special instructions…",
 "Текстээр хуулах":"Copy as text","Жагсаалт устгах":"Delete setlist","Жагсаалтыг устгах уу?":"Delete this setlist?",
 "▶ Удирдах":"▶ Lead","Дуу нэмээгүй байна":"No songs added","Хэн ч оноогдоогүй":"Nobody assigned",
 "Тэмдэглэл (жишээ: 2 удаа дахилт)":"Note (e.g. chorus twice)","(устгагдсан дуу)":"(deleted song)","(устгагдсан)":"(deleted)",

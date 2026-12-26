@@ -10,7 +10,7 @@ const idb=fn=>new Promise((ok,no)=>{ const r=indexedDB.open(window.songCacheName
 /* Баталгаажсан (илгээгдэж дууссан) дуунууд */
 function view(all){ const m=new Map(base); gone.forEach(id=>m.delete(id)); for(const d of snapDocs) if(all||!d.metadata.hasPendingWrites) m.set(d.id,d.data()); return m }
 function store(){ clearTimeout(saveT); saveT=setTimeout(()=>{ idb(s=>s.put(JSON.stringify({t:fullAt,sumOff,docs:[...view(false)]}),"songs")).catch(()=>{}) },800) }
-function show(){ state.songs=view(true); renderAll() }
+function show(){ songShow(); renderAll() } /* Офлайн засварыг давхарлаж харуулна (өөр чуулганд энэ сан зөвхөн унших тул давхарлахгүй) */ window.songShow=()=>{ const m=view(true); state.songs=HOST||typeof offLay!=="function"?m:offLay("songs",m) };
 function listen(){
   if(unsub) unsub(); snapDocs=[]; const T=[...base.values()].map(num).filter(t=>t<Date.now()+6e5).sort((a,b)=>b-a); /* цаг нь бага зэрэг хоцорсон утсыг бодож 10 минут ухраана, гэхдээ 20-оос олон дуу дахин уншихгүй */
   const max=Math.min(Math.max((T[0]||0)-6e5,T[20]||0),Date.now());

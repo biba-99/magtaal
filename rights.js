@@ -23,12 +23,12 @@ function rgSetsHtml(){
   return (up.map(row).join("")||`<div class="shreq-empty">${rgT("Удахгүй болох жагсаалт алга.")}</div>`)+(old.length?`<details class="shreq-done" style="margin-top:8px"><summary>${rgT("Өнгөрсөн жагсаалтууд")} (${old.length})</summary>${old.map(row).join("")}</details>`:"");
 }
 function rgHtml(){
-  if(mode!=="db"||!me) return ""; const v=perm("vis"), a=perm("admin"); if(!v&&!a) return "";
+  if(mode!=="db"||!me) return ""; const v=perm("vis"), a=perm("admin"), g=perm("vg"); if(!v&&!a&&!g) return "";
   return `<h3 class="sub">🔐 ${rgT("Эрхийн тохиргоо")}</h3><div class="help" style="margin:0">${rgT("Хэн юу харах, юуг засахыг бүгдийг нь эндээс сонгоно.")}</div>`
     +(a?`<details class="st-ntfy" id="edbox"><summary>✏️ ${tr("Засах эрхтэй хүмүүс")} <span class="tm-cnt" id="edcnt">${state.editors.size}</span></summary><div class="help" style="margin:8px 0">${tr("Энд нэмсэн Gmail хаягтай хүн нэвтэрмэгц засах эрхтэй болно. «✎ Эрх» товчоор хүн бүрийн нэр, юуг засахыг сонгоно.")}</div><div id="edlist">${editorsListHtml()}</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><input class="in" id="newEditorName" maxlength="60" autocomplete="off" placeholder="${tr("Нэр")}" style="flex:1;min-width:150px"><input class="in" id="newEditor" type="email" placeholder="нэр@gmail.com" style="flex:2;min-width:160px"><button class="btn primary" id="addEditor">${tr("Нэмэх")}</button></div>${typeof edSeg==="function"?edSeg("newEdGrp","w"):""}<div class="help" style="margin:6px 0 0">${tr("Медиа багт нэмсэн хүн эхэндээ зөвхөн үзнэ. Эрхийг нь «✎ Эрх» дотроос асаана.")}</div></details>`:"")
-    +rgBox("rg-fm","📝 "+rgT("Маягт ба яриа"),rgFormsHtml())
+    +(!v&&!a?"":rgBox("rg-fm","📝 "+rgT("Маягт ба яриа"),rgFormsHtml()))
     +(isOwner?rgBox("rg-bk","📚 "+rgT("Гарын авлага"),rgBooksHtml()):"")
-    /* Жагсаалт бүрийг хэнд харуулахыг тухайн жагсаалтын дотор сонгоно */
+    +(g?rgBox("rg-gr","🗂 "+rgT("Дууны багцыг хэнд харуулах"),vsGroupsHtml()):"") /* Жагсаалт бүрийг хэнд харуулахыг тухайн жагсаалтын дотор сонгоно */
     +(v?rgBox("visbox","👁 "+rgT("Хуваарь, гишүүд зэрэг хэсгүүд"),visHtml()):"");
 }
 

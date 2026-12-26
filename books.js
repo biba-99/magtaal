@@ -61,7 +61,7 @@ async function bkUpload(file,id){
 function openBkWho(id){
   const b=bkGet(id); if(!b||!isOwner) return; const P=people().filter(p=>p.ed), M=new Set(b.mails||[]);
   openModal(`<h2>👁 ${tr("Хэнд харагдах вэ?")}</h2><div class="help" style="margin:0 0 8px"><b data-noi18n>📘 ${esc(b.t)}</b><br>${bkT("Сонгосон хүмүүс энэ файлыг нээж, татаж чадна. Та үргэлж харна.")} ${bkT("Татаж авсан файлыг буцааж авах боломжгүй.")}</div>
-    ${P.length>1?`<label class="fm-ck"><input type="checkbox" id="bw-all"> <b>${tr("Бүгд")}</b></label>`:""}${P.map(p=>`<label class="fm-ck"><input type="checkbox" data-bw="${esc(p.mail)}" ${M.has(p.mail)?"checked":""}> <span data-noi18n>${esc(p.name)}</span></label>`).join("")||`<div class="shreq-empty">${tr("Зөвшөөрөгдсөн хүн алга.")}</div>`}
+    ${P.length>1?`<label class="fm-ck"><input type="checkbox" id="bw-all"> <b>${tr("Бүгд")}</b></label>`:""}${rgGrp(P,p=>p.mail,p=>`<label class="fm-ck"><input type="checkbox" data-bw="${esc(p.mail)}" ${M.has(p.mail)?"checked":""}> <span data-noi18n>${esc(p.name)}</span></label>`)||`<div class="shreq-empty">${tr("Зөвшөөрөгдсөн хүн алга.")}</div>`}
     <div class="help">${tr("Энд ⚙ Тохиргоо → «Засах эрхтэй хүмүүс» жагсаалтын хүмүүс гарна.")}</div>
     <div class="row" style="gap:8px;margin-top:16px"><button class="btn" data-rg="back|rg-bk" style="flex:1">${tr("Болих")}</button><button class="btn primary" id="bw-ok" style="flex:1">${tr("Хадгалах")}</button></div>`);
   const C=[...document.querySelectorAll("[data-bw]")], all=bkEl("bw-all"), ref=()=>{ if(all){ all.checked=C.every(c=>c.checked); all.indeterminate=!all.checked&&C.some(c=>c.checked) } };

@@ -1,0 +1,38 @@
+/* Жагсаалт, дууны багц бүрийг хэнд харуулах.
+   vis: all (хоосон) | editors | some | owner. some үед visTo: "@w" магтаалын баг, "@m" медиа баг, эсвэл хүний Gmail-ийн хураангуй (нээлттэй өгөгдөлд хаяг бичихгүй)
+   Эрх: vs — жагсаалт, vg — багц (editors/{gmail}.perm) */
+const VS_EN={"Жагсаалтыг хэнд харуулахыг сонгох":"Choose who sees setlists","Багцыг хэнд харуулахыг сонгох":"Choose who sees song groups","Хэсгүүдийг хэнд харуулахыг тохируулах":"Set who can see each section","Сонгосон хүмүүст":"Selected people","Хэн харах вэ?":"Who can see it?","Бүх магтаалын баг":"Whole worship team","Бүх медиа баг":"Whole media team","Багаар нь сонговол дараа нэмэгдсэн хүнд ч автоматаар харагдана.":"If you pick a whole team, people added later will see it too.","Та болон харагдахыг сонгох эрхтэй хүмүүс үргэлж харна.":"You and people allowed to choose visibility always see it.","Ядаж нэг хүн эсвэл баг сонгоно уу":"Pick at least one person or team","Зөвхөн сонгосон хүмүүст харагдана":"Only the selected people can see it","Дууны багцыг хэнд харуулах":"Who sees each song group","Багцыг нуухад доторх дуунууд нь дууны санд харагдсаар байна.":"Hiding a group does not hide its songs; they stay in the song library.","Одоогоор багц алга.":"No groups yet.","Жагсаалтынх нь «Жагсаалт үүсгэх, засах», багцынх нь «Дууны багц үүсгэх» эрхтэй хамт ажиллана. Бусдын үүсгэсэн багцад «Бүх багцыг засах» эрх хэрэгтэй.":"The setlist one works together with “Create and edit setlists”, the group one with “Create song groups”. Groups made by others also need “Edit all groups”."};
+const vsHash=m=>{ let a=0xdeadbeef, b=0x41c6ce57; for(const c of "mt|"+String(m||"").toLowerCase()){ const x=c.codePointAt(0); a=Math.imul(a^x,2654435761); b=Math.imul(b^x,1597334677) } a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909); b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909); return (4294967296*(2097151&b)+(a>>>0)).toString(36) };
+const vsOf=d=>(d&&d.vis)||"all";
+function vsMatch(d){ const v=vsOf(d), to=(d&&d.visTo)||[]; return v==="all"||(isEditor&&(v==="editors"||(v==="some"&&(to.includes(myPerm.media?"@m":"@w")||to.includes(vsHash(myEmail())))))) }
+function setVisOk(s){ return perm("vs")||vsMatch(s) }
+function groupVisOk(g){ return mode!=="db"||isOwner||(!!me&&!!g&&g.by===myEmail())||(perm("vg")&&perm("gall"))||vsMatch(g) }
+const canVisSet=()=>mode==="db"&&canWrite&&perm("vs")&&perm("sets"), canVisGroup=g=>mode==="db"&&perm("vg")&&canManageGroup(g);
+function vsPut(d,v,to){ if(v==="all") delete d.vis; else d.vis=v; if(v==="some") d.visTo=to; else delete d.visTo; return d }
+const vsMsg=v=>tr(v==="all"?"Бүгдэд харагдана":v==="editors"?"Зөвхөн зөвшөөрөгдсөн хүмүүст харагдана":v==="some"?"Зөвхөн сонгосон хүмүүст харагдана":"Зөвхөн танд харагдана");
+/* Сонгож болох хүмүүс: g нь мэдэгдэхгүй бол хоосон (засах эрхтэй хүмүүсийн жагсаалтыг уншиж чадахгүй үед) */
+function vsPeople(){ const own=myEmail(), P=state.editors.size?[...state.editors].map(([m,x])=>({m,n:nameOf(m)||x.name||m,g:edGrp(m)})):[...names].map(([m,x])=>({m,n:x.name||"",g:""})).filter(p=>p.n); return P.filter(p=>p.m!==own).sort((a,b)=>a.n.localeCompare(b.n,"mn")) }
+const vsTeam=k=>k==="@m"?"🎬 "+tr("Бүх медиа баг"):"🎵 "+tr("Бүх магтаалын баг");
+function vsNames(to){ const P=new Map(vsPeople().map(p=>[vsHash(p.m),p.n])), T=["@w","@m"].filter(k=>to.includes(k)).map(vsTeam), N=to.map(h=>P.get(h)).filter(Boolean); return esc(T.join(", "))+(N.length?(T.length?", ":"")+`<span data-noi18n>${N.map(esc).join(", ")}</span>`:"") }
+/* Дөрвөн сонголт. key: "set|id" эсвэл "group|id" */
+function vsSeg(key,d){ const v=vsOf(d); return `<div class="sd-seg" style="display:grid;grid-template-columns:1fr 1fr;width:100%">${SET_VIS.map(([k,i,l],n)=>`<button type="button" class="${k===v?"on":""}" data-vs="${esc(key)}|${k}" style="border:0;${n>1?"border-top:1px solid var(--line);":""}${n%2?"border-left:1px solid var(--line);":""}padding:9px 8px">${i} ${tr(l)}${k==="some"?" ▾":""}</button>`).join("")}</div>${v==="some"?`<div class="help" style="margin:6px 0 0">🙋 ${vsNames(d.visTo||[])}</div>`:""}` }
+function vsBox(key,d){ return `<div style="margin:14px 0 2px"><div class="sd-vl" style="margin-bottom:6px">👁 ${tr("Хэнд харагдах")}</div>${vsSeg(key,d)}</div>` }
+const vsIcon=g=>{ const o=canVisGroup(g)&&vsOf(g)!=="all"&&SET_VIS.find(x=>x[0]===vsOf(g)); return o?o[1]+" ":"" };
+/* ⚙ доторх багцын хэсэг */
+function vsGroupsHtml(){ const L=groupsSorted().filter(([,g])=>canVisGroup(g)); return `<div class="help" style="margin:0 0 6px">${tr("Багцыг нуухад доторх дуунууд нь дууны санд харагдсаар байна.")}</div>`+(L.map(([id,g])=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><div style="font-weight:600;margin-bottom:6px;overflow-wrap:anywhere" data-noi18n>🗂 ${esc(g.name||"")}</div>${vsSeg("group|"+id,g)}</div>`).join("")||`<div class="shreq-empty">${tr("Одоогоор багц алга.")}</div>`) }
+function vsCtx(kind,id){ const col=kind==="set"?"sets":"groups", d=state[col].get(id); return d&&(kind==="set"?canVisSet():canVisGroup(d))?{col,d}:null }
+/* Хадгалсны дараа нээлттэй байсан цонхыг сэргээнэ. from: st — ⚙ тохиргоо, gm — багцын цонх, sd — жагсаалт */
+function vsBack(id,from){ if(from==="st") rgBack("rg-gr"); else if(from==="gm") openGroupMenu(id); else closeModal() }
+async function vsSave(kind,id,v,to,from){ const c=vsCtx(kind,id); if(!c) return; await save(c.col,id,vsPut(structuredClone(c.d),v,to)); const M=document.getElementById("modalBox"), y=M.scrollTop; vsBack(id,from); if(from==="st"&&v!=="some") M.scrollTop=y; toast(vsMsg(v)) }
+function vsPick(kind,id,from){
+  const c=vsCtx(kind,id); if(!c) return; const P=vsPeople(), to=vsOf(c.d)==="some"?c.d.visTo||[]:[], row=p=>`<label class="fm-ck"><input type="checkbox" data-vp="${esc(p.m)}" data-vt="@${p.g}" ${to.includes(vsHash(p.m))||(p.g&&to.includes("@"+p.g))?"checked":""}> <span data-noi18n>${esc(p.n)}</span></label>`;
+  const team=k=>`<label class="fm-ck ed-gh"><input type="checkbox" data-va="${k}" ${to.includes(k)?"checked":""}> <b>${vsTeam(k)}</b></label>${P.filter(p=>"@"+p.g===k).map(row).join("")}`;
+  openModal(`<h2>🙋 ${tr("Хэн харах вэ?")}</h2><div class="help" style="margin:0 0 8px"><b data-noi18n>${esc(c.d.name||"")}</b><br>${tr("Багаар нь сонговол дараа нэмэгдсэн хүнд ч автоматаар харагдана.")} ${tr("Та болон харагдахыг сонгох эрхтэй хүмүүс үргэлж харна.")}</div>${team("@w")}${team("@m")}${P.filter(p=>!p.g).map(row).join("")}
+    <div class="row" style="gap:8px;margin-top:16px"><button class="btn" id="vp-no" style="flex:1">${tr("Болих")}</button><button class="btn primary" id="vp-ok" style="flex:1">${tr("Хадгалах")}</button></div>`);
+  const $=i=>document.getElementById(i), A=[...document.querySelectorAll("[data-va]")], C=[...document.querySelectorAll("[data-vp]")]; $("modalBox").scrollTop=0;
+  A.forEach(a=>a.onchange=()=>C.filter(x=>x.dataset.vt===a.dataset.va).forEach(x=>x.checked=a.checked));
+  C.forEach(x=>x.onchange=()=>{ const a=A.find(y=>y.dataset.va===x.dataset.vt); if(a&&!x.checked) a.checked=false });
+  $("vp-no").onclick=()=>vsBack(id,from);
+  $("vp-ok").onclick=()=>{ const T=A.filter(a=>a.checked).map(a=>a.dataset.va), R=[...T,...C.filter(x=>x.checked&&!T.includes(x.dataset.vt)).map(x=>vsHash(x.dataset.vp))]; if(!R.length){ toast(tr("Ядаж нэг хүн эсвэл баг сонгоно уу")); return } vsSave(kind,id,"some",R,from) };
+}
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-vs]"); if(!b) return; const [kind,id,v]=b.dataset.vs.split("|"), from=b.closest("#rg-gr")?"st":b.closest("#modalBox")?"gm":"sd"; if(v==="some") vsPick(kind,id,from); else vsSave(kind,id,v,null,from) });

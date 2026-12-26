@@ -68,7 +68,7 @@ const meName=()=>nameOf(myEmail())||(isOwner?OWNER_NAME:myName)||(me&&me.display
 const subWho=x=>{ const n=names.get(x.by); return n&&(n.old||[]).some(o=>sameNm(o,x.name))?n.name:x.name||"" };
 function watchNames(){
   if(namesUn){ try{namesUn()}catch(e){} namesUn=null } names=new Map(); if(mode!=="db"||!fdb||!isEditor) return;
-  try{ namesUn=fdb.collection("names").onSnapshot(q=>{ names=new Map(q.docs.map(d=>[d.id,d.data()])); renderAuth(); renderAll(); if(isOwner&&!(q.metadata&&q.metadata.fromCache)) nameSync() },()=>{}) }catch(e){}
+  try{ let nm1=false, nm2=false; namesUn=fdb.collection("names").onSnapshot({includeMetadataChanges:true},q=>{ const same=nm1&&!q.docChanges().length; nm1=true; if(!same){ names=new Map(q.docs.map(d=>[d.id,d.data()])); renderAuth(); renderAll() } if(isOwner&&!(q.metadata&&q.metadata.fromCache)&&(!same||!nm2)){ nm2=true; nameSync() } },()=>{}) }catch(e){}
 }
 function putName(mail,name,more){ const c=names.get(mail)||{}; return fdb.collection("names").doc(mail).set({name,old:[...new Set([...(c.old||[]),c.name,...(more||[])])].filter(x=>x&&x!==name).slice(-20),at:Date.now()}) }
 /* Шинэ нэрийг гишүүний бүртгэл, хуваарь, засах эрхийн жагсаалтад тараана (эзэмшигчийн төхөөрөмж дээр) */

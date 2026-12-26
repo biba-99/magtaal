@@ -61,7 +61,7 @@ function openWho(k){
 
 /* ---------- Апп дээр харагдах нэр: names/{gmail} = {name, old[], at} ----------
    Зөвшөөрөгдсөн хүн зөвхөн өөрийнхөө нэрийг солино; эзэмшигч бүгдийнхийг. old = өмнөх нэрнүүд */
-const OWNER_NAME="Бямбаа"; let names=new Map(), namesUn=null, nmBusy=false, nmAgain=false;
+const OWNER_NAME=HOST?"":"Бямбаа"; let names=new Map(), namesUn=null, nmBusy=false, nmAgain=false;
 const nameOf=mail=>(names.get(mail)||{}).name||"", sameNm=(a,b)=>!!low(a)&&low(a)===low(b);
 const meName=()=>nameOf(myEmail())||(isOwner?OWNER_NAME:myName)||(me&&me.displayName)||"";
 /* Илгээсэн маягт: өмнөх нэрээрээ илгээсэн бол шинэ нэрийг нь, өөр хүний нэр бичсэн бол хэвээр нь */

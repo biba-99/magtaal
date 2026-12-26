@@ -1,0 +1,31 @@
+/* Офлайн ажиллагаа: апп-ын хуудас, код, фонтыг утсан дээр хадгална.
+   Хуудас — эхлээд интернэтээс (3.5 сек хүлээнэ), болохгүй бол хадгалсан хувилбар.
+   Код (?v=…), Firebase, фонт — хадгалснаас. Өгөгдлийн сан, нэвтрэлт, мэдэгдэл рүү огт хүрэхгүй. */
+const C="magtaal-app-1", PAGE=new URL("./",self.location).href, WAIT=3500;
+const LIB=/^https:\/\/(www\.gstatic\.com\/firebasejs|fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)\//;
+const own=u=>u.startsWith(PAGE), pull=u=>fetch(own(u)?u:new Request(u,{mode:"cors",credentials:"omit"}));
+/* Хуудсанд бичигдсэн бүх кодын хаяг */
+const parts=t=>[...new Set([...t.matchAll(/<(?:script src|link href|link rel="(?:manifest|icon|apple-touch-icon)" href)="([^"]+)"/g)].map(m=>new URL(m[1].replace(/&amp;/g,"&"),PAGE).href))].filter(u=>own(u)||LIB.test(u));
+async function need(c,u){ if(await c.match(u)) return; const r=await pull(u); if(!r.ok) throw new Error(u+" "+r.status); await c.put(u,r.clone());
+  if(u.startsWith("https://fonts.googleapis.com")){ const css=await r.text(); await Promise.all([...css.matchAll(/unicode-range|url\((https:[^)]+)\)/g)].filter(m=>m[1]).map(m=>need(c,m[1]).catch(()=>{}))) } }
+/* Шинэ хуудсыг зөвхөн бүх код нь бүрэн татагдсаны дараа солино — хагас хувилбар үлдэхгүй */
+let last="";
+async function warm(t){
+  if(!/APP_BUILD="\d+"/.test(t)||t===last) return; const c=await caches.open(C), L=parts(t);
+  await Promise.all(L.map(u=>/fonts\.googleapis/.test(u)?need(c,u).catch(()=>{}):need(c,u)));
+  await c.put(PAGE,new Response(t,{headers:{"content-type":"text/html; charset=utf-8"}})); last=t;
+  for(const k of await c.keys()) if(own(k.url)&&k.url!==PAGE&&/\.js\?v=/.test(k.url)&&!L.includes(k.url)) await c.delete(k);
+}
+self.addEventListener("install",e=>{ self.skipWaiting(); e.waitUntil(fetch(PAGE,{cache:"no-cache"}).then(r=>r.text()).then(warm)) });
+self.addEventListener("activate",e=>e.waitUntil((async()=>{ for(const k of await caches.keys()) if(k.startsWith("magtaal-app-")&&k!==C) await caches.delete(k); await self.clients.claim() })()));
+self.addEventListener("fetch",e=>{
+  const q=e.request, u=new URL(q.url); if(q.method!=="GET") return; const url=u.href, path=u.origin+u.pathname, page=path===PAGE||path===PAGE+"index.html";
+  if(page){
+    const net=fetch(url,{cache:"no-cache"}).then(r=>{ if(r.ok) e.waitUntil(r.clone().text().then(warm).catch(()=>{})); return r });
+    if(q.mode!=="navigate"){ e.respondWith(net); return }
+    e.waitUntil(net.catch(()=>{}));
+    e.respondWith((async()=>{ const old=await caches.match(PAGE,{cacheName:C}); if(!old) return net;
+      return Promise.race([net.then(r=>r.ok?r:old,()=>old),new Promise(k=>setTimeout(()=>k(old),WAIT))]) })()); return }
+  if(LIB.test(url)||(own(url)&&/\.js$/.test(u.pathname)&&u.search)||(own(url)&&/\.(png|json)$/.test(u.pathname)))
+    e.respondWith((async()=>{ const c=await caches.open(C), h=await c.match(url); if(h) return h; const r=await pull(url); if(r.ok) e.waitUntil(c.put(url,r.clone())); return r })());
+});

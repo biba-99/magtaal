@@ -47,7 +47,7 @@ async function openBook(id){
 function bkPick(id){ bkFor=id||""; let i=bkEl("bk-file"); if(!i){ i=document.createElement("input"); i.type="file"; i.id="bk-file"; i.accept="application/pdf,.pdf"; i.hidden=true; document.body.appendChild(i); i.onchange=()=>{ const f=i.files[0]; i.value=""; if(f) bkUpload(f,bkFor) } } i.click() }
 const bkDrop=(f,n)=>Promise.all([...Array(n||0)].map((_,i)=>fdb.collection("bookParts").doc(f+"_"+i).delete().catch(()=>{})));
 async function bkUpload(file,id){
-  if(!isOwner) return; const old=id&&bkGet(id); if(id&&!old) return;
+  if(!isOwner||offNeed()) return; const old=id&&bkGet(id); if(id&&!old) return;
   if(file.size>BK_MAX){ toast(bkT("Файл 15 MB-аас том байна")); return }
   const u8=new Uint8Array(await file.arrayBuffer()); if(String.fromCharCode(...u8.subarray(0,1024)).indexOf("%PDF-")<0){ toast(bkT("Зөвхөн PDF файл оруулна")); return }
   const bid=id||newId(), f=newId(), n=Math.ceil(u8.length/BK_PART), t=file.name.normalize("NFC").replace(/\.pdf$/i,"").replace(/\s*\(\d+\)$/,"").trim().slice(0,100)||"PDF";

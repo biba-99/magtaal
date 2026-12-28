@@ -203,7 +203,7 @@ function openSongReview(rid){
   const r=pendReqs.get(rid); if(!r||!perm("reqs")) return; const d=r.data||{}, dup=sameSong(d.title), links=songLinks(d);
   openModal(`<h2 data-noi18n>${esc(d.title||"")}</h2><div class="help" style="margin-top:0" data-noi18n>${esc(nameOf(r.by)||r.byName||r.by)} · ${fmtTime(r.createdAt)}</div>
     ${dup?`<div class="offline" style="display:block">⚠ ${tr("Ийм нэртэй дуу санд байна.")}</div>`:""}${r.note?`<div class="shr-r" data-noi18n style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.note)}</div>`:""}
-    <div style="margin:8px 0;color:var(--muted)" data-noi18n>${[d.author,d.key,d.bpm&&d.bpm+" BPM"].filter(Boolean).map(esc).join(" · ")}</div>
+    <div style="margin:8px 0;color:var(--muted)" data-noi18n>${[d.author,d.key,bpmTx(d)].filter(Boolean).map(esc).join(" · ")}</div>
     ${links.map(u=>`<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none;margin:0 6px 6px 0" data-noi18n>🔗 ${esc(linkName(d,u)||linkLabel(u))}</a>`).join("")}
     <div class="song" style="--fs:15px;max-height:42vh;overflow:auto;margin:8px 0" data-noi18n>${String(d.body||"").trim()?renderSong(d.body,0,null):`<span style="color:var(--muted)">${tr("Үг бичээгүй байна.")}</span>`}</div>
     <div class="row" style="margin-top:12px;gap:8px"><button class="btn danger" id="rv-no">${tr("Татгалзах")}</button><span style="flex:1"></span><button class="btn" data-mclose>${tr("Хаах")}</button><button class="btn primary" id="rv-ok">${tr("Зөвшөөрөх")}</button></div>

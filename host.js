@@ -52,7 +52,7 @@ function hostStart(){
   renderSongView=function(){ oView(); if(hostShared(cur.songId)) hEl("sv-edit").style.display="none" };
   { const o=hEl("sv-edit").onclick; hEl("sv-edit").onclick=e=>hostShared(cur.songId)?no():o(e) }
   audioUrl=async function(a){ if(audioUrls.has(a.id)||![...hostBase.values()].some(s=>s.audio&&s.audio.id===a.id)) return oAu(a); const f=fdb; let p; fdb=hostRaw; try{ p=oAu(a) } finally{ fdb=f } return p };
-  const META=["ed-title","ed-author","ed-bpm","ed-link","ed-link-name","ed-link-add"];
+  const META=["ed-title","ed-author","ed-bpm","ed-link","ed-link-name","ed-link-add","ed-ts"];
   setEditorCtx=function(on){ oCtx(on); if(!on) META.forEach(i=>hEl(i).disabled=false) };
   openSetItemEditor=function(s,i){ oItem(s,i); if(!editCtx||editCtx.req||!hostShared(editCtx.songId)) return; META.forEach(k=>hEl(k).disabled=true); document.querySelectorAll("#ed-links-more input,#ed-links-more button").forEach(x=>x.disabled=true); hEl("ed-ctx").innerHTML=`✎ <b>${tr("Үг, аккорд, ая")}</b> ${tr("нь зөвхөн энэ жагсаалтад өөрчлөгдөнө.")}` };
   /* ---- Гишүүн: чуулганы нэр бүлэг болж бэлэн сонгогдоно ---- */

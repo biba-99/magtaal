@@ -24,7 +24,7 @@ function pnHook(){
 /* Жагсаалт, багц: шинээр үүссэн эсвэл «Зөвхөн надад» байснаа бусдад нээгдсэн үед */
 function pnNew(c,id,d){
   if(c==="sets"||c==="groups"){ const m=offRaw[c]; if(!m||d.vis==="owner") return null; const o=m.get(id); return !o||o.vis==="owner"?{t:c==="sets"?"set":"group",id}:null }
-  if(c==="formSub") return d.state==="new"?{t:"form",id}:null; if(c==="talk") return {t:"talk",id}; if(c==="requests") return d.status==="pending"?{t:"req",id}:null;
+  if(c==="formSub") return d.state==="new"?{t:"form",id}:null; if(c==="talk") return id.startsWith("rx_")?null:{t:"talk",id}; if(c==="requests") return d.status==="pending"?{t:"req",id}:null;
   if(c==="feedback") return {t:"fb",id,x:{name:d.name||""}}; return null;
 }
 function pnSend(ev){ pnQ.push(ev); clearTimeout(pnQt); pnQt=setTimeout(pnFlush,900) }

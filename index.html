@@ -765,7 +765,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1799700000";
+const APP_BUILD="1799800000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -1214,6 +1214,7 @@ function openGroupEdit(g){
       const fix=a=>{const r=(a||[]).filter(x=>x!==g); if(nn&&!r.includes(nn)) r.push(nn); return r};
       const d={...m,groups:fix(m.groups)}; if(Array.isArray(m.leadOf)) d.leadOf=(m.leadOf.includes(g)?fix(m.leadOf):m.leadOf.filter(x=>x!==g));
       else if((m.roles||[]).includes("Ахлагч")) d.leadOf=d.groups.slice();
+      if(m.teamRoles){ const {[g]:o,...t}=m.teamRoles; if(nn&&o) t[nn]=[...new Set([...(t[nn]||[]),...o])]; d.teamRoles=t }
       await save("members",id,d);
     }
     if(teamFilter===g) teamFilter=nn||null;
@@ -2549,7 +2550,7 @@ function pickMember(){
 function rolesFor(m,g){
   if(!m) return [];
   const t=g!==undefined&&m.teamRoles&&m.teamRoles[g];
-  return ((t&&t.length)?t:(m.roles||[])).map(roleFix).filter(r=>r!=="Ахлагч");
+  return (Array.isArray(t)?t:(m.roles||[])).map(roleFix).filter(r=>r!=="Ахлагч");
 }
 function openMember(id){
   if(!canEditMembers()){toast("Гишүүдийг зөвхөн эзэмшигч засна");return}
@@ -2559,7 +2560,7 @@ function openMember(id){
   const leadSel=new Set(leadsOf(m0));
   const groupsSel=new Set(m0.groups||[]);
   const known=[...new Set([...allGroups(),...groupsSel])];
-  openModal(`<h2>${id?"Гишүүн засах":"Шинэ гишүүн"}</h2>
+  openModal(`<div id="mm-box"><h2>${id?"Гишүүн засах":"Шинэ гишүүн"}</h2>
     <label class="f">Нэр</label><input class="in" id="mm-n" value="${esc(m0.name||"")}">
     <label class="f">Баг (бүлэг)</label>
     <div class="chips" id="mm-groups" style="margin-top:0"></div>
@@ -2571,7 +2572,7 @@ function openMember(id){
     <div class="grid2"><div><label class="f">Утас</label><input class="in" id="mm-p" inputmode="tel" value="${esc(m0.phone||"")}"></div>
     <div><label class="f">Дуулахад тохирох ая</label><input class="in" id="mm-k" placeholder="ж: G–A" value="${esc(m0.voiceKey||"")}"></div></div>
     <label class="f">Gmail</label><input class="in" id="mm-e" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(m0.email||"")}">
-    <div class="row" style="margin-top:16px">${id?'<button class="btn danger" id="mm-del">Устгах</button>':""}<span style="flex:1"></span><button class="btn" data-mclose>Болих</button><button class="btn primary" id="mm-ok">Хадгалах</button></div>`);
+    <div class="row" style="margin-top:16px">${id?'<button class="btn danger" id="mm-del">Устгах</button>':""}<span style="flex:1"></span><button class="btn" data-mclose>Болих</button><button class="btn primary" id="mm-ok">Хадгалах</button></div></div>`); document.getElementById("modalBox").onclick=null;
   let rEdit=null, rDelArm=false; // rEdit: null | {mode:"add"} | {mode:"edit",r}
   const roleChips=(set,attr)=>ROLES.map(r=>`<button class="chip ${set.has(r)?"on":""}" ${attr} data-r="${esc(r)}">${esc(r)}</button>`).join("")+`<button class="chip" data-radd ${attr} style="border-style:dashed">＋ Үүрэг</button>`;
   const drawPanel=()=>{const P=document.getElementById("mm-rpanel"); if(!P) return;
@@ -2594,7 +2595,7 @@ function openMember(id){
     drawPanel();
   };
   draw();
-  const box=document.getElementById("modalBox");
+  const box=document.getElementById("mm-box"); /* цонхтойгоо хамт устана: өмнөх гишүүний үйлдэл давхар ажиллахгүй */
   let lpFired=false;
   box.addEventListener("click",e=>{
     const b=e.target.closest("button"); if(!b) return;

@@ -98,7 +98,7 @@ function pnGo(t,id){
   const go=()=>{ if(t==="set"){ if(!state.sets.has(id)) return false; tabTo("sets"); openSet(id) }
     else if(t==="group"){ if(!state.groups.has(id)) return false; tabTo("songs"); tagFilter=id; renderSongs() }
     else if(t==="book"){ if(!bkGet(id)) return false; tabTo("team"); bkOpen=true; renderForms(); see("bk-wrap"); openBook(id) }
-    else if(t==="form"){ if(!fmSubs.some(x=>x.id===id)) return false; tabTo("team"); fmOpen=true; renderForms(); see(()=>{ const d=document.querySelector(`#fm-wrap [data-k="${CSS.escape(id)}"]`); if(d) d.open=true; return d }) }
+    else if(t==="form"){ if(!fmSubs.some(x=>x.id===id)) return false; tabTo("team"); fmOpen=true; renderForms(); see(()=>{ const d=document.querySelector(`#fm-wrap [data-k="${CSS.escape(id)}"]`); for(let p=d;p;p=p.parentElement) if(p.tagName==="DETAILS") p.open=true; return d }) }
     else if(t==="talk"){ const m=fmTalk.find(x=>x.id===id); if(!m) return false; tabTo("team"); tkWeek=m.week; tkOpen=true; renderForms(); see("tk-wrap") }
     else if(t==="shift"){ if(!shiftReqs.some(x=>x.id===id)) return false; tabTo("team"); see(()=>document.querySelector(".shreq")) }
     else if(t==="req"){ const r=pendReqs.get(id); if(!r) return false; tabTo(isSongReq(r)?"songs":"sets") }

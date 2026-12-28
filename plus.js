@@ -184,10 +184,10 @@ document.addEventListener("visibilitychange",()=>{ if(document.hidden&&mt.on) mt
 function plStart(){
   const $t=renderTeam; renderTeam=function(){ $t(); try{ plCard(); plSubPaint(); if(canSee("sched")&&schedDocs.size&&!$p("pl-pk")){ const r=document.querySelector("#teamlist [data-shreq]"); if(r) r.insertAdjacentHTML("afterend",`<button class="btn small" id="pl-pk" data-pl="pick" data-noi18n>🎵 ${oL("Миний үйлчлэл","My services")}</button>`) } const s=JSON.stringify([plNm(),plDays()]); if(s!==plSig){ plSig=s; pnSoon() } }catch(e){ console.warn("plus",e) } };
   const $s=saveSched; saveSched=async function(d,yr){ const r=await $s(d,yr); if((yr||"")!=="encounter") plTell(); return r };
-  const $v=renderSongView; renderSongView=function(){ $v(); const s=state.songs.get(cur.songId); if(!s) return; vcView(s); const m=$p("sv-meta"); let h=$p("sv-hist"); if(!h){ h=document.createElement("div"); h.id="sv-hist"; h.className="meta"; h.dataset.noi18n="1"; m.after(h) } h.textContent="🕘 "+plHTx(plHist().get(cur.songId)); const x=$p("mt-b"); if(x) x.textContent="♩ "+oL("Метроном","Metronome") };
+  const $v=renderSongView; renderSongView=function(){ $v(); const s=state.songs.get(cur.songId); if(!s) return; vcView(s); const m=$p("sv-meta"); let h=$p("sv-hist"); if(!h){ h=document.createElement("div"); h.id="sv-hist"; h.className="meta"; h.dataset.noi18n="1"; m.after(h) } h.style.display=visSets().length?"":"none"; h.textContent="🕘 "+plHTx(plHist().get(cur.songId)); const x=$p("mt-b"); if(x) x.textContent="♩ "+oL("Метроном","Metronome") };
   const $a=renderEdAudio; renderEdAudio=function(){ $a(); vcEd() };
   const $l=applyLang; applyLang=function(){ $l(); try{ renderTeam() }catch(e){} };
-  const $x=renderSets; renderSets=function(){ $x(); try{ plCard() }catch(e){} };
+  const $x=renderSets; renderSets=function(){ $x(); try{ $p("pl-hist").style.display=visSets().length?"":"none"; plCard() }catch(e){} };
   const $o=openSettings; openSettings=function(k){ $o(k); try{ pbBox() }catch(e){ console.warn("backup",e) } };
   document.querySelector("#songSheet .tools").insertAdjacentHTML("beforeend",'<button class="btn small" id="mt-b" data-noi18n>♩</button>');
   document.querySelector("#lead .asbar").insertAdjacentHTML("beforeend",'<button class="icon" id="mt-l" data-noi18n aria-label="Metronome" style="font-size:20px">♩</button>');

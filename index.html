@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
-<script src="host.js?v=3"></script><script src="offline.js?v=2"></script><script src="push.js?v=7"></script><script src="plus.js?v=3"></script><script src="react.js?v=1"></script><script src="notes.js?v=5"></script><script src="songcache.js?v=2"></script>
+<script src="skin.js?v=1"></script><script src="host.js?v=3"></script><script src="offline.js?v=2"></script><script src="push.js?v=7"></script><script src="plus.js?v=3"></script><script src="react.js?v=1"></script><script src="notes.js?v=5"></script><script src="songcache.js?v=2"></script>
 <script src="team.js?v=14"></script><script src="en.js?v=1"></script><script src="yearsum.js?v=2"></script><script src="month.js?v=1"></script><script src="sound.js?v=1"></script><script src="books.js?v=4"></script><script src="rights.js?v=4"></script><script src="vis.js?v=1"></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,10 +24,8 @@
   --accent:#b4532a; --accent-soft:#f6e3d8; --chord:#b4532a; --ok:#2f7a54;
   --radius:14px;
 }
-@media (prefers-color-scheme: dark){
-  :root{ --bg:#16130f; --card:#211d18; --ink:#f3ede4; --muted:#a59a8d; --line:#342e27;
+html[data-dark]{ --bg:#16130f; --card:#211d18; --ink:#f3ede4; --muted:#a59a8d; --line:#342e27;
     --accent:#e48a5c; --accent-soft:#3a271c; --chord:#f0a070; }
-}
 *{box-sizing:border-box}
 html,body{overflow-x:hidden;margin:0;background:var(--bg);color:var(--ink);font-family:"Golos Text",system-ui,sans-serif;-webkit-text-size-adjust:100%}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -229,7 +227,7 @@ button.sl-link,button.ld-link{cursor:pointer;color:inherit;padding:0}
 .sl-trans.head{width:100%;max-width:100%;margin:14px 0 6px 0;border:0;border-left:4px solid var(--accent);border-radius:4px 10px 10px 4px;background:var(--accent-soft);color:var(--ink);padding:8px 12px}
 .sl-trans.head .th{font-size:17px;font-weight:800;letter-spacing:.01em;flex:1;min-width:40%}
 .sched{margin:0 0 16px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card,#fff)}
-.sch-logo{display:block;width:104px;height:auto;margin:0 0 6px;fill:#0000CC}.sch-logo .x{fill:#FF0000}@media (prefers-color-scheme: dark){.sch-logo{fill:#8C9BFF}.sch-logo .x{fill:#FF4B40}}
+.sch-logo{display:block;width:104px;height:auto;margin:0 0 6px;fill:#0000CC}.sch-logo .x{fill:#FF0000}[data-dark] .sch-logo{fill:#8C9BFF}[data-dark] .sch-logo .x{fill:#FF4B40}
 .sched-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .sched-ttl{flex:1;text-align:center;display:flex;flex-direction:column;line-height:1.25}.sched-ttl span{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}.sched-ttl b{font-size:16px}
 .sched-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;border:1px solid #E3D6B8}
@@ -354,12 +352,12 @@ body.has-draft .sheet .body{padding-bottom:160px}
 .audiobox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}
 .audiobox audio{width:100%;max-width:520px}
 .offline{background:#fff4d6;color:#7a5a00;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px;display:none}
-@media (prefers-color-scheme: dark){.offline{background:#3a3010;color:#f0d68a}}
+[data-dark] .offline{background:#3a3010;color:#f0d68a}
 /* Дарах үеийн тод харагдах байдал */
 *{-webkit-tap-highlight-color:transparent}
 button,a,.item,.chip,.tm-card,.sl-trans,.ld-item,[onclick],[role=button]{transition:background-color .2s ease,box-shadow .2s ease,filter .2s ease,color .2s ease,border-color .2s ease}
 .pressed{box-shadow:inset 0 0 0 100vmax rgba(180,83,42,.16)!important;filter:brightness(.96);transition:box-shadow .06s ease,filter .06s ease!important}
-@media (prefers-color-scheme: dark){.pressed{box-shadow:inset 0 0 0 100vmax rgba(228,138,92,.28)!important;filter:brightness(1.2)}}
+[data-dark] .pressed{box-shadow:inset 0 0 0 100vmax rgba(228,138,92,.28)!important;filter:brightness(1.2)}
 
 /* ---- Маягтууд, мөргөлийн дараах яриа ---- */
 textarea.in.fm-ta{min-height:0;font-family:inherit;font-size:16px;line-height:1.4;resize:vertical}
@@ -765,7 +763,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1800000000";
+const APP_BUILD="1800100000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -3474,7 +3472,7 @@ function gdShow(){ const el=document.getElementById("st-guide"); if(el&&typeof b
   openModal(`<h2>Тохиргоо</h2>
     ${mode==="db"?(me?`<div class="sl-song"><span class="avatar">${esc((meName()||me.email).slice(0,1))}</span><div style="flex:1;min-width:0"><div style="font-weight:600">${esc(meName())}</div><div style="font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis">${esc(me.email)} · ${isOwner?"Эзэмшигч":isEditor?"Засах эрхтэй":"Зөвхөн үзэх"}</div></div>${isEditor?`<button class="btn small" id="st-name">✎ ${tr("Нэр солих")}</button>`:""}<button class="btn small" id="st-out">Гарах</button></div>`
       :`<button class="btn primary" id="st-in" style="width:100%">Google-ээр нэвтрэх</button><div class="help">Үзэхэд нэвтрэх шаардлагагүй. Засварлахын тулд нэвтэрнэ.</div>`):""}
-    <div id="st-guide" style="margin-top:12px"></div>${rgHtml()}${mode!=="db"?"":perm("songs")&&perm("sets")&&perm("members")&&perm("bulk")?`<h3 class="sub">Өгөгдөл оруулах</h3><div class="help" style="margin:0 0 8px">Claude дээрх аппын «⬇ Бүх өгөгдлийг хуулах» товчоор хуулсан текстээ энд буулгана.</div>
+    ${skHtml()}<div id="st-guide" style="margin-top:12px"></div>${rgHtml()}${mode!=="db"?"":perm("songs")&&perm("sets")&&perm("members")&&perm("bulk")?`<h3 class="sub">Өгөгдөл оруулах</h3><div class="help" style="margin:0 0 8px">Claude дээрх аппын «⬇ Бүх өгөгдлийг хуулах» товчоор хуулсан текстээ энд буулгана.</div>
       <textarea class="in" id="st-imp" style="min-height:90px;font-size:12px" placeholder='{"songs":{…},"sets":{…},"members":{…}}'></textarea>
       <button class="btn" id="st-impbtn" style="width:100%;margin-top:6px">⬆ Оруулах</button><div id="st-impmsg" class="help" style="display:none"></div>`:""}
     

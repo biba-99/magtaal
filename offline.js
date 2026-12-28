@@ -70,7 +70,7 @@ const OFF_COLS=["sets","songs","groups"], offKey=(c,i)=>c+"/"+i;
 function offBoxSave(){ try{ if(offN()) localStorage.setItem(OFF_BOX,JSON.stringify({u:me?me.email:"",d:offBox})); else localStorage.removeItem(OFF_BOX) }catch(e){ toast(oL("Утасны санах ой дүүрсэн байна","This device's storage is full")) } offBar() }
 function offBoxLoad(){ offClash={}; try{ const o=JSON.parse(localStorage.getItem(OFF_BOX)||"{}"); offBox=me&&o.u===me.email?(o.d||{}):{} }catch(e){ offBox={} } offReady=true; offRelay(); offBar(); setTimeout(offSync,1500) }
 /* Сангаас ирсэн жагсаалт дээр илгээгээгүй засварыг давхарлана */
-function offLay(col,m){ offRaw[col]=m; let r=m; for(const k in offBox) if(k.startsWith(col+"/")){ if(r===m) r=new Map(m); const i=k.slice(col.length+1), x=offBox[k]; if(x.data) r.set(i,x.data); else r.delete(i) } return r }
+function offLay(col,m){ offRaw[col]=new Map(m); let r=m; for(const k in offBox) if(k.startsWith(col+"/")){ if(r===m) r=new Map(m); const i=k.slice(col.length+1), x=offBox[k]; if(x.data) r.set(i,x.data); else r.delete(i) } return r }
 function offRelay(){
   if(offRaw.sets){ serverSets=offLay("sets",offRaw.sets); overlayDrafts() } if(offRaw.groups) state.groups=offLay("groups",offRaw.groups);
   if(HOST){ if(offRaw.songs) hostOwnSet(offRaw.songs) } else if(window.songShow) songShow(); else if(offRaw.songs) state.songs=offLay("songs",offRaw.songs);

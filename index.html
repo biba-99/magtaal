@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
-<script src="host.js?v=2"></script><script src="offline.js?v=2"></script><script src="push.js?v=1"></script><script src="notes.js?v=2"></script><script src="songcache.js?v=2"></script>
-<script src="team.js?v=13"></script><script src="en.js?v=1"></script><script src="yearsum.js?v=2"></script><script src="month.js?v=1"></script><script src="sound.js?v=1"></script><script src="books.js?v=4"></script><script src="rights.js?v=4"></script><script src="vis.js?v=1"></script>
+<script src="host.js?v=3"></script><script src="offline.js?v=2"></script><script src="push.js?v=1"></script><script src="notes.js?v=3"></script><script src="songcache.js?v=2"></script>
+<script src="team.js?v=14"></script><script src="en.js?v=1"></script><script src="yearsum.js?v=2"></script><script src="month.js?v=1"></script><script src="sound.js?v=1"></script><script src="books.js?v=4"></script><script src="rights.js?v=4"></script><script src="vis.js?v=1"></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -470,7 +470,7 @@ textarea.in.fm-ta{min-height:0;font-family:inherit;font-size:16px;line-height:1.
         <select class="in" id="ed-key"></select></div>
     </div>
     <div class="grid2">
-      <div><label class="f">Хэмнэл (BPM)</label><input class="in" id="ed-bpm" inputmode="numeric" placeholder="72"></div>
+      <div><label class="f">Хэмнэл (BPM)</label><input class="in" id="ed-bpm" inputmode="numeric" placeholder="72"></div><div><label class="f">Темпер</label><select class="in" id="ed-ts" data-noi18n></select></div></div><div>
       <div><label class="f">Шошго (таслалаар)</label><input class="in" id="ed-tags" placeholder="Магтаал, Христийн мэндэлсний баяр"></div>
     </div>
     <label class="f">🔗 Холбоос — YouTube, Spotify, эх сурвалж (заавал биш)</label><div class="lkrow"><input class="in" id="ed-link" type="url" inputmode="url" placeholder="https://…"><input class="in lkname" id="ed-link-name" placeholder="Дууны нэр (холбоосын)" data-noi18n></div><div id="ed-links-more"></div><button class="btn small" id="ed-link-add" type="button" style="margin-top:6px">＋ Холбоос нэмэх</button>
@@ -765,7 +765,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1798790000";
+const APP_BUILD="1798800000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -862,7 +862,7 @@ function uSong(a,b){
   const S=" · "+uT(b.title), ch=k=>String(a[k]||"")!==String(b[k]||""), to=k=>": "+(a[k]||"—")+" → "+(b[k]||"—");
   if(ch("title")) return uL("Дууны нэр сольсон","Song renamed")+": "+uT(a.title)+" → "+uT(b.title);
   const t=uBody(a.body,b.body); if(t) return t+S;
-  if(ch("key")) return uL("Үндсэн ая сольсон","Original key changed")+to("key")+S; if(ch("bpm")) return "BPM"+to("bpm")+S; if(ch("author")) return uL("Зохиогч зассан","Author edited")+S;
+  if(ch("key")) return uL("Үндсэн ая сольсон","Original key changed")+to("key")+S; if(ch("bpm")) return "BPM"+to("bpm")+S; if(ch("ts")) return uL("Темпер","Time signature")+to("ts")+S; if(ch("author")) return uL("Зохиогч зассан","Author edited")+S;
   if(!uSame(a.audio,b.audio)) return uL("Бичлэг сольсон","Recording changed")+S;
   if(!uSame(songLinks(a),songLinks(b))||!uSame(a.linkNames||{},b.linkNames||{})) return uL("Холбоос зассан","Links edited")+S;
   return uL("Дуу зассан","Song edited")+S;
@@ -1159,7 +1159,7 @@ function renderSongs(){
   el.innerHTML=list.map(([id,s])=>`<button class="item${selMode&&selSongs.has(id)?" sel":""}" data-song="${id}">
     ${selMode?`<span class="ck">${selSongs.has(id)?"✓":""}</span>`:""}<span class="keybadge">${esc(s.key||"–")}</span>
     <span class="grow"><div class="t">${esc(s.title||"Нэргүй")}</div>
-    <div class="s">${esc(s.author||"")}${s.bpm?` · ${esc(s.bpm)} BPM`:""}${s.link?" · 🔗":""}${s.audio?" · 🎵":""}</div></span></button>`).join("");
+    <div class="s">${esc(s.author||"")}${bpmTx(s)?` · ${esc(bpmTx(s))}`:""}${s.link?" · 🔗":""}${s.audio?" · 🎵":""}</div></span></button>`).join("");
 }
 
 function fmtDate(d){if(!d)return"";const [y,m,dd]=d.split("-");return `${y}.${m}.${dd}`}
@@ -1505,7 +1505,7 @@ function renderSongView(){
   const flat = cur.flat!==null?cur.flat:prefersFlat(transposeKey(s.key||"C",cur.steps,false));
   const useFlat = (cur.steps===0&&cur.flat===null)?null:flat;
   document.getElementById("sv-title").textContent=s.title||"";
-  document.getElementById("sv-meta").textContent=[s.author,s.key?"Үндсэн ая: "+s.key:"",s.bpm?s.bpm+" BPM":""].filter(Boolean).join(" · ");
+  document.getElementById("sv-meta").textContent=[s.author,s.key?"Үндсэн ая: "+s.key:"",bpmTx(s)].filter(Boolean).join(" · ");
   {document.getElementById("sv-link").style.display="none"; const L=songLinks(s); document.getElementById("sv-links").innerHTML=L.map(u=>`<a class="btn small" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-noi18n>🔗 ${esc(linkName(s,u)||linkLabel(u))}</a>`).join("");}
   document.getElementById("tp-key").textContent=s.key?transposeKey(s.key,cur.steps,flat):(cur.steps>0?"+"+cur.steps:cur.steps);
   const el=document.getElementById("sv-song");
@@ -1519,7 +1519,7 @@ function renderSongView(){
 }
 
 /* ---------------- Song editor ---------------- */
-let editId=null, editIsNew=false, editSaved=false, autoT=null, saveChain=Promise.resolve();
+const TS_L=["4/4","3/4","2/4","6/8","9/8","12/8","2/2","5/4","7/8"], tsOf=v=>{ const m=/(\d{1,2})\s*[\/:]\s*(1|2|4|8|16)(?!\d)/.exec(String(v||"")); return m?m[1]+"/"+m[2]:"" }, tsSet=v=>{ const x=tsOf(v); document.getElementById("ed-ts").innerHTML=["",...TS_L,...(x&&!TS_L.includes(x)?[x]:[])].map(k=>`<option value="${k}" ${k===x?"selected":""}>${k||"—"}</option>`).join("") }, tsAdd=v=>{ if(tsOf(v)&&!document.getElementById("ed-ts").value) tsSet(v) }, bpmTx=s=>[s.bpm&&s.bpm+" BPM",s.ts].filter(Boolean).join(" · "); let editId=null, editIsNew=false, editSaved=false, autoT=null, saveChain=Promise.resolve();
 let editCtx=null;
 function setEditorCtx(on){
   const c=document.getElementById("ed-ctx");
@@ -1541,14 +1541,14 @@ function openSetItemEditor(setId,idx){
   document.getElementById("ed-title").value=d.title||"";
   document.getElementById("ed-author").value=d.author||"";
   document.getElementById("ed-key").value=d.key||"";
-  document.getElementById("ed-bpm").value=d.bpm||"";
+  document.getElementById("ed-bpm").value=d.bpm||""; tsSet(d.ts);
   setEdLinks(songLinks(d),d.linkNames);
   edMode=null; edFull=(d.body||"").replace(/\r/g,""); veClearPrev=null; edResetHist(); const vu=document.getElementById("ve-undo"); if(vu) vu.style.display="none";
   document.getElementById("ed-body").value=plainOf(edFull);
   setEdMode(edFull.trim()?"vis":"text");
   setEditorCtx(true); setEdStatus("");
   editCtx.req=lyricsByRequest(); editCtx.base={key:d.key||"",body:(d.body||"").replace(/\r/g,"")};
-  ["ed-title","ed-author","ed-bpm","ed-link","ed-link-name","ed-link-add"].forEach(i=>document.getElementById(i).disabled=editCtx.req); document.querySelectorAll("#ed-links-more input,#ed-links-more button").forEach(x=>x.disabled=editCtx.req);
+  ["ed-title","ed-author","ed-bpm","ed-link","ed-link-name","ed-link-add","ed-ts"].forEach(i=>document.getElementById(i).disabled=editCtx.req); document.querySelectorAll("#ed-links-more input,#ed-links-more button").forEach(x=>x.disabled=editCtx.req);
   if(editCtx.req){ const c=document.getElementById("ed-ctx"); c.innerHTML="✎ <b>"+tr("Таны засвар хүсэлт болж эзэмшигчид очно.")+"</b> "+tr("Эзэмшигч зөвшөөрсний дараа жагсаалтад өөрчлөгдөнө."); }
 }
 function openEditor(id){
@@ -1560,7 +1560,7 @@ function openEditor(id){
   document.getElementById("ed-title").value=s.title||"";
   document.getElementById("ed-author").value=s.author||"";
   document.getElementById("ed-key").innerHTML=['<option value="">—</option>'].concat(KEYS.map(k=>`<option ${k===s.key?"selected":""}>${k}</option>`)).join("");
-  document.getElementById("ed-bpm").value=s.bpm||"";
+  document.getElementById("ed-bpm").value=s.bpm||""; tsSet(s.ts);
   document.getElementById("ed-tags").value=(s.tags||[]).join(", ");
   setEdLinks(songLinks(s),s.linkNames);
   renderEdAudio();
@@ -1577,7 +1577,7 @@ function editorData(){
   let body=edFull;
   if(edMode==="text"){ body=mergedFromText(); }
   return {title:document.getElementById("ed-title").value.trim(),author:document.getElementById("ed-author").value.trim(),key:document.getElementById("ed-key").value,
-    bpm:document.getElementById("ed-bpm").value.trim(),
+    bpm:document.getElementById("ed-bpm").value.trim(),ts:document.getElementById("ed-ts").value,
     tags:document.getElementById("ed-tags").value.split(",").map(t=>t.trim()).filter(Boolean),link:getEdLinks()[0]||"",links:getEdLinks(),linkNames:getEdLinkNames(),body};
 }
 function scheduleAutosave(){
@@ -1597,7 +1597,7 @@ function doAutosave(){
     const {setId,idx,songId}=editCtx; const s0=state.sets.get(setId); const it=s0&&s0.items[idx];
     if(!it||it.songId!==songId) return saveChain;
     const cur=songOf(it)||{}; const base=state.songs.get(songId);
-    const META=["title","author","bpm","link"];
+    const META=["title","author","bpm","ts","link"];
     if(base&&canEditSongs()&&(META.some(k=>(base[k]||"")!==(data[k]||""))||JSON.stringify(songLinks(base))!==JSON.stringify(data.links||[])||JSON.stringify(base.linkNames||{})!==JSON.stringify(data.linkNames||{}))){
       const nb={...base}; META.forEach(k=>nb[k]=data[k]||""); nb.links=data.links||[]; nb.linkNames=data.linkNames||{}; if(!nb.title) nb.title=base.title; nb.updatedAt=Date.now();
       saveChain=saveChain.then(()=>save("songs",songId,nb));
@@ -1611,7 +1611,7 @@ function doAutosave(){
   const id=editId;
   const prev=state.songs.get(id);
   if(prev&&prev.audio) data.audio=prev.audio;
-  if(prev&&["title","author","key","bpm","body","link"].every(k=>(prev[k]||"")===(data[k]||""))&&(prev.tags||[]).join()==data.tags.join()&&JSON.stringify(songLinks(prev))===JSON.stringify(data.links||[])&&JSON.stringify(prev.linkNames||{})===JSON.stringify(data.linkNames||{})) {setEdStatus(editSaved?"Хадгалагдсан ✓":"");return saveChain}
+  if(prev&&["title","author","key","bpm","ts","body","link"].every(k=>(prev[k]||"")===(data[k]||""))&&(prev.tags||[]).join()==data.tags.join()&&JSON.stringify(songLinks(prev))===JSON.stringify(data.links||[])&&JSON.stringify(prev.linkNames||{})===JSON.stringify(data.linkNames||{})) {setEdStatus(editSaved?"Хадгалагдсан ✓":"");return saveChain}
   setEdStatus("Хадгалж байна…");
   const prevSnap=prev?{title:prev.title||"",author:prev.author||"",body:prev.body||""}:null;
   saveChain=saveChain.then(()=>edSave("songs",id,data,E)).then(()=>{ if(prevSnap) return propagateSongEdit(id,prevSnap,data) }).then(()=>{
@@ -1626,7 +1626,7 @@ async function finishEditing(){
   const d=editorData();
   if(!t && d.body.trim()){toast("Дууны нэрээ бичнэ үү — нэргүй бол хадгалагдахгүй");document.getElementById("ed-title").focus();return}
   if(editCtx&&editCtx.req){ const ctx=editCtx; editCtx=null; hide("editSheet"); setEditorCtx(false);
-    ["ed-title","ed-author","ed-bpm","ed-link","ed-link-name","ed-link-add"].forEach(i=>document.getElementById(i).disabled=false);
+    ["ed-title","ed-author","ed-bpm","ed-link","ed-link-name","ed-link-add","ed-ts"].forEach(i=>document.getElementById(i).disabled=false);
     if((d.key||"")!==ctx.base.key||(d.body||"")!==ctx.base.body) await sendLyricsRequest(ctx,{key:d.key||"",body:d.body||""});
     return; }
   if(t) await doAutosave();
@@ -1636,7 +1636,7 @@ async function finishEditing(){
 }
 document.getElementById("ed-save").onclick=finishEditing;
 document.getElementById("ed-close").onclick=()=>editCtx&&editCtx.song?leaveSongRequest():finishEditing();
-["ed-title","ed-author","ed-bpm","ed-tags","ed-body","ed-link"].forEach(i=>document.getElementById(i).addEventListener("input",scheduleAutosave));
+["ed-title","ed-author","ed-bpm","ed-ts","ed-tags","ed-body","ed-link"].forEach(i=>document.getElementById(i).addEventListener("input",scheduleAutosave));
 document.getElementById("ed-links-more").addEventListener("input",scheduleAutosave);
 document.getElementById("ed-link-name").addEventListener("input",scheduleAutosave);
 document.getElementById("ed-link").addEventListener("change",()=>autoLinkName(document.getElementById("ed-link"),document.getElementById("ed-link-name")));
@@ -2222,7 +2222,7 @@ async function callClaude(files,signal){
 const OCR_PROMPT=`You are transcribing a worship song from the attached image(s) (photos/scans/screenshots of a song sheet, possibly several pages in order). The song is most likely in Mongolian (Cyrillic) but may be in another language — keep the original language and spelling exactly; do not translate or "correct" words.
 
 Return ONLY a JSON object:
-{"title": string, "author": string, "key": string, "bpm": string, "body": string, "warnings": string}
+{"title": string, "author": string, "key": string, "bpm": string, "time": string, "body": string, "warnings": string}
 
 Rules for "body":
 - Put each chord inline, in square brackets, immediately before the syllable it sits above: "[G]Их Эзэн [D/F#]минь".
@@ -2233,7 +2233,7 @@ Rules for "body":
 - If there are no chords, just return the lyrics.
 - Repeat markers like "x2" may stay as written.
 "key": the song key if written, otherwise infer from the chords (e.g. "G", "Em"); empty string if unsure. Use one of: C C# Db D Eb E F F# Gb G Ab A Bb B, optionally followed by "m".
-"author", "bpm": empty string if not shown.
+"author", "bpm", "time" (time signature such as "3/4" or "6/8"): empty string if not shown.
 "warnings": short note in Mongolian about any parts that were unreadable (empty string if none).`;
 /* PDF → хуудас бүрийг зураг болгоно (pdf.js, cdnjs) */
 function isPdf(f){return f&&(f.type==="application/pdf"||/\.pdf$/i.test(f.name||""))}
@@ -2284,7 +2284,7 @@ async function runOcr(files){
     const setv=(id,v)=>{const el=document.getElementById(id);if(v&&!el.value.trim())el.value=v};
     setv("ed-title",String(r.title||"").trim());
     setv("ed-author",String(r.author||"").trim());
-    setv("ed-bpm",String(r.bpm||"").replace(/[^0-9]/g,""));
+    setv("ed-bpm",String(r.bpm||"").replace(/[^0-9]/g,"")); tsAdd(r.time);
     const k=String(r.key||"").trim(); if(KEYS.includes(k)&&!document.getElementById("ed-key").dataset.touched) document.getElementById("ed-key").value=k;
     if(edMode==="text") syncFromText();
     edHist.push(edFull); edPend.push(edFull); edFut=[]; edBtns(); edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+convertAbove(r.body.replace(/\r/g,"").trim());
@@ -2663,7 +2663,7 @@ function renderLead(){
     const {steps,flat}=leadSteps(it,song);
     const key=it.key||song.key||"";
     return `<section class="ld-item" data-i="${i}">
-      <div class="ld-h"><span class="ld-n">${i+1}</span><span class="ld-t">${esc(song.title)}</span>${key?`<span class="keybadge">${esc(key)}</span>`:""}${song.bpm?`<span class="ld-bpm">♩ ${esc(song.bpm)} BPM</span>`:""}${linkBtnHtml(song,"ld-link")}</div>
+      <div class="ld-h"><span class="ld-n">${i+1}</span><span class="ld-t">${esc(song.title)}</span>${key?`<span class="keybadge">${esc(key)}</span>`:""}${bpmTx(song)?`<span class="ld-bpm">${song.bpm?"♩ ":""}${esc(bpmTx(song))}</span>`:""}${linkBtnHtml(song,"ld-link")}</div>
       ${it.note?`<div class="note">📝 ${esc(it.note)}</div>`:""}
       <div class="song${lead.chords?"":" nochords"}" style="--fs:${lead.fs}px">${renderSong(song.body,steps,steps?flat:null)}</div>
       ${lead.only==null?transOf(it).filter(ldVis).map(x=>ldTr(x,i<items.length-1?"↪ Шилжилт":"■ "+tr("Төгсгөл"),items[i+1]?(songOf(items[i+1])?.title||""):"")).join(""):""}
@@ -2682,7 +2682,7 @@ function updateLeadCur(){
   lead.idx=cur;
   const it=items[cur], song=songOf(it)||{title:tr("(устгагдсан)")};
   document.getElementById("ld-title").textContent=`${cur+1}/${items.length} · ${song.title}`;
-  document.getElementById("ld-sub").textContent=[it.key||song.key?"Ая: "+(it.key||song.key):"",song.bpm?song.bpm+" BPM":""].filter(Boolean).join(" · ");
+  document.getElementById("ld-sub").textContent=[it.key||song.key?"Ая: "+(it.key||song.key):"",bpmTx(song)].filter(Boolean).join(" · ");
   const nx=items[cur+1];
   document.getElementById("ld-next").textContent=lead.only!=null?tr("Зөвхөн энэ дуу"):nx?"Дараах: "+(songOf(nx)?.title||"?")+(nx.key?` (${nx.key})`:""):"Төгсгөл";
 }
@@ -3546,7 +3546,7 @@ const I18N={
 "Зогсоох":"Stop","⏳ Зургийг уншиж байна… (30–60 секунд орчим)":"⏳ Reading the image… (about 30–60 seconds)",
 "✅ Таньж оруулсан. Үг, аккордыг нэг шалгаад":"✅ Imported. Check the lyrics and chords, then tap","дарна уу.":".",
 "Дууны нэр":"Song title","Жишээ: Их Эзэн минь":"e.g. Lord, I Praise You","Зохиогч / Орчуулга":"Author / Translator",
-"Үндсэн ая (key)":"Original key","Хэмнэл (BPM)":"Tempo (BPM)","Шошго (таслалаар)":"Tags (comma-separated)",
+"Үндсэн ая (key)":"Original key","Хэмнэл (BPM)":"Tempo (BPM)","Темпер":"Time signature","Шошго (таслалаар)":"Tags (comma-separated)",
 "Магтаал, Христийн мэндэлсний баяр":"Praise, Christmas","Үг ба аккорд":"Lyrics & chords",
 "📝 1. Үг бичих":"📝 1. Write lyrics","🎸 2. Аккорд байрлуулах":"🎸 2. Place chords",
 "Аккорд тавих":"To add a chord,","үсэг дээрээ дарна":"tap the letter",
@@ -3658,14 +3658,14 @@ applyLang();
 const SEC_WORDS=/^(verse|chorus|pre-?chorus|bridge|intro|outro|tag|interlude|ending|бадаг|дахилт|гүүр|төгсгөл|оршил|завсар)\s*\d*\.?$/i;
 function importSongText(raw){
   let text=String(raw||"").replace(/\r/g,"").replace(/ /g," ");
-  const out={title:"",author:"",key:"",bpm:"",body:"",link:""};
+  const out={title:"",author:"",key:"",bpm:"",ts:"",body:"",link:""};
   const um=text.match(/https?:\/\/\S+/); if(um) out.link=um[0].replace(/[)\].,]+$/,"");
   // OpenSong XML
   if(/<lyrics[\s>]/i.test(text)){
     try{
       const x=new DOMParser().parseFromString(text,"text/xml");
       const g=t=>(x.querySelector(t)?.textContent||"").trim();
-      out.title=g("title"); out.author=g("author"); out.key=g("key"); out.bpm=g("tempo").replace(/[^0-9]/g,"");
+      out.title=g("title"); out.author=g("author"); out.key=g("key"); out.bpm=g("tempo").replace(/[^0-9]/g,""); out.ts=tsOf(g("time_sig"));
       text=g("lyrics");
     }catch(e){}
   }
@@ -3679,7 +3679,7 @@ function importSongText(raw){
     if(k==="title"||k==="t") out.title=out.title||v;
     else if(k==="artist"||k==="composer"||k==="subtitle"||k==="st") out.author=out.author||v;
     else if(k==="key") out.key=out.key||v;
-    else if(k==="tempo") out.bpm=out.bpm||v.replace(/[^0-9]/g,"");
+    else if(k==="time") out.ts=out.ts||tsOf(v); else if(k==="tempo") out.bpm=out.bpm||v.replace(/[^0-9]/g,"");
     else if(k==="soc"||k==="start_of_chorus") L2.push("","Chorus:");
     else if(k==="sov"||k==="start_of_verse") L2.push("",v?v+":":"Verse:");
     else if(k==="sob"||k==="start_of_bridge") L2.push("","Bridge:");
@@ -3707,7 +3707,7 @@ function importSongText(raw){
     const t=l.trim(); let m;
     if((m=t.match(/^(key|ая|тон)\s*[:\-]\s*([A-G][#b]?m?)\b/i))){out.key=out.key||m[2];continue}
     if((m=t.match(/^(author|artist|words(?: and music)?|music|зохиогч|үг|ая зохиосон)\s*[:\-]\s*(.+)$/i))&&!out.author){out.author=m[2];continue}
-    if((m=t.match(/^(tempo|bpm|хэмнэл)\s*[:\-]?\s*(\d{2,3})/i))){out.bpm=out.bpm||m[2];continue}
+    if((m=t.match(/^(time(?: signature)?|темпер|размер|такт)\s*[:\-]?\s*(\d{1,2}\/\d{1,2})\s*$/i))){out.ts=out.ts||tsOf(m[2]);continue} if((m=t.match(/^(tempo|bpm|хэмнэл)\s*[:\-]?\s*(\d{2,3})/i))){out.bpm=out.bpm||m[2];continue}
     L4.push(l);
   }
   lines=L4;
@@ -3748,7 +3748,7 @@ function openPasteImport(){
     }
     if(!r.body.trim()){toast("Дуу таньж чадсангүй");return}
     const setv=(id,v)=>{const el=document.getElementById(id);if(v&&!el.value.trim())el.value=v};
-    setv("ed-title",r.title); setv("ed-author",r.author); setv("ed-bpm",r.bpm); setv("ed-link",r.link);
+    setv("ed-title",r.title); setv("ed-author",r.author); setv("ed-bpm",r.bpm); tsAdd(r.ts); setv("ed-link",r.link);
     if(r.key&&!document.getElementById("ed-key").dataset.touched) document.getElementById("ed-key").value=r.key;
     if(edMode==="text") syncFromText();
     edHist.push(edFull); edPend.push(edFull); edFut=[]; edBtns(); edFull=(edFull.trim()?edFull.replace(/\s+$/,"")+"\n\n":"")+r.body;

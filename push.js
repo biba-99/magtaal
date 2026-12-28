@@ -2,7 +2,7 @@
    Апп хаалттай үед ч ирнэ. Илгээгч нь Supabase дээрх «push» функц: хэнд очихыг тэр өөрөө Firestore-ийн эрхээр шалгаж шийднэ,
    энд зөвхөн «ямар баримт үүссэн» гэдгийг мэдэгдэнэ.   Хүлээн авах, товчлуур дээр дарахыг sw.js хийнэ */
 const PN_URL="https://evhqlkworrwmtfxkgdba.supabase.co/functions/v1/push", PN_LS="magtaal-push-v1", PN_NO="magtaal-push-later";
-const PN_T=[["duty","🎵","Миний үйлчлэл ойртоход","Before I serve"],["tk","☕","Ням 17:00 — «Мөргөлийн дараах яриа» сануулга","Sunday 17:00 — after-service chat reminder"],["tip","💡","Апп-ын зөвлөмж (өдөр бүр)","App tips (daily)"],["set","📋","Жагсаалт үүссэн","New setlist"],["group","🗂","Дууны багц үүссэн","New song group"],["book","📚","Гарын авлага нэмэгдсэн","New handbook"],["form","📝","Маягт бөглөсөн","Form submitted"],["talk","☕","Мөргөлийн дараах яриа","After-service chat"],["shift","🔔","Ээлжийн хүсэлт","Shift request"],["req","📨","Дуу, жагсаалтын хүсэлт","Song and setlist requests"],["fb","💬","Санал хүсэлт","Feedback"]];
+const PN_T=[["duty","🎵","Миний үйлчлэл ойртоход","Before I serve"],["tk","☕","Ням 17:00 — «Мөргөлийн дараах яриа» сануулга","Sunday 17:00 — after-service chat reminder"],["tip","💡","Апп-ын зөвлөмж (өдөр бүр)","App tips (daily)"],["set","📋","Жагсаалт үүссэн","New setlist"],["group","🗂","Дууны багц үүссэн","New song group"],["book","📚","Гарын авлага нэмэгдсэн","New handbook"],["form","📝","Маягт бөглөсөн","Form submitted"],["talk","☕","Мөргөлийн дараах яриа","After-service chat"],["rx","🙏","Миний бичсэнд эможи дарсан","Reactions to my messages"],["shift","🔔","Ээлжийн хүсэлт","Shift request"],["req","📨","Дуу, жагсаалтын хүсэлт","Song and setlist requests"],["fb","💬","Санал хүсэлт","Feedback"]];
 let pnEp="", pnT=null, pnBusy=false, pnGoing=null, pnQ=[], pnQt=null, pnTrT=null, pnBt=null;
 const pnGet=()=>{ try{ return JSON.parse(localStorage.getItem(PN_LS)||"null")||{} }catch(e){ return {} } }, pnSet=o=>{ try{ localStorage.setItem(PN_LS,JSON.stringify({...pnGet(),...o})) }catch(e){} };
 const pnIos=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1), pnAlone=()=>navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
@@ -24,7 +24,7 @@ function pnHook(){
 /* Жагсаалт, багц: шинээр үүссэн эсвэл «Зөвхөн надад» байснаа бусдад нээгдсэн үед */
 function pnNew(c,id,d){
   if(c==="sets"||c==="groups"){ const m=offRaw[c]; if(!m||d.vis==="owner") return null; const o=m.get(id); return !o||o.vis==="owner"?{t:c==="sets"?"set":"group",id}:null }
-  if(c==="formSub") return d.state==="new"?{t:"form",id}:null; if(c==="talk") return id.startsWith("rx_")?null:{t:"talk",id}; if(c==="requests") return d.status==="pending"?{t:"req",id}:null;
+  if(c==="formSub") return d.state==="new"?{t:"form",id}:null; if(c==="talk") { const r=id.startsWith("rx_"), m=r&&rxMsg(id), o=m&&fmTalk.find(x=>x.id===m[1]); return !r?{t:"talk",id}:o&&o.by&&o.by!==myEmail()?{t:"rx",id}:null } if(c==="requests") return d.status==="pending"?{t:"req",id}:null;
   if(c==="feedback") return {t:"fb",id,x:{name:d.name||""}}; return null;
 }
 function pnSend(ev){ pnQ.push(ev); clearTimeout(pnQt); pnQt=setTimeout(pnFlush,900) }
@@ -58,7 +58,7 @@ async function pnEnable(b){
 async function pnDisable(){ const ep=pnEp||pnGet().ep; pnSet({on:false,sig:"",at:0}); pnPaint(); try{ if(ep) await pnCall({act:"unsub",ep}) }catch(e){} toast(oL("Мэдэгдэл унтарлаа","Notifications are off")) }
 
 /* ---------- Харагдац ---------- */
-function pnAllowed(){ const g=pnGet(), C=g.cats||[]; return PN_T.filter(([t])=>t==="set"||t==="group"||t==="tip"||((t==="duty"||t==="tk")&&plNm())||(t==="book"?g.ed:t==="form"?C.some(x=>x.startsWith("form:")):C.includes(t))) }
+function pnAllowed(){ const g=pnGet(), C=g.cats||[]; return PN_T.filter(([t])=>t==="set"||t==="group"||t==="tip"||((t==="duty"||t==="tk")&&plNm())||(t==="book"?g.ed:t==="form"?C.some(x=>x.startsWith("form:")):C.includes(t==="rx"?"talk":t))) }
 const pnHome=()=>oL("iPhone дээр: доод талын <b>Хуваалцах</b> (□↑) товч → <b>Add to Home Screen</b> (Нүүр дэлгэцэнд нэмэх). Дараа нь нүүр дэлгэцийн дүрсээр нээж, нэвтрээд, мэдэгдлээ асаана.","On iPhone: tap <b>Share</b> (□↑) → <b>Add to Home Screen</b>. Then open the app from that icon, sign in and turn notifications on.");
 function pnWhy(){ return pnIos()&&!pnAlone()?pnHome():!pnCan()?oL("Энэ хөтөч мэдэгдэл дэмжихгүй байна. Апп-аа Chrome эсвэл Safari-аар нээнэ үү (Messenger, Facebook дотроос биш).","This browser does not support notifications. Open the app in Chrome or Safari, not inside Messenger or Facebook."):Notification.permission==="denied"?(pnIos()?oL("Мэдэгдлийг хориглосон байна. Утасныхаа <b>Settings → Notifications → Магтаалын баг</b> дотор зөвшөөрнө үү.","Notifications are blocked. Allow them in <b>Settings → Notifications → Магтаалын баг</b>."):oL("Мэдэгдлийг хориглосон байна. Утасныхаа тохиргоо → Апп → Chrome (эсвэл Магтаалын баг) → <b>Мэдэгдэл</b> дотор зөвшөөрнө үү.","Notifications are blocked. Allow them in your phone's settings → Apps → Chrome (or this app) → <b>Notifications</b>.")):"" }
 function pnHelp(){ openModal(`<div data-noi18n><h2>🔔 ${oL("Мэдэгдэл асаах","Turn on notifications")}</h2><p style="line-height:1.6">${pnWhy()}</p><div class="row" style="margin-top:14px"><button class="btn primary" data-mclose style="flex:1">${oL("Ойлголоо","Got it")}</button></div></div>`) }
@@ -99,7 +99,7 @@ function pnGo(t,id){
     else if(t==="group"){ if(!state.groups.has(id)) return false; tabTo("songs"); tagFilter=id; renderSongs() }
     else if(t==="book"){ if(!bkGet(id)) return false; tabTo("team"); bkOpen=true; renderForms(); see("bk-wrap"); openBook(id) }
     else if(t==="form"){ if(!fmSubs.some(x=>x.id===id)) return false; tabTo("team"); fmOpen=true; renderForms(); see(()=>{ const d=document.querySelector(`#fm-wrap [data-k="${CSS.escape(id)}"]`); for(let p=d;p;p=p.parentElement) if(p.tagName==="DETAILS") p.open=true; return d }) }
-    else if(t==="talk"){ const m=fmTalk.find(x=>x.id===id); if(!m) return false; tabTo("team"); tkWeek=m.week; tkOpen=true; renderForms(); see("tk-wrap") }
+    else if(t==="talk"||t==="rx"){ const m=fmTalk.find(x=>x.id===id); if(!m) return false; tabTo("team"); tkWeek=m.week; tkOpen=true; renderForms(); if(t==="talk") see("tk-wrap"); else setTimeout(()=>document.querySelector(`[data-rx="${CSS.escape(id)}"]`)?.scrollIntoView({block:"center"}),150) }
     else if(t==="shift"){ if(!shiftReqs.some(x=>x.id===id)) return false; tabTo("team"); see(()=>document.querySelector(".shreq")) }
     else if(t==="req"){ const r=pendReqs.get(id); if(!r) return false; tabTo(isSongReq(r)?"songs":"sets") }
     else if(t==="duty"){ if(!plMine()) return false; tabTo("songs"); plOpen=true; plCard(); see("pl-my") } else if(t==="fb"){ tabTo("team"); see("fbbox") } return true };

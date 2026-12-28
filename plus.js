@@ -81,18 +81,31 @@ function plSubAsk(id,i,n){
 }
 
 /* ---------- Дууны түүх ---------- */
+/* Дуулсан өдрийн дуунуудыг жагсаалтаас тусад нь үлдээнэ (sets/h_<id>_<огноо>): жагсаалтыг устгах, дахин ашиглахад түүх алдагдахгүй.
+   Эх жагсаалт нь тэр огноотойгоо байгаа бол үлдээснийг тоолохгүй. */
+const plGone=new Map(), plRoll=new Map(), plIds=s=>[...new Set((s&&s.items||[]).map(i=>i.songId).filter(Boolean))];
+function plKeep(id,s){
+  const L=plIds(s); if(!s||s.hist||!s.date||s.date>plNow()||!L.length) return null; const {items,team,prayer,autoSun,updatedBy,...o}=s;
+  return ["h_"+id+"_"+s.date,{hist:true,src:id,name:s.name||"",date:s.date,items:L.map(x=>({songId:x})),of:JSON.parse(JSON.stringify(o)),vis:"owner",createdAt:Date.now(),updatedAt:Date.now()}];
+}
+async function plPutGone(k){ if(!k||!canSaveCol("sets")) return; const [h,d]=k; plGone.set(h,d); if(mode!=="db") return; if(offPut("sets",h,d,0,null,"")) return; try{ await fdb.collection("sets").doc(h).set(d) }catch(e){ console.warn("plus hist",e&&e.message) } }
+function plRollGo(){ if(!plRoll.size||!canSaveCol("sets")||mode==="db"&&!loadedCols.has("sets")) return; const L=[...plRoll]; plRoll.clear(); L.forEach(k=>{ if(!plGone.has(k[0])) plPutGone(k) }) }
+const plGoneL=()=>[...plGone].filter(([,g])=>{ const s=state.sets.get(g.src); return !(s&&s.date===g.date)&&setVisOk(g.of||{}) }).sort((a,b)=>b[1].date.localeCompare(a[1].date));
 function plHist(from){
-  const t=plNow(), M=new Map(); visSets().forEach(([,s])=>{ if(!s.date) return; new Set((s.items||[]).map(i=>i.songId)).forEach(x=>{ const o=M.get(x)||{n:0,last:"",next:""}; if(s.date<=t){ if(!from||s.date>=from) o.n++; if(s.date>o.last) o.last=s.date } else if(!o.next||s.date<o.next) o.next=s.date; M.set(x,o) }) }); return M;
+  const t=plNow(), M=new Map(), D=new Set(), add=(x,date)=>{ const o=M.get(x)||{n:0,last:"",next:""}; if(date<=t){ if(!from||date>=from) o.n++; if(date>o.last) o.last=date } else if(!o.next||date<o.next) o.next=date; M.set(x,o) };
+  visSets().forEach(([,s])=>{ if(s.date) plIds(s).forEach(x=>{ add(x,s.date); D.add(s.date+x) }) });
+  plGoneL().forEach(([,g])=>plIds(g).forEach(x=>{ if(!D.has(g.date+x)){ add(x,g.date); D.add(g.date+x) } })); return M;
 }
 const plHTx=o=>o&&(o.last||o.next)?[o.last?oL("сүүлд ","last ")+fmtDate(o.last):"",o.n?oL(o.n+" удаа",o.n+"×"):"",o.next?oL("дараа нь ","next ")+plMD(o.next):""].filter(Boolean).join(" · "):oL("жагсаалтад ороогүй","never on a setlist");
 function plHistOpen(){
   let by="old", per="0"; const from=()=>per==="0"?"":plAdd(plNow(),-per);
-  openModal(`<div data-noi18n><h2>🕘 ${oL("Дууны түүх","Song history")}</h2><div class="help" style="margin:0 0 8px">${oL("Апп-д хадгалсан жагсаалтуудаас тооцов.","Counted from the setlists saved in the app.")}</div><div class="chips" id="ph-b"></div><div class="chips" id="ph-p" style="margin:6px 0 10px"></div><div id="ph-l"></div><div class="row" style="margin-top:12px"><span style="flex:1"></span><button class="btn small" data-mclose>${oL("Хаах","Close")}</button></div></div>`);
+  openModal(`<div data-noi18n><h2>🕘 ${oL("Дууны түүх","Song history")}</h2><div class="help" style="margin:0 0 8px">${oL("Бүх жагсаалтаас тооцов. Устгасан жагсаалтын дуу ч орсон.","Counted from all setlists, deleted ones too.")}</div><div class="chips" id="ph-b"></div><div class="chips" id="ph-p" style="margin:6px 0 10px"></div><div id="ph-l"></div><div id="ph-g"></div><div class="row" style="margin-top:12px"><span style="flex:1"></span><button class="btn small" data-mclose>${oL("Хаах","Close")}</button></div></div>`);
   const draw=()=>{ const H=plHist(from()), g=id=>H.get(id)||{n:0,last:"",next:""}, B=[["old",oL("Удаан дуулаагүй","Longest ago")],["top",oL("Их дуулсан","Most sung")],["none",oL("Огт дуулаагүй","Never sung")]], P=[["0",oL("Бүх хугацаа","All time")],["183",oL("6 сар","6 months")],["365",oL("1 жил","1 year")]];
     $p("ph-b").innerHTML=B.map(([k,l])=>`<button class="chip${k===by?" on":""}" data-phb="${k}">${l}</button>`).join(""); $p("ph-p").style.display=by==="top"?"":"none"; $p("ph-p").innerHTML=P.map(([k,l])=>`<button class="chip${k===per?" on":""}" data-php="${k}">${l}</button>`).join("");
     const T=(a,b)=>(a[1].title||"").localeCompare(b[1].title||"","mn"), S=[...state.songs].filter(([id])=>by==="none"?!g(id).last:by==="old"?g(id).last:g(id).n).sort((a,b)=>by==="old"?g(a[0]).last.localeCompare(g(b[0]).last)||T(a,b):by==="top"?g(b[0]).n-g(a[0]).n||T(a,b):T(a,b));
-    $p("ph-l").innerHTML=(S.length?`<div class="help" style="margin:0 0 6px">${S.length} ${oL("дуу","songs")}</div>`:`<div class="empty" style="padding:16px">${oL("Дуу алга","No songs")}</div>`)+S.slice(0,400).map(([id,s])=>`<button class="ph-r" data-phs="${esc(id)}"><b>${esc(s.title||"")}</b><small>${plHTx(g(id))}</small></button>`).join("") };
-  draw(); $p("modalBox").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; if(b.dataset.phb){ by=b.dataset.phb; draw() } else if(b.dataset.php){ per=b.dataset.php; draw() } else if(b.dataset.phs){ closeModal(); openSong(b.dataset.phs) } };
+    $p("ph-l").innerHTML=(S.length?`<div class="help" style="margin:0 0 6px">${S.length} ${oL("дуу","songs")}</div>`:`<div class="empty" style="padding:16px">${oL("Дуу алга","No songs")}</div>`)+S.slice(0,400).map(([id,s])=>`<button class="ph-r" data-phs="${esc(id)}"><b>${esc(s.title||"")}</b><small>${plHTx(g(id))}</small></button>`).join("");
+    const Z=plGoneL(), op=!!$p("ph-g").querySelector("details[open]"); $p("ph-g").innerHTML=Z.length?`<details class="st-ntfy" style="margin-top:12px"${op?" open":""}><summary>🗂 ${oL("Устгасан, дахин ашигласан жагсаалтаас","From deleted or reused setlists")}: ${Z.length}</summary>${canSaveCol("sets")?`<div class="help" style="margin:6px 0">${oL("Үнэндээ дуулаагүй бол ✕ дарж түүхээс хасна.","If it was not really sung, tap ✕ to take it out of the history.")}</div>`:""}${Z.map(([h,x])=>`<div class="row" style="gap:8px;padding:6px 0;align-items:flex-start"><span style="flex:1;min-width:0"><b>${fmtDate(x.date)}</b> ${esc(x.name)}<br><small style="color:var(--muted)">${plIds(x).map(i=>state.songs.get(i)).filter(Boolean).map(q=>esc(q.title||"")).join(", ")}</small></span>${canSaveCol("sets")?`<button class="btn ghost small" data-phx="${esc(h)}" aria-label="${oL("Хасах","Remove")}">✕</button>`:""}</div>`).join("")}</details>`:"" };
+  draw(); $p("modalBox").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; if(b.dataset.phb){ by=b.dataset.phb; draw() } else if(b.dataset.php){ per=b.dataset.php; draw() } else if(b.dataset.phx){ const h=b.dataset.phx, d=plGone.get(h); if(!d||!canSaveCol("sets")) return; plGone.delete(h); draw(); if(mode==="db"&&!offPut("sets",h,null,d.updatedAt,d,"")) fdb.collection("sets").doc(h).delete().catch(handleWriteErr) } else if(b.dataset.phs){ closeModal(); openSong(b.dataset.phs) } };
 }
 
 /* ---------- Метроном ---------- */
@@ -182,6 +195,11 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{ if(e.target.id==="mt-ts"){ mt.ts=e.target.value; mt.k=0; mtPaint() } });
 document.addEventListener("visibilitychange",()=>{ if(document.hidden&&mt.on) mtStop() });
 function plStart(){
+  const $f=offLay; offLay=function(c,m){ const q=$f(c,m); if(c!=="sets") return q; const o=new Map(); plGone.clear(); q.forEach((d,i)=>d&&d.hist?plGone.set(i,d):o.set(i,d)); return o };
+  const $r=remove; remove=async function(c,id,no){ const k=c==="sets"&&canSaveCol(c)?plKeep(id,state.sets.get(id)):null; if(k) plPutGone(k); return $r(c,id,no) };
+  /* Өнгөрсөн өдрийн жагсаалтыг шинэ долоо хоногт дахин ашиглах: хуучин дуунуудыг нь үлдээнэ */
+  const $w=save; save=async function(c,id,d){ if(c==="sets"&&canSaveCol(c)){ const o=serverSets.get(id); if(o&&o.date<plNow()&&Date.now()-(o.updatedAt||0)>432e5&&(o.date!==d.date||plIds(o).join()!==plIds(d).join())) plPutGone(plKeep(id,o)) } return $w(c,id,d) };
+  const $u=applyAutoSun; applyAutoSun=function(){ const n=thisSundayIso(); state.sets.forEach((s,id)=>{ if(s&&s.autoSun&&s.date&&s.date<n){ const k=plKeep(id,s); if(k) plRoll.set(...k) } }); $u(); if(plRoll.size) plRollGo() }; setInterval(plRollGo,5000);
   const $t=renderTeam; renderTeam=function(){ $t(); try{ plCard(); plSubPaint(); if(canSee("sched")&&schedDocs.size&&!$p("pl-pk")){ const r=document.querySelector("#teamlist [data-shreq]"); if(r) r.insertAdjacentHTML("afterend",`<button class="btn small" id="pl-pk" data-pl="pick" data-noi18n>🎵 ${oL("Миний үйлчлэл","My services")}</button>`) } const s=JSON.stringify([plNm(),plDays()]); if(s!==plSig){ plSig=s; pnSoon() } }catch(e){ console.warn("plus",e) } };
   const $s=saveSched; saveSched=async function(d,yr){ const r=await $s(d,yr); if((yr||"")!=="encounter") plTell(); return r };
   const $v=renderSongView; renderSongView=function(){ $v(); const s=state.songs.get(cur.songId); if(!s) return; vcView(s); const m=$p("sv-meta"); let h=$p("sv-hist"); if(!h){ h=document.createElement("div"); h.id="sv-hist"; h.className="meta"; h.dataset.noi18n="1"; m.after(h) } h.style.display=visSets().length?"":"none"; h.textContent="🕘 "+plHTx(plHist().get(cur.songId)); const x=$p("mt-b"); if(x) x.textContent="♩ "+oL("Метроном","Metronome") };

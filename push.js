@@ -70,16 +70,19 @@ function pnBox(){
 function pnPaint(){ const b=document.getElementById("pn-in"); if(b) b.innerHTML=pnBox(); const s=document.getElementById("pn-st"); if(s) s.textContent=pnOn()?"● "+oL("Идэвхтэй","On"):"" }
 function pnSettings(){ const g=document.getElementById("st-guide"); if(mode!=="db"||!g) return; g.insertAdjacentHTML("afterend",`<details class="st-ntfy" id="pn-box" data-noi18n ${pnOn()?"":"open"}><summary>🔔 ${oL("Мэдэгдэл","Notifications")} <span class="st-on" id="pn-st">${pnOn()?"● "+oL("Идэвхтэй","On"):""}</span></summary><div id="pn-in">${pnBox()}</div></details>`) }
 /* Дээд талын урилга: нэвтэрсэн, хараахан асаагаагүй хүнд. «Дараа» гэвэл 7 хоногийн дараа, хоёр удаа гэвэл дахиж гарахгүй */
+function pnBarTxt(den){ return den?"🔕 "+oL("Мэдэгдэл хаалттай байна. Үйлчлэлийн сануулга болон шинэ мэдээ авахын тулд асаагаарай.","Notifications are blocked. Turn them on to get service reminders and news."):"🔔 "+oL("Үйлчлэлийн сануулга, шинэ зүйл нэмэгдэхэд утсандаа мэдэгдэл авах уу?","Get service reminders and news on your phone?") }
 function pnBar(){
-  let b=document.getElementById("pn-bar"), l={}; try{ l=JSON.parse(localStorage.getItem(PN_NO)||"{}") }catch(e){}
-  const show=mode==="db"&&!offNow()&&(me||pnAlone())&&!pnOn()&&!pnGet().at&&(pnCan()?Notification.permission==="default":pnIos()&&!pnAlone())&&!((l.n||0)>1||Date.now()<(l.t||0));
-  if(!show){ if(b) b.remove(); return } if(b) return; const h=document.querySelector("header.top"); if(!h) return;
+  /* Мэдэгдэл асаагаагүй (эсвэл хориглосон) хүнд асаах хүртэл нь апп нээх бүрт харагдана; «Дараа» нь зөвхөн энэ удаад нуудаг */
+  let b=document.getElementById("pn-bar"), later=false; try{ later=sessionStorage.getItem(PN_NO+"-s")==="1" }catch(e){}
+  const den=pnCan()&&Notification.permission==="denied";
+  const show=mode==="db"&&!offNow()&&(me||pnAlone())&&!pnOn()&&(pnCan()||pnIos())&&!later;
+  if(!show){ if(b) b.remove(); return } if(b){ const s=b.querySelector("[data-pn-t]"); if(s) s.innerHTML=pnBarTxt(den); return } const h=document.querySelector("header.top"); if(!h) return;
   b=document.createElement("div"); b.id="pn-bar"; b.dataset.noi18n="1"; b.style.cssText="display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--accent-soft);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.35";
-  b.innerHTML=`<span style="flex:1">🔔 ${oL("Шинэ зүйл нэмэгдэхэд утсандаа мэдэгдэл авах уу?","Get a notification when something new is added?")}</span><button class="btn small" data-pn="later">${oL("Дараа","Later")}</button><button class="btn small primary" data-pn="on">${oL("Асаах","Turn on")}</button>`; h.after(b);
+  b.innerHTML=`<span style="flex:1" data-pn-t>${pnBarTxt(den)}</span><button class="btn small" data-pn="later">${oL("Дараа","Later")}</button><button class="btn small primary" data-pn="on">${oL("Асаах","Turn on")}</button>`; h.after(b);
 }
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-pn]"); if(!b) return; const a=b.dataset.pn;
   if(a==="on") return pnWhy()?pnHelp():pnEnable(b); if(a==="off") return pnDisable();
-  if(a==="later"){ let l={}; try{ l=JSON.parse(localStorage.getItem(PN_NO)||"{}"); localStorage.setItem(PN_NO,JSON.stringify({n:(l.n||0)+1,t:Date.now()+6048e5})) }catch(x){} return document.getElementById("pn-bar").remove() }
+  if(a==="later"){ try{ sessionStorage.setItem(PN_NO+"-s","1") }catch(x){} return document.getElementById("pn-bar")?.remove() }
   if(a==="test"){ if(offNeed()) return; b.disabled=true; try{ await pnTick(true); const r=await pnCall({act:"test",ep:pnEp}); toast(r.n?oL("Илгээлээ — хэдэн секундэд ирнэ","Sent — it arrives in a few seconds"):oL("Илгээж чадсангүй. Унтраагаад дахин асаана уу","Could not send. Turn it off and on again")) }catch(x){ toast(oL("Илгээж чадсангүй","Could not send")) } b.disabled=false } });
 document.addEventListener("change",e=>{ const t=e.target.dataset&&e.target.dataset.pnt; if(!t) return; const s=new Set(pnGet().off||[]); e.target.checked?s.delete(t):s.add(t); pnSet({off:[...s]}); pnSoon() });
 

@@ -2,7 +2,7 @@
    Апп хаалттай үед ч ирнэ. Илгээгч нь Supabase дээрх «push» функц: хэнд очихыг тэр өөрөө Firestore-ийн эрхээр шалгаж шийднэ,
    энд зөвхөн «ямар баримт үүссэн» гэдгийг мэдэгдэнэ.   Хүлээн авах, товчлуур дээр дарахыг sw.js хийнэ */
 const PN_URL="https://evhqlkworrwmtfxkgdba.supabase.co/functions/v1/push", PN_LS="magtaal-push-v1", PN_NO="magtaal-push-later";
-const PN_T=[["set","📋","Жагсаалт үүссэн","New setlist"],["group","🗂","Дууны багц үүссэн","New song group"],["book","📚","Гарын авлага нэмэгдсэн","New handbook"],["form","📝","Маягт бөглөсөн","Form submitted"],["talk","☕","Мөргөлийн дараах яриа","After-service chat"],["shift","🔔","Ээлжийн хүсэлт","Shift request"],["req","📨","Дуу, жагсаалтын хүсэлт","Song and setlist requests"],["fb","💬","Санал хүсэлт","Feedback"]];
+const PN_T=[["duty","🎵","Миний үйлчлэл ойртоход","Before I serve"],["set","📋","Жагсаалт үүссэн","New setlist"],["group","🗂","Дууны багц үүссэн","New song group"],["book","📚","Гарын авлага нэмэгдсэн","New handbook"],["form","📝","Маягт бөглөсөн","Form submitted"],["talk","☕","Мөргөлийн дараах яриа","After-service chat"],["shift","🔔","Ээлжийн хүсэлт","Shift request"],["req","📨","Дуу, жагсаалтын хүсэлт","Song and setlist requests"],["fb","💬","Санал хүсэлт","Feedback"]];
 let pnEp="", pnT=null, pnBusy=false, pnGoing=null, pnQ=[], pnQt=null, pnTrT=null, pnBt=null;
 const pnGet=()=>{ try{ return JSON.parse(localStorage.getItem(PN_LS)||"null")||{} }catch(e){ return {} } }, pnSet=o=>{ try{ localStorage.setItem(PN_LS,JSON.stringify({...pnGet(),...o})) }catch(e){} };
 const pnIos=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1), pnAlone=()=>navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
@@ -40,11 +40,11 @@ async function pnSub(){
   if(s&&s.options&&s.options.applicationServerKey){ const o=new Uint8Array(s.options.applicationServerKey); if(o.length!==raw.length||o.some((x,i)=>x!==raw[i])){ await s.unsubscribe(); s=null } }
   return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
 }
-const pnSig=()=>JSON.stringify([myEmail(),isOwner,isEditor,myPerm,myTeam&&[myTeam.talk,myTeam.forms],vis.editor,LANG,pnGet().off||[]]);
+const pnSig=()=>JSON.stringify([myEmail(),isOwner,isEditor,myPerm,myTeam&&[myTeam.talk,myTeam.forms],vis.editor,LANG,pnGet().off||[],plNm(),plDays()]);
 async function pnTick(force){
-  if(pnBusy||mode!=="db"||!pnOn()||offNow()) return; const sig=pnSig(), g=pnGet(); pnBusy=true;
+  if(pnBusy||mode!=="db"||!pnOn()||offNow()) return; if(!force&&!schedDocs.size&&canSee("sched")&&!plWait){ plWait=1; return pnSoon() } const sig=pnSig(), g=pnGet(); pnBusy=true;
   try{ const s=await pnSub(); pnEp=s.endpoint; if(!force&&g.ep===pnEp&&g.sig===sig&&Date.now()-(g.at||0)<432e5) return;
-    const r=await pnCall({act:"sub",sub:s.toJSON(),off:g.off||[],l:LANG}); pnSet({ep:pnEp,sig,at:Date.now(),cats:r.cats||[],ed:!!r.ed}); pnPaint() }
+    const r=await pnCall({act:"sub",sub:s.toJSON(),off:g.off||[],l:LANG,nm:plNm(),duty:plDays()}); pnSet({ep:pnEp,sig,at:Date.now(),cats:r.cats||[],ed:!!r.ed}); pnPaint() }
   finally{ pnBusy=false }
 }
 function pnSoon(){ clearTimeout(pnT); pnT=setTimeout(()=>{ pnTick().catch(e=>console.warn("push",e&&e.message)); pnBar() },3500) }
@@ -58,7 +58,7 @@ async function pnEnable(b){
 async function pnDisable(){ const ep=pnEp||pnGet().ep; pnSet({on:false,sig:"",at:0}); pnPaint(); try{ if(ep) await pnCall({act:"unsub",ep}) }catch(e){} toast(oL("Мэдэгдэл унтарлаа","Notifications are off")) }
 
 /* ---------- Харагдац ---------- */
-function pnAllowed(){ const g=pnGet(), C=g.cats||[]; return PN_T.filter(([t])=>t==="set"||t==="group"||(t==="book"?g.ed:t==="form"?C.some(x=>x.startsWith("form:")):C.includes(t))) }
+function pnAllowed(){ const g=pnGet(), C=g.cats||[]; return PN_T.filter(([t])=>t==="set"||t==="group"||(t==="duty"&&plNm())||(t==="book"?g.ed:t==="form"?C.some(x=>x.startsWith("form:")):C.includes(t))) }
 const pnHome=()=>oL("iPhone дээр: доод талын <b>Хуваалцах</b> (□↑) товч → <b>Add to Home Screen</b> (Нүүр дэлгэцэнд нэмэх). Дараа нь нүүр дэлгэцийн дүрсээр нээж, нэвтрээд, мэдэгдлээ асаана.","On iPhone: tap <b>Share</b> (□↑) → <b>Add to Home Screen</b>. Then open the app from that icon, sign in and turn notifications on.");
 function pnWhy(){ return pnIos()&&!pnAlone()?pnHome():!pnCan()?oL("Энэ хөтөч мэдэгдэл дэмжихгүй байна. Апп-аа Chrome эсвэл Safari-аар нээнэ үү (Messenger, Facebook дотроос биш).","This browser does not support notifications. Open the app in Chrome or Safari, not inside Messenger or Facebook."):Notification.permission==="denied"?(pnIos()?oL("Мэдэгдлийг хориглосон байна. Утасныхаа <b>Settings → Notifications → Магтаалын баг</b> дотор зөвшөөрнө үү.","Notifications are blocked. Allow them in <b>Settings → Notifications → Магтаалын баг</b>."):oL("Мэдэгдлийг хориглосон байна. Утасныхаа тохиргоо → Апп → Chrome (эсвэл Магтаалын баг) → <b>Мэдэгдэл</b> дотор зөвшөөрнө үү.","Notifications are blocked. Allow them in your phone's settings → Apps → Chrome (or this app) → <b>Notifications</b>.")):"" }
 function pnHelp(){ openModal(`<div data-noi18n><h2>🔔 ${oL("Мэдэгдэл асаах","Turn on notifications")}</h2><p style="line-height:1.6">${pnWhy()}</p><div class="row" style="margin-top:14px"><button class="btn primary" data-mclose style="flex:1">${oL("Ойлголоо","Got it")}</button></div></div>`) }
@@ -99,7 +99,7 @@ function pnGo(t,id){
     else if(t==="talk"){ const m=fmTalk.find(x=>x.id===id); if(!m) return false; tabTo("team"); tkWeek=m.week; tkOpen=true; renderForms(); see("tk-wrap") }
     else if(t==="shift"){ if(!shiftReqs.some(x=>x.id===id)) return false; tabTo("team"); see(()=>document.querySelector(".shreq")) }
     else if(t==="req"){ const r=pendReqs.get(id); if(!r) return false; tabTo(isSongReq(r)?"songs":"sets") }
-    else if(t==="fb"){ tabTo("team"); see("fbbox") } return true };
+    else if(t==="duty"){ if(!plMine()) return false; tabTo("songs"); plOpen=true; plCard(); see("pl-my") } else if(t==="fb"){ tabTo("team"); see("fbbox") } return true };
   const tick=()=>{ let ok=false; try{ ok=go() }catch(e){ ok=true; console.warn("push go",e) } if(ok||Date.now()-at>12000){ clearInterval(pnGoing); if(!ok){ const k={set:"sets",req:"sets",group:"songs"}[t]||"team"; tabTo(k) } } }; pnGoing=setInterval(tick,300); tick();
 }
 function pnStart(){

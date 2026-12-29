@@ -763,7 +763,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1800900000";
+const APP_BUILD="1801000000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -1216,13 +1216,18 @@ function openGroupEdit(g){
       await save("members",id,d);
     }
     if(teamFilter===g) teamFilter=nn||null;
+    if(teamPins.includes(g)) setPins([...new Set(teamPins.map(x=>x===g?nn:x).filter(Boolean))]);
     renderTeam();
   };
   document.getElementById("ge-ok").onclick=()=>{const v=inp.value.trim();if(!v){toast("Нэрээ бичнэ үү");return}closeModal();if(v!==g){apply(v);toast("Хадгаллаа")}};
   inp.onkeydown=e=>{if(e.key==="Enter")document.getElementById("ge-ok").click()};
   document.getElementById("ge-del").onclick=()=>confirmBox("Багийг устгах уу?","Гишүүд устахгүй, зөвхөн энэ багаас гарна.",()=>{apply(null);toast("Устгалаа")});
 }
-function allGroups(){const s=new Set();for(const [,m] of state.members)(m.groups||[]).forEach(g=>s.add(g));return [...s].sort((a,b)=>a.localeCompare(b,"mn"))}
+/* Багийн дараалал: 📌 тогтоосон нь (сүүлд тогтоосон нь түрүүнд), дараа нь олон гишүүнтэй нь. Тогтоосон нь тухайн төхөөрөмжид хадгалагдана */
+const PIN_LS="magtaal-pins|"+HOST;
+let teamPins=[]; try{ const p=JSON.parse(localStorage.getItem(PIN_LS)); if(Array.isArray(p)) teamPins=p }catch(e){}
+function setPins(L){ teamPins=L; try{ localStorage.setItem(PIN_LS,JSON.stringify(L)) }catch(e){} }
+function allGroups(){const s=new Map();for(const [,m] of state.members)(m.groups||[]).forEach(g=>s.set(g,(s.get(g)||0)+1));const p=g=>{const i=teamPins.indexOf(g);return i<0?1e6:i};return [...s.keys()].sort((a,b)=>p(a)-p(b)||s.get(b)-s.get(a)||a.localeCompare(b,"mn"))}
 function roleFix(r){return r==="Дуучин"?"Вокалист":r}
 function leadsOf(m){if(!m)return [];if(Array.isArray(m.leadOf))return m.leadOf;return (m.roles||[]).includes("Ахлагч")?(m.groups||[]).slice():[]}
 function isHeadOf(m,g){return leadsOf(m).includes(g)?1:0}
@@ -1489,14 +1494,14 @@ function renderTeam(){
   const has=(m,g)=>(m.groups||[]).includes(g);
   const present=allGroups();
   if(teamFilter&&!present.includes(teamFilter)) teamFilter=null;
-  const chips=`<div class="chips hscroll" style="margin:0 0 12px;padding:2px 0"><button class="chip ${!teamFilter?"on":""}" data-tf="">Бүгд</button>${present.map(r=>`<button class="chip ${teamFilter===r?"on":""}" data-tf="${esc(r)}" data-noi18n>${esc(r)}</button>`).join("")}</div>`;
+  const chips=`<div class="chips hscroll" style="margin:0 0 12px;padding:2px 0"><button class="chip ${!teamFilter?"on":""}" data-tf="">Бүгд</button>${present.map(r=>`<button class="chip ${teamFilter===r?"on":""}" data-tf="${esc(r)}" data-noi18n>${teamPins.includes(r)?"📌 ":""}${esc(r)}</button>`).join("")}</div>`;
   let body;
   if(teamGroup&&present.length){
     const byLead=r=>(a,b)=>isHeadOf(b[1],r)-isHeadOf(a[1],r)||(a[1].name||"").localeCompare(b[1].name||"","mn");
     body=present.map(r=>{const g=ms.filter(([,m])=>has(m,r)).sort(byLead(r));return `<h3 class="sub" style="margin:16px 0 8px;display:flex;align-items:center;gap:6px"><span data-noi18n>${esc(tr(r))}</span> <span class="tag">${g.length}</span>${canEditMembers()?`<button class="btn ghost small" data-gedit="${esc(r)}" style="margin-left:auto;text-transform:none;letter-spacing:0">✎ Засах</button>`:""}</h3>`+g.map(e=>item(e,r)).join("")}).join("");
     const none=ms.filter(([,m])=>!(m.groups||[]).length); if(none.length) body+=`<h3 class="sub" style="margin:16px 0 8px">Багт ороогүй</h3>`+none.map(e=>item(e)).join("");
   } else if(teamFilter){
-    body=(canEditMembers()?`<div class="row" style="justify-content:flex-end;margin:-4px 0 6px"><button class="btn ghost small" data-gedit="${esc(teamFilter)}">✎ Засах</button></div>`:"")+ms.filter(([,m])=>has(m,teamFilter)).sort((a,b)=>isHeadOf(b[1],teamFilter)-isHeadOf(a[1],teamFilter)||(a[1].name||"").localeCompare(b[1].name||"","mn")).map(e=>item(e,teamFilter)).join("");
+    body=`<div class="row" style="justify-content:flex-end;margin:-4px 0 6px"><button class="btn ghost small" data-tpin="${esc(teamFilter)}" data-noi18n>📌 ${teamPins.includes(teamFilter)?oL("Pin болиулах","Unpin"):oL("Pin хийх","Pin")}</button>${canEditMembers()?`<button class="btn ghost small" data-gedit="${esc(teamFilter)}">✎ Засах</button>`:""}</div>`+ms.filter(([,m])=>has(m,teamFilter)).sort((a,b)=>isHeadOf(b[1],teamFilter)-isHeadOf(a[1],teamFilter)||(a[1].name||"").localeCompare(b[1].name||"","mn")).map(e=>item(e,teamFilter)).join("");
   } else body=ms.slice().sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||"","mn")).map(e=>item(e)).join("");
   const sx=el.querySelector(".hscroll")?.scrollLeft||0;
   // Багийн гишүүдийн нэрсийг хуваарийн доор нууж, дарахад л нээгдэнэ
@@ -2871,6 +2876,7 @@ document.getElementById("selDel").onclick=()=>{const ids=[...selSongs]; if(!ids.
 document.getElementById("setlist").onclick=e=>{const r=e.target.closest("[data-req]");if(r){openReview(r.dataset.req);return}const b=e.target.closest("[data-set]");if(b)openSet(b.dataset.set)};
 document.getElementById("teamlist").addEventListener("click",e=>{
   const tf=e.target.closest("[data-tf]"); if(tf){teamFilter=tf.dataset.tf||null;teamGroup=false;renderTeam();return}
+  const pn=e.target.closest("[data-tpin]"); if(pn){const g=pn.dataset.tpin, on=!teamPins.includes(g), r=teamPins.filter(x=>x!==g);setPins(on?[g,...r]:r);renderTeam();const h=document.querySelector("#mem-wrap .hscroll");if(h)h.scrollLeft=0;toast(on?oL("Энэ баг хамгийн урд гарна","This team now comes first"):oL("Pin болиуллаа","Unpinned"));return}
   const ge=e.target.closest("[data-gedit]"); if(ge){openGroupEdit(ge.dataset.gedit);return}
   const tg=e.target.closest("[data-tg]"); if(tg){teamGroup=!teamGroup;teamFilter=null;renderTeam();return}
 });

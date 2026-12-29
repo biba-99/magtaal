@@ -40,7 +40,7 @@ async function pnSub(){
   if(s&&s.options&&s.options.applicationServerKey){ const o=new Uint8Array(s.options.applicationServerKey); if(o.length!==raw.length||o.some((x,i)=>x!==raw[i])){ await s.unsubscribe(); s=null } }
   return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
 }
-const pnSig=()=>JSON.stringify([myEmail(),isOwner,isEditor,myPerm,myTeam&&[myTeam.talk,myTeam.forms],vis.editor,LANG,pnGet().off||[],plNm(),plDays()]);
+const pnSig=()=>JSON.stringify(["mo",myEmail(),isOwner,isEditor,myPerm,myTeam&&[myTeam.talk,myTeam.forms],vis.editor,LANG,pnGet().off||[],plNm(),plDays()]);
 async function pnTick(force){
   if(pnBusy||mode!=="db"||!pnOn()||offNow()) return; if(!force&&!schedDocs.size&&canSee("sched")&&!plWait){ plWait=1; return pnSoon() } const sig=pnSig(), g=pnGet(); pnBusy=true;
   try{ const s=await pnSub(); pnEp=s.endpoint; if(!force&&g.ep===pnEp&&g.sig===sig&&Date.now()-(g.at||0)<432e5) return;

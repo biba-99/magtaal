@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
-<script src="skin.js?v=4"></script><script src="host.js?v=3"></script><script src="offline.js?v=2"></script><script src="push.js?v=10"></script><script src="plus.js?v=4"></script><script src="react.js?v=1"></script><script src="notes.js?v=5"></script><script src="songcache.js?v=2"></script>
-<script src="team.js?v=15"></script><script src="en.js?v=1"></script><script src="yearsum.js?v=2"></script><script src="month.js?v=2"></script><script src="sound.js?v=1"></script><script src="books.js?v=4"></script><script src="rights.js?v=4"></script><script src="vis.js?v=1"></script><script src="seen.js?v=1"></script><script src="setsong.js?v=1"></script>
+<script src="skin.js?v=4"></script><script src="host.js?v=3"></script><script src="offline.js?v=2"></script><script src="push.js?v=11"></script><script src="plus.js?v=4"></script><script src="react.js?v=1"></script><script src="notes.js?v=5"></script><script src="songcache.js?v=2"></script>
+<script src="team.js?v=15"></script><script src="en.js?v=1"></script><script src="yearsum.js?v=2"></script><script src="month.js?v=2"></script><script src="sound.js?v=1"></script><script src="books.js?v=4"></script><script src="rights.js?v=4"></script><script src="vis.js?v=1"></script><script src="seen.js?v=2"></script><script src="setsong.js?v=1"></script><script src="news.js?v=1"></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -763,7 +763,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1801100000";
+const APP_BUILD="1801200000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -3115,7 +3115,11 @@ function fmWatch(){
 function fmFail(e){ toast(e&&e.code==="permission-denied"?tr("Илгээх эрх алга — ахлагчид хэлнэ үү"):tr("Илгээж чадсангүй — дахин оролдоно уу")) }
 
 /* ---------- Баг цэс дэх харагдац ---------- */
-function fmNew(){ return fmSubs.filter(x=>x.state==="new"&&x.by!==myEmail()&&fmRd(x.kind)).length }
+/* Унших эрхтэй хүн бүр өөрөө «Үзсэн» гэж тэмдэглэнэ: seen={uid:нэр}. seen-гүй хуучин маягт бүгдэд нэг төлөвтэй. */
+const fmUid=()=>(me&&me.uid)||"local", fmIsNew=x=>x.seen&&Object.keys(x.seen).length?!x.seen[fmUid()]:x.state==="new";
+function fmMark(id){ const u=fmUid(), n=String((typeof meName==="function"&&meName())||fmAuthor()||"?").slice(0,80), x=fmSubs.find(q=>q.id===id)||{};
+  return fmPut("formSub",id,mode==="db"&&fdb?{state:"seen",["seen."+u]:n}:{state:"seen",seen:{...x.seen,[u]:n}},true) }
+function fmNew(){ return fmSubs.filter(x=>fmIsNew(x)&&x.by!==myEmail()&&fmRd(x.kind)).length }
 function renderForms(){
   const el=document.getElementById("formsbox"); if(!el) return; if(!FM_KINDS.month&&typeof moInit==="function") moInit(); fmWatch(); if(typeof moFix==="function") moFix();
   if(mode==="loading"){ el.innerHTML=""; return }
@@ -3134,9 +3138,9 @@ function formsHtml(open){
   const btn=(k,i,t,s)=>`<button class="item" data-fm="${k}"><span style="font-size:22px">${i}</span><span class="grow"><div class="t" style="white-space:normal">${tr(t)}</div><div class="s">${tr(s)}</div></span></button>`;
   const cards=Object.entries(FM_KINDS).filter(([k])=>iSee(k)).map(([k,f])=>btn(k,f.i,f.t,f.s)).join("");
   const mine=my.length?`<details class="shreq-done" data-k="mine" ${open.has("mine")?"open":""}><summary>${tr("Миний илгээсэн")} (${my.length})</summary>${my.map(x=>subCard(x,false,open)).join("")}</details>`:"";
-  const fresh=I.filter(x=>x.state==="new");
+  const fresh=I.filter(fmIsNew);
   /* Маягтын төрөл бүр тусдаа: шинэ нь дээр, «Үзсэн» нь дотроо */
-  const kinds=[...new Set([...Object.keys(FM_KINDS),...I.map(x=>x.kind)])].filter(k=>FM_KINDS[k]).map(k=>{ const A=I.filter(x=>x.kind===k); if(!A.length) return ""; const N=A.filter(x=>x.state==="new"), O=A.filter(x=>x.state!=="new"), F=FM_KINDS[k];
+  const kinds=[...new Set([...Object.keys(FM_KINDS),...I.map(x=>x.kind)])].filter(k=>FM_KINDS[k]).map(k=>{ const A=I.filter(x=>x.kind===k); if(!A.length) return ""; const N=A.filter(fmIsNew), O=A.filter(x=>!fmIsNew(x)), F=FM_KINDS[k];
     return `<details class="fm-kd" data-k="in_${k}" ${open.has("in_"+k)?"open":""}><summary><span>${F.i}</span><b>${tr(F.t)}</b>${N.length?`<span class="shreq-n">${N.length}</span>`:`<small>✓ ${tr("Үзсэн")}</small>`}<span class="fm-ar">▾</span></summary>${N.length?N.map(x=>subCard(x,true,open)).join(""):`<div class="shreq-empty">${tr("Шинэ маягт алга.")}</div>`}${O.length?`<details class="shreq-done" data-k="old_${k}" ${open.has("old_"+k)?"open":""}><summary>${tr("Үзсэн")} (${O.length})</summary>${O.map(x=>subCard(x,true,open)).join("")}</details>`:""}</details>` }).join("");
   const inbox=boss?`<div class="fm-in"><div class="shreq-h">📥 ${tr("Ирсэн маягт")}${fresh.length?` <span class="shreq-n">${fresh.length}</span>`:""}<span class="shreq-lock">🔒 ${tr("Унших эрхтэй хүнд харагдана")}</span></div>${fmRd("month")&&typeof moBtn==="function"?moBtn():""}${fmRd("year")&&typeof ySumBtn==="function"?ySumBtn():""}${kinds||`<div class="shreq-empty">${tr("Шинэ маягт алга.")}</div>`}</div>`:"";
   const onb=onbM||fmOn.length?`<div class="shreq-h" style="margin-top:14px">🌱 ${tr("Шинэ гишүүний эхний 90 хоног")}</div>${fmOn.map(o=>onCard(o)).join("")||`<div class="shreq-empty">${tr("Одоогоор шинэ гишүүн алга.")}</div>`}${onbM?`<button class="btn small" data-onnew="1">＋ ${tr("Шинэ гишүүн нэмэх")}</button>`:""}`:"";
@@ -3152,7 +3156,7 @@ function subCard(x,boss,open){
     var tag=(x.kind==="rest"&&b.a)||(x.kind==="listen"&&b.p)?`<span class="shr-st">${esc(b.a&&x.kind==="rest"?fmNow(b.a):b.p)}</span>`:"";
     if(boss&&F.lead) inner+=`<div class="fm-lead"><small>${tr("Ахлагчийн хийх зүйл")}</small>${F.lead.map((t,i)=>`<label class="fm-ck"><input type="checkbox" data-fmlead="${x.id}|${i}" ${L[i]?"checked":""}> <span>${tr(t)}</span></label>`).join("")}</div>`;
   }
-  return `<details class="shr" data-k="${esc(x.id)}" ${open&&open.has(x.id)?"open":""}><summary class="shr-top" style="cursor:pointer;list-style:none"><span>${F.i}</span><b data-noi18n>${esc(x.kind==="listen"&&b.n?b.n:subWho(x))}</b><span class="shr-d">${tr(F.t)}${b.week?` · ${fmDate(b.week)}`:b.mo?` · ${esc(moLbl(b.mo))}`:""}</span>${tag}${!boss&&x.state!=="new"?`<span class="shr-st ok">✓ ${tr("Үзсэн")}</span>`:""}<span class="fm-ar">▾</span></summary>${inner}<div class="shr-foot"><span data-noi18n>${fmtTime(x.createdAt)}</span><span style="flex:1"></span>${boss?`${x.state==="new"?`<button class="btn small" data-fmread="${x.id}">✓ ${tr("Үзсэн")}</button>`:""}${mode!=="db"||isOwner?`<button class="btn ghost small" data-fmdel="${x.id}" aria-label="Устгах">🗑</button>`:""}`:""}</div></details>`;
+  return `<details class="shr" data-k="${esc(x.id)}" ${open&&open.has(x.id)?"open":""}><summary class="shr-top" style="cursor:pointer;list-style:none"><span>${F.i}</span><b data-noi18n>${esc(x.kind==="listen"&&b.n?b.n:subWho(x))}</b><span class="shr-d">${tr(F.t)}${b.week?` · ${fmDate(b.week)}`:b.mo?` · ${esc(moLbl(b.mo))}`:""}</span>${tag}${!boss&&x.state!=="new"?`<span class="shr-st ok">✓ ${tr("Үзсэн")}</span>`:""}<span class="fm-ar">▾</span></summary>${inner}${boss&&x.seen&&Object.keys(x.seen).length?`<div class="help" style="margin:8px 0 0">👁 ${tr("Үзсэн")}: <span data-noi18n>${esc(Object.values(x.seen).join(", "))}</span></div>`:""}<div class="shr-foot"><span data-noi18n>${fmtTime(x.createdAt)}</span><span style="flex:1"></span>${boss?`${fmIsNew(x)?`<button class="btn small" data-fmread="${x.id}">✓ ${tr("Үзсэн")}</button>`:""}${mode!=="db"||isOwner?`<button class="btn ghost small" data-fmdel="${x.id}" aria-label="Устгах">🗑</button>`:""}`:""}</div></details>`;
 }
 function onCard(o){ const all=ON_SEC.flatMap(s=>s[1]), n=all.filter(c=>(o.checks||{})[c[0]]).length;
   return `<button class="item" data-on="${o.id}" style="margin-bottom:8px"><span class="avatar">${esc((o.name||"?")[0].toUpperCase())}</span><span class="grow"><div class="t" data-noi18n>${esc(o.name)}</div><div class="s">${o.mentor?tr("Зөвлөгч")+": "+esc(nameOf(o.mentorEmail)||o.mentor)+" · ":""}${n} / ${all.length}</div><div class="fm-bar"><i style="width:${Math.round(n/all.length*100)}%"></i></div></span></button>` }
@@ -3234,7 +3238,7 @@ document.getElementById("formsbox").addEventListener("click",async e=>{
   if(D.who) return openWho(D.who);
   if(D.onnew) return openOnEdit(null);
   if(D.on) return openOn(D.on);
-  if(D.fmread) return fmPut("formSub",D.fmread,{state:"seen"},true).catch(fmFail);
+  if(D.fmread) return fmMark(D.fmread).catch(fmFail);
   if(D.fmdel) return confirmBox(tr("Маягтыг устгах уу?"),"",()=>fmDel("formSub",D.fmdel).catch(fmFail));
   if(D.tkw){ tkWeek=fmAdd(tkWeek,+D.tkw); renderForms(); return }
   if(D.tkq){ tkQ=D.tkq; renderForms(); document.getElementById("tk-in").focus(); return }

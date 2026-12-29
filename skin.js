@@ -97,7 +97,7 @@ const st=document.createElement("style"); st.textContent=`body.ss{--ssw:clamp(27
 body.ss .app{position:fixed;left:0;top:0;bottom:0;width:var(--ssw);max-width:none;margin:0;padding:0 14px 24px;overflow:hidden auto;overscroll-behavior:contain;border-right:1px solid var(--line)}
 body.ss .view{display:none!important}body.ss #v-songs{display:block!important}body.ss :is(.tabs,.fab,.app .status){display:none!important}
 body.ss header.top{position:static}body.ss .qrow{position:sticky;top:0;z-index:4;background:var(--bg);padding:8px 0}
-body.ss #songSheet{left:var(--ssw)}body.ss #songSheet .mt{left:var(--ssw)}
+body.ss #songSheet{left:var(--ssw)}body.ss-ed #editSheet{left:var(--ssw)}body.ss-ed header.top button{pointer-events:none;opacity:.35}body.ss #songSheet .mt{left:var(--ssw)}
 body.ss #selBtn{display:none!important}[data-skin=book] body.ss #songlist .item{padding-left:12px;padding-right:8px}body.ss .selbar{right:auto;width:calc(var(--ssw) - 24px);bottom:12px}body.ss.sel-on #songlist{padding-bottom:130px}
 body.ss #songlist .item.now{background:var(--accent-soft);box-shadow:inset 4px 0 0 var(--accent)}`; document.head.append(st);
 const big=()=>W.matches&&Math.min(screen.width,screen.height)>=600, item=()=>[...document.querySelectorAll("#songlist [data-song]")].find(b=>b.dataset.song===cur.songId);
@@ -105,5 +105,11 @@ function mark(){ document.querySelectorAll("#songlist .now").forEach(b=>{ b.clas
 function upd(){ const on=big()&&E("songSheet").classList.contains("on"), was=B().classList.contains("ss");
   if(on&&!was){ y0=scrollY; id0=cur.songId; B().classList.add("ss"); const b=mark(); if(b) b.scrollIntoView({block:"center"}); else document.querySelector(".app").scrollTop=0 }
   else if(!on&&was){ B().classList.remove("ss"); mark(); scrollTo(0,y0); const b=tab==="songs"&&cur.songId!==id0&&item(); if(b) b.scrollIntoView({block:"center"}) }
-  else if(on) mark() }
-document.addEventListener("DOMContentLoaded",()=>{ const o=new MutationObserver(upd); o.observe(E("songSheet"),{attributes:true,attributeFilter:["class"]}); o.observe(E("sv-title"),{childList:true}); o.observe(E("songlist"),{childList:true}); let w=innerWidth; addEventListener("resize",()=>{ upd(); if(w!==innerWidth){ w=innerWidth; const b=mark(); if(b) b.scrollIntoView({block:"center"}) } }) }) }
+  else if(on) mark();
+  const ed=on&&E("editSheet").classList.contains("on")&&!E("setSheet").classList.contains("on"); if(ed&&!B().classList.contains("ss-ed")&&selMode) exitSel(); B().classList.toggle("ss-ed",ed) }
+/* Засаж байхад баганаас өөр дуу дарвал: эхлээд засварыг хадгалж хаагаад, дараа нь тэр дууг нээнэ. Удаан дарж сонгох нь түр хаалттай */
+let next=null, busy=false; const edOn=e=>B().classList.contains("ss-ed")&&e.target.closest("#songlist");
+document.addEventListener("pointerdown",e=>{ if(edOn(e)) e.stopPropagation() },true);
+document.addEventListener("click",async e=>{ if(!edOn(e)) return; const b=e.target.closest("[data-song]"); if(!b) return; e.stopPropagation(); next=b.dataset.song; if(busy) return; busy=true;
+  try{ await finishEditing(); if(!E("editSheet").classList.contains("on")&&next!==cur.songId) openSong(next) }finally{ busy=false } },true);
+document.addEventListener("DOMContentLoaded",()=>{ const o=new MutationObserver(upd); o.observe(E("songSheet"),{attributes:true,attributeFilter:["class"]}); for(const i of ["editSheet","setSheet"]) o.observe(E(i),{attributes:true,attributeFilter:["class"]}); o.observe(E("sv-title"),{childList:true}); o.observe(E("songlist"),{childList:true}); let w=innerWidth; addEventListener("resize",()=>{ upd(); if(w!==innerWidth){ w=innerWidth; const b=mark(); if(b) b.scrollIntoView({block:"center"}) } }) }) }

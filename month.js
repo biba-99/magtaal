@@ -1,5 +1,6 @@
-/* Сарын дүгнэх яриа. Firebase дээр kind:"year" + body.mo ("2027-01") хэлбэрээр хадгална: жилийн ярианы харах, унших эрх хэвээрээ үйлчилнэ, шинэ дүрэм шаардахгүй */
-const MO_EN={"Сарын дүгнэх яриа":"Monthly review chat","Сар бүрийн эцэст 2 минут бодоод илгээнэ.":"Two minutes at the end of each month.","Аль сар?":"Which month?","Энэ сар танд ямар байв?":"How was this month for you?","Сайхан байсан":"Good","Дундаж":"So-so","Хүнд байсан":"Hard","Цаг чөлөө":"Some time off","Үйлчлэлд тань юу сайхан болов?":"What went well in your serving?","Юу хэцүү байв?":"What was hard?","Өнгөрсөн сард сонгосон алхмаа хийсэн үү?":"Did you take the step you chose last month?","Хийсэн":"Done","Зарим нь":"Partly","Амжаагүй":"Not yet","Ирэх сард ахих нэг алхам":"One step to grow in next month","Ирэх сарын үйлчлэл танд зүгээр юу?":"Is next month's serving load okay for you?","Зүгээр":"Okay","Нэмж үйлчилж чадна":"I can serve more","Багасгамаар байна":"I'd like less","Амармаар байна":"I'd like to rest","Ахлагчид хэлэх зүйл, залбирлын сэдэв (заавал биш)":"Anything for the leader, prayer needs (optional)","Уулзаж ярилцсан":"Met and talked","Нэг магтаал хэлсэн":"Gave one word of praise","Дараагийн алхмыг нь тохирсон":"Agreed on the next step","Таны сонгосон алхам":"The step you chose","Сарын дүгнэлт гаргах":"Create monthly summary","Сарын дүгнэлт":"Monthly summary","Энэ сар ямар байв":"How the month was","Ирэх сарын үйлчлэл":"Next month's serving","Өнгөрсөн сарын алхам":"Last month's step","Юу сайхан болов":"What went well","Юу хэцүү байв":"What was hard","Ирэх сарын алхам":"Next step","Ахлагчид хэлсэн зүйл":"Notes for the leader","Энэ сард илгээсэн маягт алга.":"No forms for this month.","Зөвхөн энэ маягтыг унших эрхтэй хүнд харагдана.":"Only people allowed to read this form can see it.","Жилийн, сарын дүгнэх яриа":"Yearly and monthly review chats"};
+/* Сарын дүгнэх яриа: kind:"month" + body.mo ("2027-01"). Харах, унших эрх нь жилийн яриаг дагахгүй, тусдаа.
+   Өмнө нь kind:"year" гэж хадгалсныг эзэмшигчийн апп "month" болгож зөөнө */
+const MO_EN={"🗓 Сарын дүгнэх яриа унших":"🗓 Read monthly reviews","Сарын дүгнэх яриа":"Monthly review chat","Сар бүрийн эцэст 2 минут бодоод илгээнэ.":"Two minutes at the end of each month.","Аль сар?":"Which month?","Энэ сар танд ямар байв?":"How was this month for you?","Сайхан байсан":"Good","Дундаж":"So-so","Хүнд байсан":"Hard","Цаг чөлөө":"Some time off","Үйлчлэлд тань юу сайхан болов?":"What went well in your serving?","Юу хэцүү байв?":"What was hard?","Өнгөрсөн сард сонгосон алхмаа хийсэн үү?":"Did you take the step you chose last month?","Хийсэн":"Done","Зарим нь":"Partly","Амжаагүй":"Not yet","Ирэх сард ахих нэг алхам":"One step to grow in next month","Ирэх сарын үйлчлэл танд зүгээр юу?":"Is next month's serving load okay for you?","Зүгээр":"Okay","Нэмж үйлчилж чадна":"I can serve more","Багасгамаар байна":"I'd like less","Амармаар байна":"I'd like to rest","Ахлагчид хэлэх зүйл, залбирлын сэдэв (заавал биш)":"Anything for the leader, prayer needs (optional)","Уулзаж ярилцсан":"Met and talked","Нэг магтаал хэлсэн":"Gave one word of praise","Дараагийн алхмыг нь тохирсон":"Agreed on the next step","Таны сонгосон алхам":"The step you chose","Сарын дүгнэлт гаргах":"Create monthly summary","Сарын дүгнэлт":"Monthly summary","Энэ сар ямар байв":"How the month was","Ирэх сарын үйлчлэл":"Next month's serving","Өнгөрсөн сарын алхам":"Last month's step","Юу сайхан болов":"What went well","Юу хэцүү байв":"What was hard","Ирэх сарын алхам":"Next step","Ахлагчид хэлсэн зүйл":"Notes for the leader","Энэ сард илгээсэн маягт алга.":"No forms for this month.","Зөвхөн энэ маягтыг унших эрхтэй хүнд харагдана.":"Only people allowed to read this form can see it.","Жилийн, сарын дүгнэх яриа":"Yearly and monthly review chats"};
 let moEn=false, moCur="", moAnon=false;
 function moT(s){ if(!moEn){ moEn=true; for(const k in MO_EN) if(I18N[k]===undefined) I18N[k]=MO_EN[k] } return typeof ysTr==="function"?ysTr(s):tr(s) }
 const moKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
@@ -10,7 +11,7 @@ const moLbl=m=>{ const [y,k]=String(m).split("-"); return LANG==="en"?`${y}.${k}
 /* Өөрийн өмнөх сард сонгосон алхам */
 function moStep(mo){ const em=myEmail(), L=fmSubs.filter(x=>x.kind==="month"&&(mode!=="db"||x.by===em)).map(x=>fmP(x.body)).filter(b=>b.e&&b.mo<mo).sort((a,b)=>b.mo.localeCompare(a.mo)); return L[0]&&L[0].mo>=moPrev(mo,2)?L[0].e:"" }
 function moInit(){
-  Object.defineProperty(FM_KINDS,"month",{enumerable:false,value:{i:"🗓",t:"Сарын дүгнэх яриа",s:"Сар бүрийн эцэст 2 минут бодоод илгээнэ.",
+  FM_KINDS.month={i:"🗓",t:"Сарын дүгнэх яриа",s:"Сар бүрийн эцэст 2 минут бодоод илгээнэ.",
    get f(){ const c=moKey(new Date()); return [
     ["mo","Аль сар?","one",[moPrev(c),c]],
     ["a","Энэ сар танд ямар байв?","one",["Сайхан байсан","Дундаж","Хүнд байсан"]],
@@ -21,9 +22,13 @@ function moInit(){
     ["f","Ирэх сарын үйлчлэл танд зүгээр юу?","one",["Зүгээр","Нэмж үйлчилж чадна","Багасгамаар байна","Амармаар байна"]],
     ["g","Бид юугаар туслах вэ?","many",["Хичээл","Зөвлөгч","Видео хичээл","Хамт дасгал хийх","Цаг чөлөө"]],
     ["h","Ахлагчид хэлэх зүйл, залбирлын сэдэв (заавал биш)","long"]] },
-   lead:["Уулзаж ярилцсан","Нэг магтаал хэлсэн","Дараагийн алхмыг нь тохирсон"]}}); moT("Аль сар?");
+   lead:["Уулзаж ярилцсан","Нэг магтаал хэлсэн","Дараагийн алхмыг нь тохирсон"]};
+  for(const k of ["year","rest","listen"]){ const v=FM_KINDS[k]; delete FM_KINDS[k]; FM_KINDS[k]=v } /* дараалал: сар, жил */
 }
-const moFix=()=>{ if(!FM_KINDS.month) moInit(); fmSubs.forEach(x=>{ if(x.kind==="year"&&String(x.body).includes('"mo":"')) x.kind="month" }) };
+const moMoved=new Set();
+function moFix(){ moT("Аль сар?"); const em=myEmail(); fmSubs.forEach(x=>{ if(x.kind!=="year"||!String(x.body).includes('"mo":"')) return; x.kind="month";
+    if(mode==="db"&&isOwner&&!moMoved.has(x.id)){ moMoved.add(x.id); fmPut("formSub",x.id,{kind:"month"},true).catch(()=>{}) } });
+  if(mode==="db"&&!fmRd("month")) fmSubs=fmSubs.filter(x=>x.kind!=="month"||x.by===em) }
 /* Маягт бөглөх: өмнөх алхам байхгүй бол «хийсэн үү» асуултыг гаргахгүй */
 function moBody(d){ const F=FM_KINDS.month.f; if(!F[0][3].includes(d.mo)) d.mo=moDef(); const st=moStep(d.mo); if(!st) delete d.d;
   return F.filter(f=>f[0]!=="d"||st).map(f=>fmField(f,d[f[0]])+(f[0]==="d"?`<div class="help" style="margin:6px 0 0">${moT("Таны сонгосон алхам")}: <b data-noi18n>${esc(st)}</b></div>`:"")).join("") }
@@ -33,7 +38,7 @@ const moBtn=()=>fmSubs.some(x=>x.kind==="month")?`<button class="btn" style="wid
 function moData(mo){
   const m=new Map(); fmSubs.filter(x=>x.kind==="month").map(x=>({x,b:fmP(x.body)})).filter(q=>q.b.mo===mo).sort((a,b)=>(a.x.createdAt||0)-(b.x.createdAt||0)).forEach(q=>m.set(q.x.by||low(q.x.name),q));
   const R=[...m.values()].map(({x,b})=>({by:x.by||"",name:String(subWho(x)||"?").trim(),b})).sort((a,b)=>a.name.localeCompare(b.name,"mn"));
-  const miss=fmWho()?people().filter(p=>p.ed&&nowOk(p.mail,"year")&&!R.some(r=>r.by===p.mail||sameNm(r.name,p.name))).map(p=>p.name):[];
+  const miss=fmWho()?people().filter(p=>p.ed&&nowOk(p.mail,"month")&&!R.some(r=>r.by===p.mail||sameNm(r.name,p.name))).map(p=>p.name):[];
   const vals=(r,k)=>[].concat(r.b[k]||[]).filter(Boolean), opt=k=>FM_KINDS.month.f.find(f=>f[0]===k)[3];
   const count=(k,t,e)=>({t,e,rows:opt(k).map(v=>[v,R.filter(r=>vals(r,k).includes(v)).map(r=>r.name)]).filter(q=>q[1].length)});
   const says=(k,t,e)=>({t,e,says:R.map(r=>[r.name,vals(r,k).join(", ")]).filter(q=>q[1])});
@@ -42,7 +47,7 @@ function moData(mo){
 }
 const moSays=p=>moAnon?[...p.says].sort((a,b)=>a[1].localeCompare(b[1],"mn")):p.says;
 function openMonthSum(){
-  if(!fmRd("year")) return; const M=[...new Set(fmSubs.filter(x=>x.kind==="month").map(x=>fmP(x.body).mo))].filter(Boolean).sort().reverse().slice(0,12); if(!M.includes(moCur)) moCur=M[0]||moDef();
+  if(!fmRd("month")) return; const M=[...new Set(fmSubs.filter(x=>x.kind==="month").map(x=>fmP(x.body).mo))].filter(Boolean).sort().reverse().slice(0,12); if(!M.includes(moCur)) moCur=M[0]||moDef();
   const box=document.getElementById("modalBox"), top=document.getElementById("mo-sum")?box.scrollTop:0, D=moData(moCur), n=D.R.length, sm="color:var(--muted);font-size:13px";
   const H=p=>`<h3 style="margin:20px 0 6px;font-size:16px">${p.e} ${moT(p.t)}</h3>`;
   const part=p=>p.says?(p.says.length?H(p)+moSays(p).map(q=>`<div style="padding:8px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px">${moAnon?"":`<b data-noi18n>${esc(q[0])}</b>`}<div data-noi18n style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(q[1])}</div></div>`).join(""):"")

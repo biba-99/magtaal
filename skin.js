@@ -91,3 +91,19 @@ const kaHtml=()=>`<div class="st-ntfy" data-noi18n><label style="display:flex;al
 const kaPaint=()=>{ const m=document.getElementById("ka-m"); if(m) m.textContent=kaMsg() };
 document.addEventListener("change",async e=>{ if(e.target.id!=="ka-sw") return; kaOn=e.target.checked; try{ localStorage.setItem(KA_LS,kaOn?"1":"0") }catch(x){} if(kaOn) await kaTry(); else if(kaL) await kaL.release(); kaPaint() });
 document.addEventListener("click",()=>{ if(kaOn&&!kaL) kaTry().then(kaPaint) }); document.addEventListener("visibilitychange",kaTry); kaTry();
+/* 💻 Том дэлгэц (iPad, laptop): дуу нээхэд дууны сан зүүн талд багана болж үлдэнэ. Утсанд өөрчлөлтгүй */
+{ const W=matchMedia("(min-width:740px)"), B=()=>document.body, E=i=>document.getElementById(i); let y0=0, id0=null;
+const st=document.createElement("style"); st.textContent=`body.ss{--ssw:clamp(270px,32vw,380px);overflow:hidden}
+body.ss .app{position:fixed;left:0;top:0;bottom:0;width:var(--ssw);max-width:none;margin:0;padding:0 14px 24px;overflow:hidden auto;overscroll-behavior:contain;border-right:1px solid var(--line)}
+body.ss .view{display:none!important}body.ss #v-songs{display:block!important}body.ss :is(.tabs,.fab,.app .status){display:none!important}
+body.ss header.top{position:static}body.ss .qrow{position:sticky;top:0;z-index:4;background:var(--bg);padding:8px 0}
+body.ss #songSheet{left:var(--ssw)}body.ss #songSheet .mt{left:var(--ssw)}
+body.ss #selBtn{display:none!important}[data-skin=book] body.ss #songlist .item{padding-left:12px;padding-right:8px}body.ss .selbar{right:auto;width:calc(var(--ssw) - 24px);bottom:12px}body.ss.sel-on #songlist{padding-bottom:130px}
+body.ss #songlist .item.now{background:var(--accent-soft);box-shadow:inset 4px 0 0 var(--accent)}`; document.head.append(st);
+const big=()=>W.matches&&Math.min(screen.width,screen.height)>=600, item=()=>[...document.querySelectorAll("#songlist [data-song]")].find(b=>b.dataset.song===cur.songId);
+function mark(){ document.querySelectorAll("#songlist .now").forEach(b=>{ b.classList.remove("now"); b.removeAttribute("aria-current") }); const b=B().classList.contains("ss")&&item(); if(b){ b.classList.add("now"); b.setAttribute("aria-current","true") } return b }
+function upd(){ const on=big()&&E("songSheet").classList.contains("on"), was=B().classList.contains("ss");
+  if(on&&!was){ y0=scrollY; id0=cur.songId; B().classList.add("ss"); const b=mark(); if(b) b.scrollIntoView({block:"center"}); else document.querySelector(".app").scrollTop=0 }
+  else if(!on&&was){ B().classList.remove("ss"); mark(); scrollTo(0,y0); const b=tab==="songs"&&cur.songId!==id0&&item(); if(b) b.scrollIntoView({block:"center"}) }
+  else if(on) mark() }
+document.addEventListener("DOMContentLoaded",()=>{ const o=new MutationObserver(upd); o.observe(E("songSheet"),{attributes:true,attributeFilter:["class"]}); o.observe(E("sv-title"),{childList:true}); o.observe(E("songlist"),{childList:true}); let w=innerWidth; addEventListener("resize",()=>{ upd(); if(w!==innerWidth){ w=innerWidth; const b=mark(); if(b) b.scrollIntoView({block:"center"}) } }) }) }

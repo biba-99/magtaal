@@ -2,7 +2,9 @@
    editors/{gmail} — зөвшөөрөгдсөн хүмүүс: яриа, маягтыг хэнд харуулахыг зөвхөн эндээс сонгоно
    team/{gmail} — {mid, name, talk, forms[]}: тухайн хүнд аль нь харагдахыг зөвхөн эзэмшигч сонгоно
    members/{id}.email — гишүүний Gmail */
-const FORM_DEF=["ready","year","rest"];
+const FORM_DEF=["ready","month","year","rest"];
+/* mo:1 — сарын, жилийн яриаг тусад нь сонгосон бүртгэл. Хуучин бүртгэлд жилийнх нь харагддаг хүнд сарынх нь ч харагдана */
+const teamForms=d=>{ const f=d.forms||FORM_DEF; return d.mo||!f.includes("year")||f.includes("month")?f:[...f,"month"] };
 let teamM=new Map(), myTeam=null, teamUn=null;
 const okMail=x=>/^[^@\s\/]+@[^@\s\/]+\.[a-z]+$/.test(x), low=x=>String(x||"").trim().toLowerCase();
 
@@ -13,10 +15,10 @@ function watchTeam(){
     :c.doc(myEmail()).onSnapshot(d=>{ myTeam=d.exists?d.data():null; renderForms() },()=>{}) }catch(e){}
 }
 /* Зөвшөөрөл: team бүртгэлтэй бол түүгээр, бүртгэлгүй засах эрхтэй хүнд анхны тохиргоогоор */
-function allowed(d,ed,k){ return d?(k==="talk"?d.talk!==false:(d.forms||FORM_DEF).includes(k)):!!ed&&k!=="listen"&&!!vis.editor[k==="talk"?"talk":"forms"] }
+function allowed(d,ed,k){ return d?(k==="talk"?d.talk!==false:teamForms(d).includes(k)):!!ed&&k!=="listen"&&!!vis.editor[k==="talk"?"talk":"forms"] }
 function iSee(k){ return perm(k==="talk"?"talk":"r_"+k)||(!!me&&allowed(myTeam,isEditor,k)) }
 const nowOk=(mail,k)=>allowed(teamM.get(mail)||null,state.editors.has(mail),k);
-const teamDoc=(mail,x)=>({at:Date.now(),talk:nowOk(mail,"talk"),forms:Object.keys(FM_KINDS).filter(k=>nowOk(mail,k)),...x});
+const teamDoc=(mail,x)=>({at:Date.now(),mo:1,talk:nowOk(mail,"talk"),forms:Object.keys(FM_KINDS).filter(k=>nowOk(mail,k)),...x});
 
 /* Гишүүний Gmail: бүртгэлээс нь, байхгүй бол ижил нэртэй засах эрхтэй хүнээс */
 function mailOf(m){ if(!m) return ""; if(m.email) return m.email; const n=low(m.name); if(n) for(const [e,x] of state.editors) if(low(x.name)===n) return e; return "" }
@@ -24,7 +26,7 @@ function teamList(){ const g=m=>(m.groups||[]).includes(SCHED_GROUP)?0:1; return
 function memberOpts(cur){ const L=teamList(), o=([i,m])=>`<option value="${esc(i)}" ${i===cur?"selected":""}>${esc(m.name||"")}</option>`, inG=x=>(x[1].groups||[]).includes(SCHED_GROUP), B=L.filter(x=>!inG(x));
   return `<option value="">${tr("— Багаас сонгох —")}</option>${L.filter(inG).map(o).join("")}${B.length?`<optgroup label="${tr("Бусад")}">${B.map(o).join("")}</optgroup>`:""}` }
 /* Сонгох жагсаалт: зөвшөөрөгдсөн хүмүүс. Эрх нь хасагдсан ч харах эрх үлдсэн хүн байвал хасаж болохоор мөн гарна */
-const noneLeft=d=>d.talk===false&&!(d.forms||FORM_DEF).length;
+const noneLeft=d=>d.talk===false&&!teamForms(d).length;
 function people(){ const own=myEmail(), P=[...state.editors].map(([mail,x])=>({mail,name:nameOf(mail)||x.name||mail,ed:true}));
   for(const [mail,d] of teamM) if(!state.editors.has(mail)&&!noneLeft(d)) P.push({mail,name:nameOf(mail)||d.name||mail,ed:false});
   return P.filter(p=>p.mail!==own).sort((a,b)=>b.ed-a.ed||a.name.localeCompare(b.name,"mn")) }
@@ -36,14 +38,14 @@ function teamSync(mid,prev,data){
   if(mode!=="db"||!(perm("vis")||perm("admin"))) return Promise.resolve();
   const a=(prev&&prev.email)||"", b=(data&&data.email)||"", own=myEmail(), c=fdb.collection("team"), W=[];
   if(b&&b!==own){ const cur=teamM.get(b), old=a!==b&&teamM.get(a), src=cur||old, ed=state.editors.has(b);
-    if((src||ed)&&(!cur||cur.mid!==mid||cur.name!==data.name)) W.push(c.doc(b).set(src?{at:Date.now(),talk:src.talk!==false,forms:src.forms||FORM_DEF,mid,name:data.name}:teamDoc(b,{mid,name:data.name}))) }
+    if((src||ed)&&(!cur||cur.mid!==mid||cur.name!==data.name)) W.push(c.doc(b).set(src?{at:Date.now(),mo:1,talk:src.talk!==false,forms:teamForms(src),mid,name:data.name}:teamDoc(b,{mid,name:data.name}))) }
   if(a&&a!==b&&![...state.members].some(([i,m])=>i!==mid&&m.email===a)&&teamM.has(a)) W.push(c.doc(a).delete());
   const ed=b&&state.editors.get(b); if(ed&&!ed.name&&canPermOf(b)) W.push(fdb.collection("editors").doc(b).set({name:data.name},{merge:true}));
   return Promise.all(W).catch(()=>toast(tr("Хадгалж чадсангүй")));
 }
 
 /* ---------- Хэнд харагдах ---------- */
-const whoTitle=k=>k==="talk"?"☕ "+tr("Мөргөлийн дараах яриа"):k==="year"&&typeof moT==="function"?"🌤 "+moT("Жилийн, сарын дүгнэх яриа"):FM_KINDS[k].i+" "+tr(FM_KINDS[k].t);
+const whoTitle=k=>k==="talk"?"☕ "+tr("Мөргөлийн дараах яриа"):FM_KINDS[k].i+" "+tr(FM_KINDS[k].t);
 function whoBtn(k){ const P=people(), n=P.filter(p=>nowOk(p.mail,k)).length;
   return `<button class="btn small" data-who="${k}" style="margin:0 0 6px;align-self:flex-start">👁 ${!n?tr("Зөвхөн танд харагдана"):n===P.length?`${tr("Зөвшөөрөгдсөн бүх хүнд харагдана")} (${n})`:`${n} ${tr("хүнд харагдана")}`} ▾</button>` }
 function openWho(k){

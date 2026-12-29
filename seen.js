@@ -22,7 +22,7 @@ function snPaint(){
 document.addEventListener("DOMContentLoaded",()=>{
   const t=renderTeam; renderTeam=function(){ t(); try{ snPaint(); if(tab==="team") snLoad() }catch(e){ console.warn("seen",e) } };
   const a=renderAuth; renderAuth=function(){ a(); if(!isOwner) snD=null; snSoon() };
-  const o=openSettings; openSettings=function(k){ o(k); setTimeout(()=>{ const g=document.getElementById("pn-box"); if(g&&me&&!isOwner) g.insertAdjacentHTML("afterend",`<div class="help" data-noi18n style="margin:6px 0 0">${oL("Апп-д сүүлд орсон өдөр, мэдэгдэл асаасан эсэх нь тань багийн ахлагчид харагдана.","Your team leader can see the day you last opened the app and whether your notifications are on.")}</div>`) }) };
+  const o=openSettings; openSettings=function(k){ o(k); setTimeout(()=>{ const g=document.getElementById("pn-box"); if(g&&me&&!isOwner) g.insertAdjacentHTML("afterend",`<div class="help" data-noi18n style="margin:6px 0 0">${oL("Апп-д сүүлд орсон өдөр, мэдэгдэл асаасан эсэх тань багийн ахлагчид харагдана.","Your team leader can see the day you last opened the app and whether your notifications are on.")}</div>`) }) };
   document.addEventListener("click",e=>{ if(e.target.closest('.tabs [data-tab="team"]')) setTimeout(snLoad) });
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") snSoon() }); snSoon();
 });

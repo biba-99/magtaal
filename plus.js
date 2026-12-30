@@ -12,6 +12,19 @@ function plMine(){
     const f=r=>mid&&r.mid?r.mid===mid:L.has(low(r.name)); if(Y.some(f)) return f }
   const p=low(plPick()); return p&&Y.some(r=>low(r.name)===p)?r=>low(r.name)===p:null;
 }
+/* Хуваарьтай холбогдоогүй хаяг: нэвтрэх Gmail нь гишүүний бүртгэлд ч, хуваарийн нэрэнд ч таараагүй хүн. Ахлагч нэг удаа холбоход л болно */
+function plLoose(){
+  const R=[...schedDocs].filter(([k])=>/^\d{4}$/.test(k)&&k>=plNow().slice(0,4)).flatMap(([,D])=>D.rows||[]); if(!R.length) return [];
+  return [...state.editors].filter(([em,x])=>{ const mid=(teamM.get(em)||{}).mid||([...state.members].find(([,m])=>m.email===em)||[])[0]||"", n=names.get(em)||{}, L=new Set([n.name,...(n.old||[]),(teamM.get(em)||{}).name,x.name].map(low).filter(Boolean)); return !R.some(r=>mid&&r.mid?r.mid===mid:L.has(low(r.name))) }).map(([em,x])=>[em,nameOf(em)||x.name||""]);
+}
+function plLinkPaint(){
+  const old=$p("pl-lk"); if(old) old.remove(); if(mode!=="db"||!isOwner||!canSee("sched")||!schedDocs.size) return; const L=plLoose(), at=document.querySelector("#teamlist [data-shreq]"); if(!L.length||!at) return;
+  const W=new Map(); [...schedDocs].filter(([k])=>/^\d{4}$/.test(k)&&k>=plNow().slice(0,4)).forEach(([,D])=>(D.rows||[]).forEach(r=>{ const n=(r.name||"").trim(), m=r.mid&&state.members.has(r.mid)?r.mid:([...state.members].find(([,m])=>low(m.name)===low(n))||[])[0]; if(n&&m&&!state.members.get(m).email) W.set(m,n) }));
+  at.closest(".row").insertAdjacentHTML("afterend",`<details class="pl-c" id="pl-lk" data-noi18n style="margin-top:10px"><summary><span style="flex:1">🔗 ${oL("Хуваарьтай холбогдоогүй хаяг","Accounts not linked to the schedule")}</span><b>${L.length}</b></summary><div class="help" style="margin:8px 0">${oL("Нэрийг нь нэг удаа сонгоход үүрэг, checklist, сануулга нь дараа нь өөрөө холбогдоно. Хуваарьт үйлчилдэггүй хүнийг хэвээр нь үлдээнэ.","Pick their name once; role, checklist and reminders then link by themselves. Leave people who do not serve.")}</div>${L.map(([em,n])=>`<label style="display:block;margin:8px 0"><small>${n?`<b>${esc(n)}</b> · `:""}${esc(em)}</small><select class="in" data-pllk="${esc(em)}" style="width:100%;margin-top:4px"><option value="">${oL("— Хуваарь дээрх нэр —","— Name on the schedule —")}</option>${[...W].map(([m,x])=>`<option value="${esc(m)}">${esc(x)}</option>`).join("")}</select></label>`).join("")}</details>`);
+  const b=$p("pl-lk"); b.open=plLkOpen; b.ontoggle=()=>plLkOpen=b.open;
+  b.onchange=e=>{ const s=e.target.closest("[data-pllk]"), m=s&&s.value&&state.members.get(s.value); if(!m||offNeed()) return; save("members",s.value,{...m,email:s.dataset.pllk}); toast(oL("Холболоо: ","Linked: ")+(m.name||"")) };
+}
+let plLkOpen=false;
 /* Тухайн хүний үйлчлэх өдрүүд: ДаСэ сар, сарын өөрчлөлт, баярын өдрийг тооцно */
 function plDuty(who,from,to){
   const out=[]; if(!who) return out;
@@ -25,11 +38,10 @@ function plDuty(who,from,to){
 let plOpen=false, plSig="";
 const plWhen=iso=>{ const n=Math.round((new Date(iso+"T00:00")-new Date(plNow()+"T00:00"))/864e5); return n===0?oL("Өнөөдөр","Today"):n===1?oL("Маргааш","Tomorrow"):oL(n+" хоногийн дараа","in "+n+" days") };
 function plCard(){
-  const v=$p("v-songs"); if(!v) return; let b=$p("pl-my"); const show=mode!=="loading"&&canSee("sched")&&schedDocs.size, who=show&&plMine(), ask=show&&!who&&mode==="db"&&!!me&&isEditor&&plPick()!=="-";
-  if(!who&&!ask){ if(b) b.remove(); return }
+  const v=$p("v-songs"); if(!v) return; let b=$p("pl-my"); const show=mode!=="loading"&&canSee("sched")&&schedDocs.size, who=show&&plMine();
+  if(!who){ if(b) b.remove(); return }
   if(!b){ b=document.createElement("div"); b.id="pl-my"; b.dataset.noi18n="1"; v.prepend(b) }
-  if(ask){ b.innerHTML=`<div class="pl-c"><div class="row"><span style="flex:1">🎵 ${oL("Хуваарь дээрх нэрээ сонговол үйлчлэх өдрөө эндээс харна.","Pick your name on the schedule to see your serving days here.")}</span><button class="btn small primary" data-pl="pick">${oL("Сонгох","Pick")}</button><button class="btn ghost small" data-pl="no" aria-label="${oL("Хаах","Close")}">✕</button></div></div>`; return }
-  const L=plDuty(who,plNow()), d=L[0], own=!(mode==="db"&&me)||!!plPick();
+  const L=plDuty(who,plNow()), d=L[0], own=!(mode==="db"&&me);
   if(!d){ b.innerHTML=`<div class="pl-c">🎵 ${oL("Энэ жилийн хуваарьт танд үйлчлэх өдөр үлдээгүй байна.","You have no more serving days on the schedule.")}</div>`; return }
   const sets=visSets().filter(([,s])=>s.date===d.iso);
   const h=`<details class="pl-c" id="pl-d" ${plOpen?"open":""}><summary><span class="pl-i">🎵</span><span style="flex:1;min-width:0"><small>${oL("Миний дараагийн үйлчлэл","My next service")}</small><b>${plMD(d.iso)}, ${plDay(d.iso)}${d.sp?" · "+esc(tr(d.sp)):""}</b><small>${esc(d.roles.join(", "))}</small></span><span class="pl-w">${plWhen(d.iso)}</span></summary>
@@ -202,7 +214,7 @@ function plStart(){
   /* Өнгөрсөн өдрийн жагсаалтыг шинэ долоо хоногт дахин ашиглах: хуучин дуунуудыг нь үлдээнэ */
   const $w=save; save=async function(c,id,d){ if(c==="sets"&&canSaveCol(c)){ const o=serverSets.get(id); if(o&&o.date<plNow()&&Date.now()-(o.updatedAt||0)>432e5&&(o.date!==d.date||plIds(o).join()!==plIds(d).join())) plPutGone(plKeep(id,o)) } return $w(c,id,d) };
   const $u=applyAutoSun; applyAutoSun=function(){ const n=thisSundayIso(); state.sets.forEach((s,id)=>{ if(s&&s.autoSun&&s.date&&s.date<n){ const k=plKeep(id,s); if(k) plRoll.set(...k) } }); $u(); if(plRoll.size) plRollGo() }; setInterval(plRollGo,5000);
-  const $t=renderTeam; renderTeam=function(){ $t(); try{ plCard(); plSubPaint(); if(canSee("sched")&&schedDocs.size&&!$p("pl-pk")){ const r=document.querySelector("#teamlist [data-shreq]"); if(r) r.insertAdjacentHTML("afterend",`<button class="btn small" id="pl-pk" data-pl="pick" data-noi18n>🎵 ${oL("Миний үйлчлэл","My services")}</button>`) } const s=JSON.stringify([plNm(),plDays()]); if(s!==plSig){ plSig=s; pnSoon() } }catch(e){ console.warn("plus",e) } };
+  const $t=renderTeam; renderTeam=function(){ $t(); try{ plCard(); plSubPaint(); plLinkPaint(); const s=JSON.stringify([plNm(),plDays()]); if(s!==plSig){ plSig=s; pnSoon() } }catch(e){ console.warn("plus",e) } };
   const $s=saveSched; saveSched=async function(d,yr){ const r=await $s(d,yr); if((yr||"")!=="encounter") plTell(); return r };
   const $v=renderSongView; renderSongView=function(){ $v(); const s=state.songs.get(cur.songId); if(!s) return; vcView(s); const m=$p("sv-meta"); let h=$p("sv-hist"); if(!h){ h=document.createElement("div"); h.id="sv-hist"; h.className="meta"; h.dataset.noi18n="1"; m.after(h) } h.style.display=visSets().length?"":"none"; h.textContent="🕘 "+plHTx(plHist().get(cur.songId)); const x=$p("mt-b"); if(x) x.textContent="♩ "+oL("Метроном","Metronome") };
   const $a=renderEdAudio; renderEdAudio=function(){ $a(); vcEd() };

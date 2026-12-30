@@ -2,6 +2,9 @@
    илгээгч (Supabase «push» → news) 09–21 цагийн хооронд өөрөө олж уншаад, мэдэгдэл асаасан бүх хүнд НЭГ удаа илгээнэ.
    Жижиг засварт мөр нэмэхгүй. Доорх хэсэг цэвэр JSON байх ёстой. t — мэдэгдэл дээр гарах богино бичвэр, l — жагсаалт */
 const NEWS=/*NEWS*/[
+{"id":"n20261231","d":"2026-12-31","t":"✅ Бэлтгэлийн checklist нэмэгдлээ. Баг → Хуваарь хэсгээс үүргийнхээ жагсаалтыг нээж, бэлдсэнээ тэмдэглээрэй. Тэмдэглэснийг тань багийн ахлагч харна. Үйлчлэх өдрийн 9:00-д апп сануулна.","te":"✅ A preparation checklist is here. Open the list for your role in Team → Schedule and tick what is ready. Your team leader can see what you tick. The app reminds you at 9:00 on serving days.",
+"l":["✅ Бэлтгэлийн checklist нэмэгдлээ. Баг → Хуваарь хэсгээс үүргийнхээ жагсаалтыг нээж, бэлдсэнээ тэмдэглээрэй. Тэмдэглэснийг тань багийн ахлагч харна. Үйлчлэх өдрийн 9:00-д апп сануулна."],
+"le":["✅ A preparation checklist is here. Open the list for your role in Team → Schedule and tick what is ready. Your team leader can see what you tick. The app reminds you at 9:00 on serving days."]},
 {"id":"n20261230b","d":"2026-12-30","t":"🙏 «Санал хүсэлт» хэсэгт залбирлын хүсэлтээ илгээж болдог боллоо. Зөвхөн ахлагч уншина.","te":"🙏 You can now send a prayer request under «Feedback». Only the leader reads it.",
 "l":["🙏 «Санал хүсэлт» хэсэгт залбирлын хүсэлтээ илгээж болдог боллоо. Зөвхөн ахлагч уншина."],
 "le":["🙏 You can now send a prayer request under «Feedback». Only the leader reads it."]},

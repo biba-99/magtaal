@@ -33,10 +33,13 @@ self.addEventListener("fetch",e=>{
 /* 🔔 Мэдэгдэл: апп хаалттай үед ирнэ. Дүрсэн дээрх улаан тоог нэмэгдүүлнэ (апп нээхэд push.js тэглэнэ) */
 const NOTE="magtaal-note", NK=PAGE+"badge-n";
 async function bump(){ const c=await caches.open(NOTE), r=await c.match(NK), n=(r?parseInt(await r.text())||0:0)+1; await c.put(NK,new Response(String(n))); try{ if(self.navigator.setAppBadge) await self.navigator.setAppBadge(n) }catch(e){} }
+/* Нүүр хуудасны «Мэдэгдэл»-д (feed.js) зориулж утсан дээр л хадгална: сүүлийн 30 */
+let logq=Promise.resolve(); async function keep(d){ const c=await caches.open(NOTE), k=PAGE+"note-log", r=await c.match(k); let L=[]; try{ L=r?await r.json():[] }catch(e){} L.unshift({t:d.t,id:d.id||"",c:d.c||"",h:d.title||"",b:d.body||"",at:Date.now()}); await c.put(k,new Response(JSON.stringify(L.slice(0,30)))) }
 self.addEventListener("push",e=>e.waitUntil((async()=>{
   let d={}; try{ d=e.data.json() }catch(x){} const w=await self.clients.matchAll({type:"window",includeUncontrolled:true}), look=w.some(x=>x.visibilityState==="visible"&&x.focused);
   await self.registration.showNotification(d.title||"Магтаалын баг",{body:d.body||"",icon:PAGE+"icon-192.png",tag:(d.c||"")+"|"+(d.t==="talk"?"talk":(d.t||"")+"|"+(d.id||"")),renotify:true,data:{u:d.url||PAGE,t:d.t||"",id:d.id||""}});
   if(!look) await bump();
+  if(["sch","book","ans"].includes(d.t)){ await (logq=logq.then(()=>keep(d)).catch(()=>{})); w.forEach(x=>x.postMessage({log:1})) }
 })()));
 self.addEventListener("notificationclick",e=>{ e.notification.close(); const d=e.notification.data||{}, u=String(d.u||"").startsWith(PAGE)?d.u:PAGE, key=x=>{ const y=new URL(x); return y.origin+y.pathname.replace(/index\.html$/,"")+"|"+(y.searchParams.get("c")||"") };
   e.waitUntil((async()=>{ const w=(await self.clients.matchAll({type:"window",includeUncontrolled:true})).find(x=>key(x.url)===key(u)); if(w){ await w.focus(); if(d.t&&d.t!=="test") w.postMessage({pn:1,t:d.t,id:d.id}); return } await self.clients.openWindow(u+(d.t&&d.t!=="test"?"#n="+d.t+"|"+d.id:"")) })()) });

@@ -53,7 +53,7 @@ function plCard(){
 function plPickOpen(){
   const D=schedDocs.get(plNow().slice(0,4))||{}, N=schedDocs.get(String(+plNow().slice(0,4)+1))||{}, L=[...new Set([...(D.rows||[]),...(N.rows||[])].map(r=>(r.name||"").trim()).filter(Boolean))], cur=plPick();
   openModal(`<div data-noi18n><h2>🎵 ${oL("Та хуваарь дээр хэн бэ?","Who are you on the schedule?")}</h2><div class="help" style="margin:0 0 10px">${oL("Зөвхөн энэ утсан дээр хадгалагдана.","Saved on this phone only.")}</div><div class="chips">${L.map(n=>`<button class="chip${low(n)===low(cur)?" on":""}" data-pln="${esc(n)}">${esc(n)}</button>`).join("")}</div><div class="row" style="margin-top:14px">${cur&&cur!=="-"?`<button class="btn small" data-pln="">${oL("Арилгах","Clear")}</button>`:""}<span style="flex:1"></span><button class="btn small" data-mclose>${oL("Хаах","Close")}</button></div></div>`);
-  $p("modalBox").onclick=e=>{ const b=e.target.closest("[data-pln]"); if(!b) return; try{ b.dataset.pln?localStorage.setItem(PL_ME,b.dataset.pln):localStorage.removeItem(PL_ME) }catch(x){} closeModal(); renderTeam(); if(b.dataset.pln){ document.querySelector('.tabs [data-tab="songs"]').click(); plOpen=true; plCard(); if($p("pl-my")) $p("pl-my").scrollIntoView({block:"center"}) } };
+  $p("modalBox").onclick=e=>{ const b=e.target.closest("[data-pln]"); if(!b) return; try{ b.dataset.pln?localStorage.setItem(PL_ME,b.dataset.pln):localStorage.removeItem(PL_ME) }catch(x){} closeModal(); renderTeam(); if(b.dataset.pln){ document.querySelector('.tabs [data-tab="home"]').click() } };
 }
 /* Сануулга: ойрын 120 хоногийн өдрүүдийг мэдэгдэл илгээгчид өгнө (push.js бүртгэх үед) */
 let plWait=0; /* null — хуваарь хараахан ачаалаагүй: илгээгч дэх өдрүүдийг хөндөхгүй */

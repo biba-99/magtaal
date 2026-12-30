@@ -2,6 +2,9 @@
    илгээгч (Supabase «push» → news) 09–21 цагийн хооронд өөрөө олж уншаад, мэдэгдэл асаасан бүх хүнд НЭГ удаа илгээнэ.
    Жижиг засварт мөр нэмэхгүй. Доорх хэсэг цэвэр JSON байх ёстой. t — мэдэгдэл дээр гарах богино бичвэр, l — жагсаалт */
 const NEWS=/*NEWS*/[
+{"id":"n20261230b","d":"2026-12-30","t":"🙏 «Санал хүсэлт» хэсэгт залбирлын хүсэлтээ илгээж болдог боллоо. Зөвхөн ахлагч уншина.","te":"🙏 You can now send a prayer request under «Feedback». Only the leader reads it.",
+"l":["🙏 «Санал хүсэлт» хэсэгт залбирлын хүсэлтээ илгээж болдог боллоо. Зөвхөн ахлагч уншина."],
+"le":["🙏 You can now send a prayer request under «Feedback». Only the leader reads it."]},
 {"id":"n20261230","d":"2026-12-30","t":"Хуваарь тань өөрчлөгдвөл, илгээсэн хүсэлтийг тань шийдвэрлэвэл утсанд тань мэдэгдэнэ. Дарж дэлгэрэнгүйг үзээрэй.","te":"Get told when your schedule changes or your request is answered. Tap to see more.",
 "l":["📅 Таны үйлчлэх өдөр нэмэгдэх, хасагдахад мэдэгдэл ирнэ.","✅ Таны илгээсэн ээлж, дуу, жагсаалтын хүсэлтийг шийдвэрлэхэд мэдэгдэл ирнэ.","📌 «Баг» цэсэнд багаа 📌 дарж хамгийн дээр гаргаж болно.","🎵 Жагсаалт дахь дууг нээхэд «Дуунууд» цэстэй яг ижил харагдана.","🆕 Апп-д шинэ зүйл орох бүрт ингэж мэдэгдэнэ. ⚙️ → 🔔 Мэдэгдэл дотроос унтрааж болно."],
 "le":["📅 You are notified when a serving date is added or removed.","✅ You are notified when your shift, song or setlist request is answered.","📌 In the Team menu, tap 📌 to keep your team at the top.","🎵 A song opened from a setlist now looks the same as in Songs.","🆕 You will be told whenever something new is added. Turn it off in ⚙️ → 🔔 Notifications."]}

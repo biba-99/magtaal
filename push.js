@@ -104,7 +104,7 @@ function pnGo(t,id){
     else if(t==="shift"){ if(!shiftReqs.some(x=>x.id===id)) return false; tabTo("team"); see(()=>document.querySelector(".shreq")) }
     else if(t==="req"){ const r=pendReqs.get(id); if(!r) return false; tabTo(isSongReq(r)?"songs":"sets") }
     else if(t==="ans"){ const [k]=String(id).split("-"); if(k==="shift"){ if(!shiftReqs.length) return false; tabTo("team"); see(()=>document.querySelector(".shreq")) } else tabTo(k==="sets"?"sets":"songs") }
-    else if(t==="chk"){ tabTo("team"); if(!ckShow()) return false; see("ck-box") } else if(t==="duty"||t==="sch"){ if(!plMine()) return false; tabTo("songs"); plOpen=true; plCard(); see("pl-my") } else if(t==="fb"){ tabTo("team"); see("fbbox") } else if(t==="pr"){ if(!prList.has(id)) return false; tabTo("team"); see("pr-list") } return true };
+    else if(t==="chk"){ tabTo("team"); if(!ckShow()) return false; see("ck-box") } else if(t==="duty"||t==="sch"){ if(!plMine()) return false; tabTo("home"); see("hm-top") } else if(t==="fb"){ tabTo("team"); see("fbbox") } else if(t==="pr"){ if(!prList.has(id)) return false; tabTo("team"); see("pr-list") } return true };
   const tick=()=>{ let ok=false; try{ ok=go() }catch(e){ ok=true; console.warn("push go",e) } if(ok||Date.now()-at>12000){ clearInterval(pnGoing); if(!ok){ const k={set:"sets",req:"sets",group:"songs"}[t]||"team"; tabTo(k) } } }; pnGoing=setInterval(tick,300); tick();
 }
 function pnStart(){

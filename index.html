@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
-<script src="skin.js?v=4"></script><script src="host.js?v=3"></script><script src="offline.js?v=2"></script><script src="push.js?v=11"></script><script src="plus.js?v=4"></script><script src="react.js?v=1"></script><script src="notes.js?v=5"></script><script src="songcache.js?v=2"></script>
+<script src="skin.js?v=4"></script><script src="host.js?v=3"></script><script src="offline.js?v=2"></script><script src="push.js?v=12"></script><script src="pray.js?v=1"></script><script src="plus.js?v=4"></script><script src="react.js?v=1"></script><script src="notes.js?v=5"></script><script src="songcache.js?v=2"></script>
 <script src="team.js?v=15"></script><script src="en.js?v=1"></script><script src="yearsum.js?v=2"></script><script src="month.js?v=2"></script><script src="sound.js?v=1"></script><script src="books.js?v=4"></script><script src="rights.js?v=4"></script><script src="vis.js?v=1"></script><script src="seen.js?v=2"></script><script src="setsong.js?v=1"></script><script src="news.js?v=1"></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -763,7 +763,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1801200000";
+const APP_BUILD="1801300000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -3256,16 +3256,16 @@ function renderFeedback(){
   const box=document.getElementById("fbbox"); if(!box) return;
   if(mode==="db"&&perm("fb")&&!fbUnsub){ try{ fbUnsub=fdb.collection("feedback").onSnapshot(sn=>{fbList=new Map(); for(const d of sn.docs) fbList.set(d.id,d.data()); renderFeedback(); renderFbBadge()},()=>{}) }catch(e){} }
   if(!perm("fb")&&fbUnsub){try{fbUnsub()}catch(e){} fbUnsub=null; fbList=new Map()}
-  const draft=document.getElementById("fb-text")?.value||"";
+  prWatch(); const draft=document.getElementById("fb-text")?.value||"";
   const L=[...fbList.entries()].sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
   const nNew=L.filter(([,f])=>f.status==="new").length;
   box.innerHTML=`<h3 class="sub">💬 ${tr("Санал хүсэлт")}</h3>
     <div class="tm-card" style="margin-top:0">
-      <div class="help" style="margin:0 0 8px">${tr("Апптай холбоотой санал, хүсэлт, алдаагаа бичээрэй. Ахлагч болон түүний эрх өгсөн хүн уншина.")}</div>
-      <textarea class="in" id="fb-text" maxlength="2000" style="min-height:90px;font-family:inherit;font-size:15px" placeholder="${tr("Таны санал…")}" data-noi18n></textarea>
+      ${prSeg()}<div class="help" style="margin:0 0 8px">${prOn?prHelp():tr("Апптай холбоотой санал, хүсэлт, алдаагаа бичээрэй. Ахлагч болон түүний эрх өгсөн хүн уншина.")}</div>
+      <textarea class="in" id="fb-text" maxlength="2000" style="min-height:90px;font-family:inherit;font-size:15px" placeholder="${prOn?prPh():tr("Таны санал…")}" data-noi18n></textarea>
       <div class="row" style="margin-top:8px"><input class="in" id="fb-name" maxlength="80" placeholder="${tr("Нэр (заавал биш)")}" style="flex:1" value="${esc(meName())}" data-noi18n><button class="btn primary" id="fb-send">${tr("Илгээх")}</button></div>
     </div>
-    ${perm("fb")?`<h3 class="sub">📥 ${tr("Ирсэн санал хүсэлт")} (${L.length}${nNew?`, <span style="color:var(--accent)">${nNew} ${tr("шинэ")}</span>`:""})</h3>
+    ${prHtml()}${perm("fb")?`<h3 class="sub">📥 ${tr("Ирсэн санал хүсэлт")} (${L.length}${nNew?`, <span style="color:var(--accent)">${nNew} ${tr("шинэ")}</span>`:""})</h3>
       <div class="list" style="margin-top:0">${L.length?L.map(([id,f])=>`<div class="tm-card" style="margin-top:0;${f.status==="new"?"border-color:var(--accent)":""}">
         <div style="white-space:pre-wrap;overflow-wrap:anywhere" data-noi18n>${esc(f.text||"")}</div>
         <div class="row" style="margin-top:8px;font-size:13px;color:var(--muted)"><span style="flex:1" data-noi18n>${esc(f.name||f.by||tr("Нэр бичээгүй"))} · ${fmtTime(f.createdAt)}</span>
@@ -3274,11 +3274,11 @@ function renderFeedback(){
 }
 function renderFbBadge(){
   const btn=document.querySelector('.tabs [data-tab="team"]'); if(!btn) return;
-  const n=[...fbList.values()].filter(f=>f.status==="new").length+(mode==="db"?fmNew():0); let b=btn.querySelector(".nbadge");
+  const n=[...fbList.values()].filter(f=>f.status==="new").length+prNew()+(mode==="db"?fmNew():0); let b=btn.querySelector(".nbadge");
   if(n){ if(!b){b=document.createElement("span");b.className="nbadge";b.setAttribute("data-noi18n","");btn.appendChild(b)} b.textContent=n>9?"9+":String(n) } else if(b) b.remove();
 }
 document.getElementById("fbbox").addEventListener("click",async e=>{
-  if(e.target.closest("#fb-send")){
+  if(prClick(e)) return; if(e.target.closest("#fb-send")){
     const text=document.getElementById("fb-text").value.trim(), name=document.getElementById("fb-name").value.trim().slice(0,80);
     if(!text){toast(tr("Саналаа бичнэ үү"));return}
     if(mode!=="db"){toast(tr("Интернэтэд холбогдсон үед илгээнэ үү"));return}

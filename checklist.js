@@ -1,6 +1,6 @@
 /* ✅ Бэлтгэлийн checklist: хуваарийн хэсэгт, «Ээлжийн хүсэлтүүд»-ийн яг дээр.
    Хүн бүр дараагийн үйлчлэх өдрийнхөө үүргийн дагуу харна. Тэмдэглэгээ өдөр бүрд тусдаа: утсанд,
-   мөн checks/{өдөр_gmail} {date,by,names[],done[],at} дотор. Эзэмшигч бүх хүнийхийг «Багийн бэлтгэл» хэсгээс харна, гишүүн зөвхөн өөрийнхийгөө.
+   мөн checks/{өдөр_gmail} {date,by,names[],done[],at} дотор. Эзэмшигч ба түүний зөвшөөрсөн хүн (perm.r_chk) бүгдийнхийг «Багийн бэлтгэл» хэсгээс харна, бусад нь зөвхөн өөрийнхийгөө.
    Үүрэг бүрийн жагсаалтыг гарчиг дээр нь дарж нууна (тухайн өдөрт л; дараагийн өдөр дахин бүгд нээлттэй).
    Хуваарь засах эрхтэй хүн жагсаалтыг өөрчилбөл schedule/checklist {lists:{үүрэг:[мөр…]}} дотор хадгалагдана.
    Ням гараг, онцгой өдрийн 09:00-ийн мэдэгдлийг илгээгч (Supabase «push» → check) явуулна */
@@ -78,7 +78,7 @@ function onDay(iso){
 function nextDay(){ const t=plNow(); let ym=t.slice(0,7); for(let i=0;i<3;i++,ym=schedShift(ym,1)){ const D=schedDocs.get(ym.slice(0,4)); if(!D||!(D.rows||[]).length) continue; const c=schedCols(ym,D).find(x=>x.iso.slice(0,7)===ym&&x.iso>=t); if(c) return c.iso } return "" }
 const ORD=["lead","voc","key","gtr","solo","bass","drum","mix"], sortK=L=>L.sort((a,b)=>(ORD.indexOf(a)+99)%99-(ORD.indexOf(b)+99)%99);
 /* ---- Санд хадгалах, хянах ---- */
-const HID="-h|", doneOf=iso=>Object.keys(load()[iso]||{}).filter(x=>!x.startsWith(HID)).slice(0,120), boss=()=>mode==="db"&&!!fdb&&isOwner&&!hostSuper;
+const HID="-h|", doneOf=iso=>Object.keys(load()[iso]||{}).filter(x=>!x.startsWith(HID)).slice(0,120), boss=()=>mode==="db"&&!!fdb&&!hostSuper&&perm("r_chk"), seers=()=>[...state.editors.values()].filter(x=>permOf(x.perm).r_chk).length;
 let mySig="", myUn=null, noPut=false, bossSig="", bossUn=null, seen=[];
 function put(iso,who){ if(mode!=="db"||!fdb||!isEditor||noPut) return; const em=myEmail(), N=[...new Set([...onDay(iso)].flatMap(([,o])=>o.rows.filter(who).map(r=>low(r.name))))].slice(0,6);
   fdb.collection("checks").doc(iso+"_"+em).set({date:iso,by:em,names:N,done:doneOf(iso),at:Date.now()}).catch(e=>{ if(e&&e.code==="permission-denied") noPut=true }) }
@@ -97,9 +97,9 @@ function crew(iso){
 }
 let bOpen=true; const bSub=new Set();
 function bossHtml(iso){
-  if(!iso) return ""; const L=crew(iso), full=L.filter(x=>x.ok===x.n).length;
-  return `<details class="ck-b" id="ck-b" ${bOpen?"open":""}><summary><span>👥 <b>${oL("Багийн бэлтгэл","Team readiness")}</b><small>${plMD(iso)}, ${plDay(iso)} · ${oL("зөвхөн танд харагдана","only you see this")}</small></span><span class="ck-n${full===L.length?" ok":""}">${full}/${L.length} ${oL("бэлэн","ready")}</span></summary>
-    ${L.map(x=>`<details data-ckb="${esc(low(x.name))}" ${bSub.has(low(x.name))?"open":""}><summary><span><b>${esc(x.name)}</b><small>${esc(x.ks.map(x.role).join(", "))}</small></span>${x.ok===x.n?`<span class="ck-n ok">✓ ${oL("Бэлэн","Ready")}</span>`:x.ok?`<span class="ck-n">${x.ok}/${x.n}</span>`:`<span class="ck-n no">${oL("Эхлээгүй","Not started")}</span>`}</summary>${x.G.map(([k,I])=>`<div class="ck-h">${esc(x.role(k))}</div><ul>${I.map(([t,y])=>`<li class="${y?"y":""}"><span>${y?"✅":"⬜"}</span><span>${esc(t)}</span></li>`).join("")}</ul>`).join("")}</details>`).join("")}</details>`;
+  if(!iso) return ""; const ns=isOwner?seers():0, L=crew(iso), full=L.filter(x=>x.ok===x.n).length;
+  return `<details class="ck-b" id="ck-b" ${bOpen?"open":""}><summary><span>👥 <b>${oL("Багийн бэлтгэл","Team readiness")}</b><small>${plMD(iso)}, ${plDay(iso)} · ${!isOwner?oL("ахлагчийн зөвшөөрсөн хүн харна","for people your leader allows"):ns?oL(`танд ба ${ns} хүнд харагдана`,`you and ${ns} more see this`):oL("зөвхөн танд харагдана","only you see this")}</small></span><span class="ck-n${full===L.length?" ok":""}">${full}/${L.length} ${oL("бэлэн","ready")}</span></summary>
+    ${L.map(x=>`<details data-ckb="${esc(low(x.name))}" ${bSub.has(low(x.name))?"open":""}><summary><span><b>${esc(x.name)}</b><small>${esc(x.ks.map(x.role).join(", "))}</small></span>${x.ok===x.n?`<span class="ck-n ok">✓ ${oL("Бэлэн","Ready")}</span>`:x.ok?`<span class="ck-n">${x.ok}/${x.n}</span>`:`<span class="ck-n no">${oL("Эхлээгүй","Not started")}</span>`}</summary>${x.G.map(([k,I])=>`<div class="ck-h">${esc(x.role(k))}</div><ul>${I.map(([t,y])=>`<li class="${y?"y":""}"><span>${y?"✅":"⬜"}</span><span>${esc(t)}</span></li>`).join("")}</ul>`).join("")}</details>`).join("")}${isOwner?`<button class="btn small" id="ck-see" style="margin-top:6px">👁 ${oL("Хэн харах вэ","Who can see this")}: <b>${ns?ns+" "+oL("хүн","people"):oL("Зөвхөн та","Only you")}</b> ▾</button>`:""}</details>`;
 }
 let open=true, oth=false; const sub=new Set();
 function html(){
@@ -110,7 +110,7 @@ function html(){
   const R=sortK([...new Set([...M.keys()])]).filter(k=>!my.includes(k)); if(!my.length) R.push("all");
   const view=k=>{ const o=M.get(k)||{who:[]}; return `<details data-cks="${esc(k)}" ${sub.has(k)?"open":""}><summary>${esc(label(k,o.role))}${o.who.length?` <small>${esc(o.who.join(", "))}</small>`:""}</summary><ul>${items(k).map(t=>`<li>${esc(t)}</li>`).join("")}</ul></details>` };
   return `<details id="ck-d" ${open?"open":""}><summary><span>✅ <b>${oL("Бэлтгэлийн checklist","Preparation checklist")}</b><small>${plMD(iso)}, ${plDay(iso)}${sp?" · "+esc(tr(sp.name||"")):""} · ${plWhen(iso)}</small></span>${n?`<span class="ck-n${ok===n?" ok":""}">${ok}/${n}</span>`:""}</summary>
-    ${my.length?G.map(list).join("")+`<div class="ck-ok" ${ok===n?"":"hidden"}>🎉 ${oL("Бүгд бэлэн! ЭЗЭН үйлчлэлийг тань ерөөг.","All set! May the LORD bless your service.")}</div>${mode==="db"&&isEditor&&!isOwner?`<div class="help" style="margin-top:8px">${oL("Гарчиг дээр дарвал жагсаалт нуугдаж, гарна. Тэмдэглэсэн зүйлийг тань багийн ахлагч харна.","Tap a heading to hide or show its list. The team leader can see what you tick.")}</div>`:""}`:who?`<div class="help">${oL("Хуваарьт танд үйлчлэх өдөр алга. Доорх нь дараагийн өдрийн жагсаалт.","You have no serving day on the schedule. Below are the lists for the next one.")}</div>`:`<div class="help">${mode==="db"&&!me?oL("Нэвтэрвэл өөрийн үүргийн checklist гарна.","Sign in to get the checklist for your role."):oL("Таны хаяг хуваарьтай холбогдоогүй байна. Хуваарьт үйлчилдэг бол ахлагчдаа хэлээрэй.","Your account is not linked to the schedule. If you serve, tell your leader.")}</div>`}
+    ${my.length?G.map(list).join("")+`<div class="ck-ok" ${ok===n?"":"hidden"}>🎉 ${oL("Бүгд бэлэн! ЭЗЭН үйлчлэлийг тань ерөөг.","All set! May the LORD bless your service.")}</div>${mode==="db"&&isEditor&&!isOwner?`<div class="help" style="margin-top:8px">${oL("Гарчиг дээр дарвал жагсаалт нуугдаж, гарна. Тэмдэглэсэн зүйлийг тань багийн ахлагч болон түүний зөвшөөрсөн хүн харна.","Tap a heading to hide or show its list. The team leader and people they allow can see what you tick.")}</div>`:""}`:who?`<div class="help">${oL("Хуваарьт танд үйлчлэх өдөр алга. Доорх нь дараагийн өдрийн жагсаалт.","You have no serving day on the schedule. Below are the lists for the next one.")}</div>`:`<div class="help">${mode==="db"&&!me?oL("Нэвтэрвэл өөрийн үүргийн checklist гарна.","Sign in to get the checklist for your role."):oL("Таны хаяг хуваарьтай холбогдоогүй байна. Хуваарьт үйлчилдэг бол ахлагчдаа хэлээрэй.","Your account is not linked to the schedule. If you serve, tell your leader.")}</div>`}
     ${boss()?bossHtml(crewDay()):""}
     ${R.length?`<details class="ck-o" id="ck-o" ${oth||!my.length?"open":""}><summary>${my.length?oL("Бусад үүргийн checklist","Checklists for other roles"):oL("Үүрэг тус бүрийн checklist","Checklist for each role")}</summary>${R.map(view).join("")}</details>`:""}
     ${can?`<button class="btn small" id="ck-ed" style="margin-top:10px">✎ ${oL("Checklist засах","Edit checklists")}</button>`:""}</details>`;
@@ -125,7 +125,7 @@ function paint(){
   b.querySelectorAll("[data-ckb]").forEach(x=>x.addEventListener("toggle",()=>x.open?bSub.add(x.dataset.ckb):bSub.delete(x.dataset.ckb)));
   if(m) b.querySelectorAll("[data-ckg]").forEach(x=>x.addEventListener("toggle",()=>mark(m.iso,HID+x.dataset.ckg,!x.open)));
   b.addEventListener("change",e=>{ const c=e.target.closest("[data-ck]"); if(!c||!m) return; mark(m.iso,c.dataset.ck,c.checked); put(m.iso,who); const g=c.closest("[data-ckg]"), I=[...g.querySelectorAll("[data-ck]")]; g.querySelector(".ck-h i").textContent=I.filter(x=>x.checked).length+"/"+I.length; const A=[...b.querySelectorAll("[data-ck]")], k=A.filter(x=>x.checked).length, N=b.querySelector(".ck-n"); N.textContent=k+"/"+A.length; N.classList.toggle("ok",k===A.length); b.querySelector(".ck-ok").hidden=k!==A.length });
-  if(E("ck-ed")) E("ck-ed").onclick=edit;
+  if(E("ck-ed")) E("ck-ed").onclick=edit; if(E("ck-see")) E("ck-see").onclick=()=>openRgRead("r_chk",true);
 }
 function edit(){
   if(offNeed()) return; const L=structuredClone(saved()), extra=new Map(); [...schedDocs].filter(([k])=>/^\d{4}$/.test(k)).forEach(([,D])=>(D.rows||[]).forEach(r=>{ const k=plInst(r.role); if(k&&!T[k]) extra.set(k,r.role) })); const K=[...ORD,...extra.keys(),"all"]; let cur=K[0];

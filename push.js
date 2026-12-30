@@ -2,7 +2,7 @@
    Апп хаалттай үед ч ирнэ. Илгээгч нь Supabase дээрх «push» функц: хэнд очихыг тэр өөрөө Firestore-ийн эрхээр шалгаж шийднэ,
    энд зөвхөн «ямар баримт үүссэн» гэдгийг мэдэгдэнэ.   Хүлээн авах, товчлуур дээр дарахыг sw.js хийнэ */
 const PN_URL="https://evhqlkworrwmtfxkgdba.supabase.co/functions/v1/push", PN_LS="magtaal-push-v1", PN_NO="magtaal-push-later";
-const PN_T=[["duty","🎵","Миний үйлчлэл ойртоход","Before I serve"],["sch","📅","Миний хуваарь өөрчлөгдсөн","My schedule changed"],["ans","✅","Миний хүсэлт шийдэгдсэн","My request was answered"],["tk","☕","Ням 17:00 — «Мөргөлийн дараах яриа» сануулга","Sunday 17:00 — after-service chat reminder"],["tip","💡","Апп-ын зөвлөмж (өдөр бүр)","App tips (daily)"],["news","🆕","Апп-д шинэ зүйл орсон","New in the app"],["set","📋","Жагсаалт үүссэн","New setlist"],["group","🗂","Дууны багц үүссэн","New song group"],["book","📚","Гарын авлага нэмэгдсэн","New handbook"],["form","📝","Маягт бөглөсөн","Form submitted"],["talk","☕","Мөргөлийн дараах яриа","After-service chat"],["rx","🙏","Миний бичсэнд эможи дарсан","Reactions to my messages"],["shift","🔔","Ээлжийн хүсэлт","Shift request"],["req","📨","Дуу, жагсаалтын хүсэлт","Song and setlist requests"],["fb","💬","Санал хүсэлт","Feedback"]];
+const PN_T=[["duty","🎵","Миний үйлчлэл ойртоход","Before I serve"],["sch","📅","Миний хуваарь өөрчлөгдсөн","My schedule changed"],["ans","✅","Миний хүсэлт шийдэгдсэн","My request was answered"],["tk","☕","Ням 17:00 — «Мөргөлийн дараах яриа» сануулга","Sunday 17:00 — after-service chat reminder"],["tip","💡","Апп-ын зөвлөмж (Да–Ба)","App tips (Mon–Fri)"],["news","🆕","Апп-д шинэ зүйл орсон","New in the app"],["set","📋","Жагсаалт үүссэн","New setlist"],["group","🗂","Дууны багц үүссэн","New song group"],["book","📚","Гарын авлага нэмэгдсэн","New handbook"],["form","📝","Маягт бөглөсөн","Form submitted"],["talk","☕","Мөргөлийн дараах яриа","After-service chat"],["rx","🙏","Миний бичсэнд эможи дарсан","Reactions to my messages"],["shift","🔔","Ээлжийн хүсэлт","Shift request"],["req","📨","Дуу, жагсаалтын хүсэлт","Song and setlist requests"],["fb","💬","Санал хүсэлт","Feedback"],["pr","🙏","Залбирлын хүсэлт","Prayer request"]];
 let pnEp="", pnT=null, pnBusy=false, pnGoing=null, pnQ=[], pnQt=null, pnTrT=null, pnBt=null;
 const pnGet=()=>{ try{ return JSON.parse(localStorage.getItem(PN_LS)||"null")||{} }catch(e){ return {} } }, pnSet=o=>{ try{ localStorage.setItem(PN_LS,JSON.stringify({...pnGet(),...o})) }catch(e){} };
 const pnIos=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1), pnAlone=()=>navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
@@ -26,7 +26,7 @@ function pnHook(){
 function pnNew(c,id,d){
   if(c==="sets"||c==="groups"){ const m=offRaw[c]; if(!m||d.vis==="owner") return null; const o=m.get(id); return !o||o.vis==="owner"?{t:c==="sets"?"set":"group",id}:null }
   if(c==="formSub") return d.state==="new"?{t:"form",id}:null; if(c==="talk") { const r=id.startsWith("rx_"), m=r&&rxMsg(id), o=m&&fmTalk.find(x=>x.id===m[1]); return !r?{t:"talk",id}:o&&o.by&&o.by!==myEmail()?{t:"rx",id}:null } if(c==="requests") return d.status==="pending"?{t:"req",id}:null;
-  if(c==="feedback") return {t:"fb",id,x:{name:d.name||""}}; return null;
+  if(c==="prayer") return {t:"pr",id}; if(c==="feedback") return {t:"fb",id,x:{name:d.name||""}}; return null;
 }
 function pnSend(ev){ pnQ.push(ev); clearTimeout(pnQt); pnQt=setTimeout(pnFlush,900) }
 function pnFlush(){ clearTimeout(pnQt); const L=pnQ.splice(0), many=L.filter(x=>x.t==="set"||x.t==="group").length>4; /* олноор нь оруулах үед мэдэгдэхгүй */ for(const ev of L) if(!(many&&(ev.t==="set"||ev.t==="group"))) pnCall({act:"send",ep:pnEp,...ev}).catch(e=>console.warn("push",e&&e.message)) }
@@ -41,7 +41,7 @@ async function pnSub(){
   if(s&&s.options&&s.options.applicationServerKey){ const o=new Uint8Array(s.options.applicationServerKey); if(o.length!==raw.length||o.some((x,i)=>x!==raw[i])){ await s.unsubscribe(); s=null } }
   return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
 }
-const pnSig=()=>JSON.stringify(["m2",myEmail(),isOwner,isEditor,myPerm,myTeam&&[myTeam.talk,myTeam.forms],vis.editor,LANG,pnGet().off||[],plNm(),plDays()]);
+const pnSig=()=>JSON.stringify(["m3",myEmail(),isOwner,isEditor,myPerm,myTeam&&[myTeam.talk,myTeam.forms],vis.editor,LANG,pnGet().off||[],plNm(),plDays()]);
 async function pnTick(force){
   if(pnBusy||mode!=="db"||!pnOn()||offNow()) return; if(!force&&!schedDocs.size&&canSee("sched")&&!plWait){ plWait=1; return pnSoon() } const sig=pnSig(), g=pnGet(); pnBusy=true;
   try{ const s=await pnSub(); pnEp=s.endpoint; if(!force&&g.ep===pnEp&&g.sig===sig&&Date.now()-(g.at||0)<432e5) return;
@@ -88,7 +88,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-pn]
 document.addEventListener("change",e=>{ const t=e.target.dataset&&e.target.dataset.pnt; if(!t) return; const s=new Set(pnGet().off||[]); e.target.checked?s.delete(t):s.add(t); pnSet({off:[...s]}); pnSoon() });
 
 /* ---------- Дүрсэн дээрх тоо: шийдээгүй хүсэлт + үзээгүй маягт, санал. Апп хаалттай үед sw.js нэмж тоолно ---------- */
-function pnBadge(){ clearTimeout(pnBt); pnBt=setTimeout(async()=>{ if(document.visibilityState==="hidden") return; let n=0; try{ n=pendReqs.size+[...fbList.values()].filter(f=>f.status==="new").length+(mode==="db"?fmNew():0) }catch(e){}
+function pnBadge(){ clearTimeout(pnBt); pnBt=setTimeout(async()=>{ if(document.visibilityState==="hidden") return; let n=0; try{ n=pendReqs.size+[...fbList.values()].filter(f=>f.status==="new").length+prNew()+(mode==="db"?fmNew():0) }catch(e){}
   try{ await (await caches.open("magtaal-note")).put(new URL("./badge-n",location.href.split(/[?#]/)[0]).href,new Response(String(n))) }catch(e){} try{ if(navigator.setAppBadge) await (n?navigator.setAppBadge(n):navigator.clearAppBadge()) }catch(e){} },400) }
 async function pnSeen(){ pnBadge(); try{ const r=await navigator.serviceWorker.getRegistration(); if(r&&r.getNotifications) (await r.getNotifications()).forEach(n=>n.close()) }catch(e){} }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ pnSeen(); pnSoon() } });
@@ -104,7 +104,7 @@ function pnGo(t,id){
     else if(t==="shift"){ if(!shiftReqs.some(x=>x.id===id)) return false; tabTo("team"); see(()=>document.querySelector(".shreq")) }
     else if(t==="req"){ const r=pendReqs.get(id); if(!r) return false; tabTo(isSongReq(r)?"songs":"sets") }
     else if(t==="ans"){ const [k]=String(id).split("-"); if(k==="shift"){ if(!shiftReqs.length) return false; tabTo("team"); see(()=>document.querySelector(".shreq")) } else tabTo(k==="sets"?"sets":"songs") }
-    else if(t==="duty"||t==="sch"){ if(!plMine()) return false; tabTo("songs"); plOpen=true; plCard(); see("pl-my") } else if(t==="fb"){ tabTo("team"); see("fbbox") } return true };
+    else if(t==="duty"||t==="sch"){ if(!plMine()) return false; tabTo("songs"); plOpen=true; plCard(); see("pl-my") } else if(t==="fb"){ tabTo("team"); see("fbbox") } else if(t==="pr"){ if(!prList.has(id)) return false; tabTo("team"); see("pr-list") } return true };
   const tick=()=>{ let ok=false; try{ ok=go() }catch(e){ ok=true; console.warn("push go",e) } if(ok||Date.now()-at>12000){ clearInterval(pnGoing); if(!ok){ const k={set:"sets",req:"sets",group:"songs"}[t]||"team"; tabTo(k) } } }; pnGoing=setInterval(tick,300); tick();
 }
 function pnStart(){

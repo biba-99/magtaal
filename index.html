@@ -767,7 +767,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1801540000";
+const APP_BUILD="1801550000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -3229,12 +3229,22 @@ function openOn(id){
 }
 
 /* ---------- Мөргөлийн дараах яриа ---------- */
+/* Ярианы өдөр: мөргөлийн өдрийн маргаашнаас эхлэн дараагийн Ням гараг эсвэл онцгой өдөр рүү өөрөө шилжинэ. ‹ › нь мөргөлийн өдрүүдээр гүйнэ */
+let tkAuto="", tkNav=["",""];
+const tkSp=iso=>((schedDocs.get(iso.slice(0,4))||{}).special||{})[iso];
+function tkStep(iso,n){ for(let i=0,d=iso;i<370;i++){ d=fmAdd(d,n); if(new Date(d+"T00:00:00Z").getUTCDay()===0||tkSp(d)||(n<0&&fmTalk.some(m=>m.week===d))) return d } return iso }
+const tkNext=()=>tkStep(fmAdd(schedIso(new Date()),-1),1);
+/* Апп нээлттэй байхад өдөр солигдох, эсвэл хуваарь сүүлд ачаалагдахад */
+const tkRoll=()=>{ if(tkAuto&&!document.hidden&&tkNext()!==tkAuto) renderForms() };
+setInterval(tkRoll,60000); document.addEventListener("visibilitychange",tkRoll);
+document.addEventListener("DOMContentLoaded",()=>{ const o=renderTeam; renderTeam=function(){ o(); tkRoll() } });
 function talkHtml(){
-  tkWeek=tkWeek||lastSunday(); const L=fmTalk.filter(m=>m.week===tkWeek).sort((a,b)=>a.createdAt-b.createdAt), em=myEmail();
+  const t0=schedIso(new Date()), nx=tkNext(); if(!tkWeek||tkWeek===tkAuto||(tkWeek===tkNav[0]&&tkNav[1]!==t0)){ tkWeek=nx; tkNav=["",""] } tkAuto=nx; const pv=tkStep(tkWeek,-1), sp=tkSp(tkWeek), L=fmTalk.filter(m=>m.week===tkWeek).sort((a,b)=>a.createdAt-b.createdAt), em=myEmail();
   const bub=m=>{ const own=mode!=="db"||(em&&m.by===em); return `<div class="tk-b${own?" me":""}"><small data-noi18n>${esc(nameOf(m.by)||m.name||"")}</small><div data-noi18n>${esc(m.text)}</div>${own||perm("talk")?`<button data-tkdel="${m.id}" aria-label="Устгах">✕</button>`:""}</div>${rxHtml(m,own)}` };
   const q=TK_O.map(k=>{ const [i,t]=TK_Q[k], A=L.filter(m=>tkK(m)===String(k)); return `<div class="tk-q${tkQ===String(k)?" on":""}"><button data-tkq="${k}">${i} ${tr(t)}</button>${A.map(bub).join("")}</div>` }).join("");
   return `<details class="tm-wrap" id="tk-wrap" ${tkOpen?"open":""}><summary>☕ ${tr("Мөргөлийн дараах яриа")}${L.length?` <span class="tm-cnt">${L.length}</span>`:""}<span class="tm-hint">${tkOpen?tr("Нуух"):tr("Харах")}</span></summary>${fmRulesNote("talk")}<div class="tk">
-   <div class="sched-head"><button class="icon" data-tkw="-7" aria-label="Өмнөх Ням гараг">‹</button><div class="sched-ttl"><b data-noi18n>${fmDate(tkWeek)}</b><small>${tr("Ням гараг")}</small></div><button class="icon" data-tkw="7" aria-label="Дараах Ням гараг" ${tkWeek>=lastSunday()?"disabled style=\"opacity:.35\"":""}>›</button></div>
+   <div class="sched-head"><button class="icon" data-tkw="${pv}" aria-label="Өмнөх мөргөл">‹</button><div class="sched-ttl"><b data-noi18n>${fmDate(tkWeek)}</b><small data-noi18n>${plDay(tkWeek)}${sp&&sp.name?" · "+esc(tr(sp.name)):""}</small></div><button class="icon" data-tkw="${tkStep(tkWeek,1)}" aria-label="Дараах мөргөл" ${tkWeek>=nx?"disabled style=\"opacity:.35\"":""}>›</button></div>
+   ${tkWeek>t0&&pv>=fmAdd(t0,-7)?`<button class="btn small" data-tkw="${pv}" data-noi18n style="width:100%;margin:0 0 10px">✎ ${oL("Өнгөрсөн мөргөлийн тухай бичих","Write about the last service")} (${plMD(pv)})</button>`:""}
    <div class="help" style="margin:0 0 10px">${tr("Сайхан болсноос нь эхэлье. Хүнийг биш, болсон зүйлийг ярина.")}</div>${q}
    <div class="tk-in"><div class="tk-now">${TK_Q[+tkQ][0]} ${tr(TK_Q[+tkQ][1])}</div>${mode==="db"&&!fmAuthor()?`<input class="in" id="tk-name" maxlength="60" placeholder="${tr("Таны нэр")}" style="margin-bottom:8px">`:""}<div class="row" style="align-items:flex-end"><textarea class="in fm-ta" id="tk-in" rows="2" maxlength="800" placeholder="${tr("Бодлоо бичээрэй…")}"></textarea><button class="btn primary" id="tk-send">${tr("Илгээх")}</button></div></div></div></details>`;
 }
@@ -3246,7 +3256,7 @@ document.getElementById("formsbox").addEventListener("click",async e=>{
   if(D.on) return openOn(D.on);
   if(D.fmread) return fmMark(D.fmread).catch(fmFail);
   if(D.fmdel) return confirmBox(tr("Маягтыг устгах уу?"),"",()=>fmDel("formSub",D.fmdel).catch(fmFail));
-  if(D.tkw){ tkWeek=fmAdd(tkWeek,+D.tkw); renderForms(); return }
+  if(D.tkw){ tkWeek=D.tkw; tkNav=[D.tkw,schedIso(new Date())]; renderForms(); return }
   if(D.tkq){ tkQ=D.tkq; renderForms(); document.getElementById("tk-in").focus(); return }
   if(D.tkdel) return confirmBox(tr("Устгах уу?"),"",()=>(rxDrop(D.tkdel),fmDel("talk",D.tkdel).catch(fmFail)));
   if(b.id==="tk-send"){ const t=document.getElementById("tk-in"), text=t.value.trim(), name=(document.getElementById("tk-name")?.value||fmAuthor()||(mode==="db"?"":tr("Би"))).trim().slice(0,80);

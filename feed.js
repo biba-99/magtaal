@@ -40,6 +40,15 @@ const FD_WORD=[1, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25, 27, 29, 31]; /* сүнс�
 (()=>{
 const DAY=864e5, LS="magtaal-feed-v1", NK="./note-log", ub=t=>t+8*36e5, X=(v,n=80)=>String(v==null?"":v).replace(/\s+/g," ").trim().slice(0,n), dot=(...a)=>a.filter(Boolean).join(" · ");
 const get=()=>{ try{ return JSON.parse(localStorage.getItem(LS)||"null")||{} }catch(e){ return {} } }, put=o=>{ try{ localStorage.setItem(LS,JSON.stringify({...get(),...o})) }catch(e){} };
+/* Уншсан тэмдэглэгээ: зүйл бүрийн түлхүүрийг (төрөл|id) утсан дээр, мөн checks/0000-00-00_{и-мэйл} баримтад хадгална.
+   Ингэснээр өөр төхөөрөмж дээр, эсвэл утас санах ойгоо цэвэрлэсэн ч дахин «уншаагүй» болохгүй. Хуучирсныг нэгтгэж л авна, буцааж устгахгүй */
+const RD="0000-00-00", uniq=a=>[...new Set(a)].slice(-110), kOf=x=>x.t+"|"+x.id; let cSig="", cUn=null, cNo=false;
+const cDoc=()=>fdb.collection("checks").doc(RD+"_"+myEmail()), cOk=()=>mode==="db"&&!!fdb&&!!me&&isEditor&&!cNo;
+function up(){ if(!cOk()) return; const g=get(); cDoc().set({date:RD,by:myEmail(),names:[],done:uniq(g.r||[]),at:Math.round(g.s||0)}).catch(e=>{ if(e&&e.code==="permission-denied") cNo=true }) }
+function mark(K,s){ const g=get(), now=Date.now(); put({s:Math.max(s||0,g.s||now-2*DAY),r:uniq([...(g.r||[]),...K])}); up() }
+function sync(){ const a=mode==="db"&&fdb&&me&&isEditor?(HOST||"")+"|"+myEmail():""; if(a===cSig) return; cSig=a; cNo=false; if(cUn) cUn(); cUn=null; if(!a) return;
+  cUn=cDoc().onSnapshot(q=>{ if(q.metadata.hasPendingWrites||get().u!==me?.uid) return; const g=get(), D=q.exists?q.data():{}, R=D.done||[], r=uniq([...R,...(g.r||[])]), s=Math.max(D.at||0,g.s||0);
+    const more=!q.metadata.fromCache&&(s>(D.at||0)||r.some(k=>!R.includes(k))); if(s!==(g.s||0)||r.length!==(g.r||[]).length||r.some(k=>!(g.r||[]).includes(k))){ put({s,r}); plCard() } if(more&&(s||r.length)) up() },()=>{ cUn=null }) }
 const key=()=>new URL(NK,location.href.split(/[?#]/)[0]).href; let log=[], all=false;
 /* Хамгийн сүүлд очсон зөвлөмж: Да–Ба 13:00, 19:00 (push функцтэй ижил тоолол) */
 function tip(now){ for(let i=0,d=Math.floor(ub(now)/DAY);i<4;i++,d--){ const w=(d+3)%7; if(w>4) continue; for(const s of [1,0]){ const at=d*DAY-8*36e5+(s?19:13)*36e5; if(at<=now) { const m=/^(\S+)\s+(.+)$/u.exec(FD_TIPS[(2*(5*Math.floor((d+3)/7)+w)+s+14)%FD_TIPS.length][LANG==="en"?1:0]); return {t:"tip",id:"",at,i:m[1],h:oL("Өдрийн зөвлөмж","Tip of the day"),b:m[2]} } } } return null }
@@ -62,29 +71,29 @@ function items(now){
   if(isOwner) prList.forEach((f,id)=>{ if(not(f.by)&&f.status==="new") add("pr",id,f.createdAt,"🙏",oL("Залбирлын хүсэлт","Prayer request"),oL("Шинэ хүсэлт ирлээ","A new request has arrived")) });
   const w=new Date(ub(now)); if(w.getUTCDay()===0&&w.getUTCHours()>=17){ const n=plMine(), t=plNow(); if(n&&plDuty(n,t).some(d=>d.iso===t)) add("tk",t,Date.parse(t+"T17:00:00+08:00"),"☕",oL("Мөргөлийн дараах яриа","After-service chat"),oL("Өнөөдрийн мөргөлийн талаар бодлоо хуваалцаарай","Share your thoughts on today's service")) }
   /* Утсан дээр хадгалсан: апп-ын өгөгдлөөс мэдэх боломжгүй төрөл (хуваарь, гарын авлага, шийдвэр) */
-  for(const x of log) if((x.c||"")===(HOST||"")&&["sch","book","ans"].includes(x.t)){ const o=x.t!=="sch"&&L.find(y=>y.t===x.t&&y.id===x.id); if(o) o.at=x.at; else { const m=/^(\S+)\s+(.+)$/u.exec(x.h||"")||[0,"🔔",x.h||""]; add(x.t,x.id||x.at,x.at,m[1],m[2],x.b) } }
+  for(const x of log) if((x.c||"")===(HOST||"")&&["sch","book","ans"].includes(x.t)){ const o=x.t!=="sch"&&L.find(y=>y.t===x.t&&y.id===x.id); if(!o) { const m=/^(\S+)\s+(.+)$/u.exec(x.h||"")||[0,"🔔",x.h||""]; add(x.t,x.id||x.at,x.at,m[1],m[2],x.b) } }
   return L.sort((a,b)=>b.at-a.at).slice(0,100);
 }
 const when=(at,now)=>{ const a=new Date(ub(at)).toISOString(), d=Math.floor(ub(now)/DAY)-Math.floor(ub(at)/DAY); return d<=0?(a.slice(11,16)==="00:00"?oL("Өнөөдөр","Today"):a.slice(11,16)):d===1?oL("Өчигдөр","Yesterday"):plMD(a.slice(0,10)) };
 window.fdHtml=function(){
   if(mode==="loading") return ""; const now=Date.now();
   if(!me){ const x=FD_TIPS[FD_WORD[Math.floor(ub(now)/DAY)%FD_WORD.length]][LANG==="en"?1:0], m=/^(\S+)\s+(.+)$/u.exec(x); return `<div class="hm-c fd-w" id="fd-word" data-noi18n><i>${m[1]}</i><div><small>${oL("Өнөөдрийн үг","Word for today")}</small><p>${esc(m[2])}</p></div></div>` }
-  if(mode!=="db") return ""; const L=items(now); if(!L.length) return ""; const g=get(), s=g.s||now-2*DAY, R=g.r||[], nw=x=>x.t!=="tip"&&x.at>s&&!R.includes(x.t+"|"+x.id), n=L.filter(nw).length, V=all?L:[L.find(nw)||L[0]];
-  return `<div class="hm-c" id="fd-box" data-noi18n><div class="hm-l"><b>${oL("Мэдэгдэл","Notifications")}${n?` <span class="fd-n">${n}</span>`:""}</b>${n?`<button class="btn ghost small" data-fd="read">${oL("Бүгдийг уншсан","Mark all read")}</button>`:""}</div>${V.map(x=>{ const c=`<i>${x.i}</i><span><b>${esc(x.h)}</b>${x.b?`<small>${esc(x.b)}</small>`:""}</span><time>${when(x.at,now)}</time>`; return x.t==="tip"?`<div class="fd-i tip">${c}</div>`:`<button class="fd-i${nw(x)?" new":""}" data-fdt="${esc(x.t)}" data-fdi="${esc(x.id)}">${c}</button>` }).join("")}${L.length>1?`<button class="btn small" data-fd="all" style="width:100%;margin-top:10px">${all?oL("Хураах","Show less"):oL("Бүгдийг харах","Show all")+` (${L.length})`}</button>`:""}</div>`;
+  if(mode!=="db") return ""; const L=items(now); if(!L.length) return ""; const g=get(), s=g.s||now-2*DAY, R=g.r||[], nw=x=>x.t!=="tip"&&x.at>s&&!R.includes(kOf(x)), n=L.filter(nw).length, V=all?L:L.filter(nw).slice(0,1);
+  return `<div class="hm-c" id="fd-box" data-noi18n><div class="hm-l"><b>${oL("Мэдэгдэл","Notifications")}${n?` <span class="fd-n">${n}</span>`:""}</b>${n?`<button class="btn ghost small" data-fd="read">${oL("Бүгдийг уншсан","Mark all read")}</button>`:""}</div>${!n?`<div class="hm-e">✓ ${oL("Шинэ мэдэгдэл алга","Nothing new")}</div>`:""}${V.map(x=>{ const c=`<i>${x.i}</i><span><b>${esc(x.h)}</b>${x.b?`<small>${esc(x.b)}</small>`:""}</span><time>${when(x.at,now)}</time>`; return x.t==="tip"?`<div class="fd-i tip">${c}</div>`:`<button class="fd-i${nw(x)?" new":""}" data-fdt="${esc(x.t)}" data-fdi="${esc(x.id)}">${c}</button>` }).join("")}${L.length>1||!n?`<button class="btn small" data-fd="all" style="width:100%;margin-top:10px">${all?oL("Хураах","Show less"):oL("Бүгдийг харах","Show all")+` (${L.length})`}</button>`:""}</div>`;
 };
 const go=(k,i)=>{ closeModal(); document.querySelector('.tabs [data-tab="team"]').click(); if(typeof tvGo==="function") tvGo(k); if(i) setTimeout(()=>document.getElementById(i)?.scrollIntoView({block:"start"}),200) };
 document.addEventListener("click",e=>{
   const b=e.target.closest("#fd-box [data-fd],#fd-box [data-fdt]"); if(!b) return; const D=b.dataset;
-  if(D.fd==="read"){ put({s:Date.now(),r:[]}); return plCard() } if(D.fd==="all"){ all=!all; return plCard() }
-  put({s:get().s||Date.now()-2*DAY,r:[...(get().r||[]).slice(-60),D.fdt+"|"+D.fdi]}); if(D.fdt==="sch") go("plan"); else pnGo(D.fdt,D.fdi); plCard();
+  if(D.fd==="read"){ mark(items(Date.now()).filter(x=>x.t!=="tip").map(kOf),Date.now()); return plCard() } if(D.fd==="all"){ all=!all; return plCard() }
+  mark([D.fdt+"|"+D.fdi]); if(D.fdt==="sch") go("plan"); else pnGo(D.fdt,D.fdi); plCard();
 });
 /* Энэ утсан дээр өөр хүн нэвтэрвэл өмнөх хүний тэмдэглэлийг устгана */
 async function load(){ try{ const c=await caches.open("magtaal-note"); if(me){ const u=get().u; if(u!==me.uid){ if(u) await c.delete(key()); put({u:me.uid,...(u?{s:0,r:[]}:{})}) } } const r=await c.match(key()); log=r?await r.json():[]; if(!Array.isArray(log)) log=[] }catch(e){ log=[] } plCard() }
 let T=null; const soon=()=>{ clearTimeout(T); T=setTimeout(()=>plCard(),250) };
 document.addEventListener("DOMContentLoaded",()=>{
-  const p=pnGo; pnGo=function(t,id){ if(t==="tk"){ tkOpen=true; renderForms(); return go("more","tk-wrap") } return p(t,id) };
-  const a=renderAuth; renderAuth=function(){ a(); load() }, f=renderFbBadge; renderFbBadge=function(){ f(); soon() }; const q=renderReqBadge; renderReqBadge=function(){ q(); soon() };
-  if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",e=>{ if(e.data&&e.data.log) load() }); load();
+  const p=pnGo; pnGo=function(t,id){ /* утасны мэдэгдэл дээр дарж нээсэн нь ч уншсанд тооцогдоно */ if(t&&t!=="tip"){ const K=id?[t+"|"+id]:items(Date.now()).filter(x=>x.t===t).map(kOf), R=get().r||[]; if(K.some(k=>!R.includes(k))){ mark(K); soon() } } if(t==="tk"){ tkOpen=true; renderForms(); return go("more","tk-wrap") } return p(t,id) };
+  const a=renderAuth; renderAuth=function(){ a(); load().then(sync) }, f=renderFbBadge; renderFbBadge=function(){ f(); soon() }; const q=renderReqBadge; renderReqBadge=function(){ q(); soon() };
+  if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",e=>{ if(e.data&&e.data.log) load() }); load().then(sync);
 });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) load() });
 document.head.insertAdjacentHTML("beforeend",`<style>.fd-i{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:48px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:inherit}.fd-i i,.fd-w i{font-style:normal;font-size:20px;line-height:1.2;flex:none}.fd-i span{flex:1;min-width:0}.fd-i b{display:block;font-weight:600;font-size:15px;line-height:1.35}.fd-i small{display:block;line-height:1.45;overflow-wrap:anywhere;margin-top:1px}

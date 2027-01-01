@@ -56,6 +56,8 @@ service cloud.firestore {
     match /meta/roles { allow read: if true; allow write: if isOwner(); }
     // Багийн хуваарь: хэн ч уншина, зөвхөн эзэмшигч өөрчилнө
     match /schedule/{id} { allow read: if canSee('sched'); allow write: if permOn('sched', false); }
+    // Медиа багийн хүснэгт (schedule/media): «🎬 Медиа багийн хуваарь засах» эрхтэй хүн зөвхөн үүнийг хадгална, үндсэн хуваарьт хүрэхгүй
+    match /schedule/media { allow write: if permOn('msched', false); }
     // Ээлжийн хүсэлт: хэн ч илгээнэ, зөвхөн засах эрхтэй хүмүүс уншиж, тэмдэглэж, устгана
     match /shiftReq/{id} {
       allow create: if request.resource.data.keys().hasOnly(['name','date','status','reason','label','by','createdAt','state'])

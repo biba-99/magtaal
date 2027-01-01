@@ -23,7 +23,7 @@ function html(){
   const p=part(H()), db=mode==="db", load=mode==="loading", see=!load&&canSee("sched")&&schedDocs.size>0, who=see?plMine():null, L=who?plDuty(who,plNow()):[], d=L[0]||null, near=see?ckApi.nextDay():"", iso=d?d.iso:near||sunIso();
   const nm=(db&&me?meName():(plPick()!=="-"&&plPick())||"").trim(), sp=d?d.sp:see?((((schedDocs.get(iso.slice(0,4))||{}).special||{})[iso]||{}).name||""):"", C=see?crew(iso):[], lead=C.find(x=>x.l);
   const big=d?d.roles.join(", "):sp?tr(sp):oL("Мөргөл","Service"), sub=d?oL("үйлчлэлтэй байна",""):lead?oL("Удирдагч: ","Leader: ")+lead.n:"";
-  let h=`<div class="hm-h ${p}" id="hm-top">${scene(p)}<div class="hm-t"><span>${hi(p)}${nm?`<strong>${esc(nm)}</strong>`:""}</span>${load?"":`<b>${plWhen(iso)}</b>`}</div>${load?"":`<div class="hm-d"><i>${+iso.slice(8)}</i><div><small>${mon(iso)}, ${plDay(iso)}${d&&sp?" · "+esc(tr(sp)):""}</small>${d?`<small class="me">${oL("Та энэ өдөр","On this day you serve:")}</small>`:""}<h2>${esc(big)}</h2>${sub?`<small>${esc(sub)}</small>`:""}</div></div>`}</div>`;
+  let h=`<div class="hm-h ${p}" id="hm-top">${scene(p)}<div class="hm-t"><span>${hi(p)}${nm?`<strong>${esc(nm)}</strong>`:""}</span>${load?"":`<b>${plWhen(iso)}</b>`}</div>${load?"":`<div class="hm-d"><i>${+iso.slice(8)}</i><div><small>${mon(iso)}, ${d&&d.fri?esc(oL("Баасан гарагийн залбирал","Friday prayer")):plDay(iso)+(d&&sp?" · "+esc(tr(sp)):"")}</small>${d?`<small class="me">${oL("Та энэ өдөр","On this day you serve:")}</small>`:""}<h2>${esc(big)}</h2>${sub?`<small>${esc(sub)}</small>`:""}</div></div>`}</div>`;
   if(load) return h+`<div class="empty">${oL("Ачаалж байна…","Loading…")}</div>`;
   const G=[], F=typeof fdHtml==="function"?fdHtml():""; if(!me) h+=F;
   /* Өөрт нь үйлчлэл байхгүй ойрын мөргөл */

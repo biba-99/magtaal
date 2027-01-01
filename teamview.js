@@ -10,8 +10,10 @@ const mName=ym=>LANG==="en"?["January","February","March","April","May","June","
 /* Тухайн өдрийн хүмүүс: хүн бүр нэг удаа, удирдагч эхэнд */
 function crew(D,c){
   const P=new Map(), mo=+c.iso.slice(5,7), yr=c.iso.slice(0,4), who=plMine();
-  for(const r of D.rows||[]){ const n=(r.name||"").trim(), v=c.sp?((D.special[c.sp]||{}).cells||{})[r.id]:schedVal(D,c.iso.slice(0,7),r.id,c.wi); if(!n||!v||sndRest(D,n,yr).includes(mo)) continue;
+  const md=typeof mdOn==="function"; /* медиа: fri.js-ийн медиагийн хүснэгтээс, мөргөлийн цагаар нь */
+  for(const r of D.rows||[]){ const n=(r.name||"").trim(), v=c.sp?((D.special[c.sp]||{}).cells||{})[r.id]:schedVal(D,c.iso.slice(0,7),r.id,c.wi); if(!n||!v||sndRest(D,n,yr).includes(mo)||(md&&SCH_MEDIA.test(r.role||""))) continue;
     const p=P.get(low(n))||{n,r:[],l:0,t:type(r),me:0}; const x=tr(r.role||""); if(v==="L") p.l=1; if(x&&!p.r.includes(x)) p.r.push(x); if(who&&who(r)) p.me=1; P.set(low(n),p) }
+  if(md){ const M=mdOn(c.iso); mdSlots().forEach(([k,t])=>(M[k]||[]).forEach(n=>{ const r={name:n,role:"Media",mid:([...state.members].find(([,m])=>low(m.name)===low(n))||[])[0]||""}, p=P.get(low(n))||{n,r:[],l:0,t:"md",me:0}, x=oL("Медиа · ","Media · ")+t; if(!p.r.includes(x)) p.r.push(x); if(who&&who(r)) p.me=1; P.set(low(n),p) })) }
   return [...P.values()].sort((a,b)=>b.l-a.l);
 }
 const av=(x,c="")=>`<span class="tv-a ${x.l?"L":x.t}${c}">${esc([...x.n][0]||"")}</span>`;

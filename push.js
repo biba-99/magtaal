@@ -8,6 +8,8 @@ const pnGet=()=>{ try{ return JSON.parse(localStorage.getItem(PN_LS)||"null")||{
 const pnIos=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1), pnAlone=()=>navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
 const pnCan=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
 const pnOn=()=>pnCan()&&!!pnGet().on&&Notification.permission==="granted";
+/* Серверт бүртгэгдсэн эсэх: зөвшөөрөл өгсөн ч бүртгэл амжилтгүй бол «Идэвхтэй» гэж харуулахгүй, апп нээх бүрт дахин оролдоно */
+const pnReg=()=>{ const g=pnGet(); return pnOn()&&!!g.ep&&(g.at||0)>0 };
 async function pnCall(b){ const tok=me&&me.getIdToken?await me.getIdToken():""; const r=await fetch(PN_URL,{method:"POST",keepalive:true,body:JSON.stringify({c:HOST,tok,...b})}); const j=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(j.err||r.status),{status:r.status}); return j }
 
 /* ---------- Юу үүссэнийг мэдэх: Firestore руу бичих үйлдлийг ажиглана (offInit-ээс өмнө дуудна) ---------- */
@@ -52,8 +54,9 @@ function pnSoon(){ clearTimeout(pnT); pnT=setTimeout(()=>{ pnTick().catch(e=>con
 async function pnEnable(b){
   if(offNeed()) return; if(!pnCan()) return pnHelp(); if(b) b.disabled=true;
   try{ const p=await Notification.requestPermission(); if(p!=="granted"){ pnPaint(); if(p==="denied") pnHelp(); return }
-    pnSet({on:true,sig:""}); while(pnBusy) await new Promise(r=>setTimeout(r,100)); await pnTick(true); pnBar(); toast(oL("Мэдэгдэл аслаа","Notifications are on")); pnPaint() }
-  catch(e){ console.warn("push",e); pnSet({on:false,key:""}); toast(oL("Асааж чадсангүй — интернэтээ шалгаад дахин оролдоно уу","Could not turn on — check your internet and try again")) }
+    pnSet({on:true,sig:"",at:0}); while(pnBusy) await new Promise(r=>setTimeout(r,100)); await pnTick(true); pnBar();
+    toast(pnReg()?oL("Мэдэгдэл аслаа","Notifications are on"):mode!=="db"||offNow()?oL("Интернэтэд холбогдоод дахин оролдоно уу","Connect to the internet and try again"):oL("Мэдэгдэл бүртгэгдсэнгүй. Дахин оролдоно уу","Notifications were not registered. Please try again")); pnPaint() }
+  catch(e){ console.warn("push",e); pnSet({on:false,key:"",at:0}); toast(oL("Асааж чадсангүй — интернэтээ шалгаад дахин оролдоно уу","Could not turn on — check your internet and try again")) }
   finally{ if(b) b.disabled=false; pnPaint() }
 }
 async function pnDisable(){ const ep=pnEp||pnGet().ep; pnSet({on:false,sig:"",at:0}); pnPaint(); try{ if(ep) await pnCall({act:"unsub",ep}) }catch(e){} toast(oL("Мэдэгдэл унтарлаа","Notifications are off")) }
@@ -65,21 +68,23 @@ function pnWhy(){ return pnIos()&&!pnAlone()?pnHome():!pnCan()?oL("Энэ хөт
 function pnHelp(){ openModal(`<div data-noi18n><h2>🔔 ${oL("Мэдэгдэл асаах","Turn on notifications")}</h2><p style="line-height:1.6">${pnWhy()}</p><div class="row" style="margin-top:14px"><button class="btn primary" data-mclose style="flex:1">${oL("Ойлголоо","Got it")}</button></div></div>`) }
 function pnBox(){
   const on=pnOn(), w=on?"":pnWhy(), off=pnGet().off||[];
+  if(on&&!pnReg()) return `<div style="margin-top:8px"><div class="help" style="margin:0 0 8px;line-height:1.6">⚠️ ${oL("Мэдэгдлийн зөвшөөрөл өгсөн ч энэ утас хараахан бүртгэгдээгүй тул мэдэгдэл ирэхгүй. Интернэтэд холбогдсон эсэхээ шалгаад дахин оролдоно уу.","Notifications are allowed, but this phone is not registered yet, so nothing will arrive. Check your internet and try again.")}</div><button class="btn primary" data-pn="on" style="width:100%">🔄 ${oL("Дахин оролдох","Try again")}</button></div>`;
   return `<div style="margin-top:8px">${on?`<div class="help" style="margin:0 0 6px">${oL("Апп хаалттай байсан ч эдгээр үед мэдэгдэл ирж, дүрсэн дээр нь улаан тоо гарна. Өөрийн хийсэн үйлдэлд ирэхгүй.","You get these even when the app is closed, with a red number on its icon. Your own actions do not notify you.")}</div><table class="vis-t"><tbody>${pnAllowed().map(([t,i,m,e])=>`<tr><td>${i} ${oL(m,e)}</td><td style="text-align:right"><label class="vis-sw"><input type="checkbox" data-pnt="${t}" ${off.includes(t)?"":"checked"}><span></span></label></td></tr>`).join("")}</tbody></table><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn small primary" data-pn="test">🔔 ${oL("Туршиж үзэх","Send a test")}</button><button class="btn small" data-pn="off">${oL("Унтраах","Turn off")}</button></div>`
     :w?`<div class="help" style="margin:0;line-height:1.6">${w}</div>`:`<div class="help" style="margin:0 0 8px">${oL("Шинэ жагсаалт, багц, гарын авлага зэрэг нэмэгдэхэд апп хаалттай байсан ч утсанд тань мэдэгдэнэ.","Get told about new setlists, groups, handbooks and more, even when the app is closed.")}</div><button class="btn primary" data-pn="on" style="width:100%">🔔 ${oL("Мэдэгдэл асаах","Turn on notifications")}</button>`}</div>`;
 }
-function pnPaint(){ const b=document.getElementById("pn-in"); if(b) b.innerHTML=pnBox(); const s=document.getElementById("pn-st"); if(s) s.textContent=pnOn()?"● "+oL("Идэвхтэй","On"):"" }
-function pnSettings(){ const g=document.getElementById("st-guide"); if(mode!=="db"||!g) return; g.insertAdjacentHTML("afterend",`<details class="st-ntfy" id="pn-box" data-noi18n ${pnOn()?"":"open"}><summary>🔔 ${oL("Мэдэгдэл","Notifications")} <span class="st-on" id="pn-st">${pnOn()?"● "+oL("Идэвхтэй","On"):""}</span></summary><div id="pn-in">${pnBox()}</div></details>`) }
+const pnSt=()=>pnReg()?"● "+oL("Идэвхтэй","On"):pnOn()?"⚠ "+oL("Бүртгэгдээгүй","Not registered"):"";
+function pnPaint(){ const b=document.getElementById("pn-in"); if(b) b.innerHTML=pnBox(); const s=document.getElementById("pn-st"); if(s) s.textContent=pnSt() }
+function pnSettings(){ const g=document.getElementById("st-guide"); if(mode!=="db"||!g) return; g.insertAdjacentHTML("afterend",`<details class="st-ntfy" id="pn-box" data-noi18n ${pnReg()?"":"open"}><summary>🔔 ${oL("Мэдэгдэл","Notifications")} <span class="st-on" id="pn-st">${pnSt()}</span></summary><div id="pn-in">${pnBox()}</div></details>`) }
 /* Дээд талын урилга: нэвтэрсэн, хараахан асаагаагүй хүнд. «Дараа» гэвэл 7 хоногийн дараа, хоёр удаа гэвэл дахиж гарахгүй */
-function pnBarTxt(den){ return den?"🔕 "+oL("Мэдэгдэл хаалттай байна. Үйлчлэлийн сануулга болон шинэ мэдээ авахын тулд асаагаарай.","Notifications are blocked. Turn them on to get service reminders and news."):"🔔 "+oL("Үйлчлэлийн сануулга, шинэ зүйл нэмэгдэхэд утсандаа мэдэгдэл авах уу?","Get service reminders and news on your phone?") }
+function pnBarTxt(den){ return pnOn()&&!pnReg()?"⚠️ "+oL("Мэдэгдэл асаасан ч энэ утас бүртгэгдээгүй тул ирэхгүй байна. Дахин оролдох уу?","Notifications are on but this phone is not registered, so nothing arrives. Try again?"):den?"🔕 "+oL("Мэдэгдэл хаалттай байна. Үйлчлэлийн сануулга болон шинэ мэдээ авахын тулд асаагаарай.","Notifications are blocked. Turn them on to get service reminders and news."):"🔔 "+oL("Үйлчлэлийн сануулга, шинэ зүйл нэмэгдэхэд утсандаа мэдэгдэл авах уу?","Get service reminders and news on your phone?") }
 function pnBar(){
   /* Мэдэгдэл асаагаагүй (эсвэл хориглосон) хүнд асаах хүртэл нь апп нээх бүрт харагдана; «Дараа» нь зөвхөн энэ удаад нуудаг */
   let b=document.getElementById("pn-bar"), later=false; try{ later=sessionStorage.getItem(PN_NO+"-s")==="1" }catch(e){}
   const den=pnCan()&&Notification.permission==="denied";
-  const show=mode==="db"&&!offNow()&&(me||pnAlone())&&!pnOn()&&(pnCan()||pnIos())&&!later;
-  if(!show){ if(b) b.remove(); return } if(b){ const s=b.querySelector("[data-pn-t]"); if(s) s.innerHTML=pnBarTxt(den); return } const h=document.querySelector("header.top"); if(!h) return;
+  const show=mode==="db"&&!offNow()&&(me||pnAlone())&&!pnReg()&&(pnCan()||pnIos())&&!later;
+  if(!show){ if(b) b.remove(); return } if(b){ const s=b.querySelector("[data-pn-t]"); if(s) s.innerHTML=pnBarTxt(den); const y=b.querySelector('[data-pn="on"]'); if(y) y.textContent=pnOn()?oL("Дахин оролдох","Try again"):oL("Асаах","Turn on"); return } const h=document.querySelector("header.top"); if(!h) return;
   b=document.createElement("div"); b.id="pn-bar"; b.dataset.noi18n="1"; b.style.cssText="display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--accent-soft);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.35";
-  b.innerHTML=`<span style="flex:1" data-pn-t>${pnBarTxt(den)}</span><button class="btn small" data-pn="later">${oL("Дараа","Later")}</button><button class="btn small primary" data-pn="on">${oL("Асаах","Turn on")}</button>`; h.after(b);
+  b.innerHTML=`<span style="flex:1" data-pn-t>${pnBarTxt(den)}</span><button class="btn small" data-pn="later">${oL("Дараа","Later")}</button><button class="btn small primary" data-pn="on">${pnOn()?oL("Дахин оролдох","Try again"):oL("Асаах","Turn on")}</button>`; h.after(b);
 }
 document.addEventListener("click",async e=>{ const b=e.target.closest("[data-pn]"); if(!b) return; const a=b.dataset.pn;
   if(a==="on") return pnWhy()?pnHelp():pnEnable(b); if(a==="off") return pnDisable();

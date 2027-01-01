@@ -193,9 +193,11 @@ function mdRespOpen(){
 }
 
 /* ---------- 🖼 Сарын хуваарийг зураг болгох, 📊 хэн хэдэн удаа ---------- */
+/* 📊 зөвхөн эзэмшигчид, 🖼 эзэмшигч болон «🖼 Хуваарийг зураг болгох» эрхтэй хүнд */
+const imgCnt=()=>mode!=="db"||isOwner, imgCan=()=>perm("schimg");
 function xtraHtml(){
-  if(!canSee("sched")) return ""; const D=schedDocs.get(schedMonth.slice(0,4)); if(!D||!(D.rows||[]).length) return ""; const cnt=canEditSched()||mdCan();
-  return `<div class="sx-x" data-noi18n><button class="btn small" data-schimg="1">🖼 ${oL("Зураг болгох","Save as picture")}</button>${cnt?`<details class="sx-c" id="sx-c"><summary>📊 ${oL(schedMonth.slice(0,4)+" онд хэн хэдэн удаа","Who serves how often in "+schedMonth.slice(0,4))}</summary><div id="sx-cb"></div></details>`:""}</div>`;
+  if(!canSee("sched")) return ""; const D=schedDocs.get(schedMonth.slice(0,4)); if(!D||!(D.rows||[]).length) return ""; const cnt=imgCnt(), img=imgCan(); if(!cnt&&!img) return "";
+  return `<div class="sx-x" data-noi18n>${img?`<button class="btn small" data-schimg="1">🖼 ${oL("Зураг болгох","Save as picture")}</button>`:""}${cnt?`<details class="sx-c" id="sx-c"><summary>📊 ${oL(schedMonth.slice(0,4)+" онд хэн хэдэн удаа","Who serves how often in "+schedMonth.slice(0,4))}</summary><div id="sx-cb"></div></details>`:""}</div>`;
 }
 function countHtml(){
   const yr=schedMonth.slice(0,4), D=schedDocs.get(yr)||{}, t=plNow(), N=new Map();
@@ -281,7 +283,7 @@ document.addEventListener("click",e=>{
   if(d.mdresp){ mdRespOpen(); return }
   if(d.mdrot){ if(!mdCan()) return; mdRotOpen(); return }
   if(d.frnote){ if(!canEditSched()) return; frNoteOpen(d.frnote); return }
-  if(d.schimg){ schImg(); return }
+  if(d.schimg){ if(!imgCan()) return; schImg(); return }
   if(d.mdslot||d.mdslotadd){ if(!mdCan()) return; mdSlotOpen(d.mdslot||null); return }
 });
 document.addEventListener("toggle",e=>{ if(e.target.id!=="fr-wrap") return; frOpen=e.target.open; const h=e.target.querySelector(".tm-hint"); if(h) h.textContent=frOpen?oL("Нуух","Hide"):oL("Харах","Show") },true);

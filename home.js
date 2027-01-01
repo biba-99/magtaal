@@ -25,6 +25,7 @@ function html(){
   const big=d?d.roles.join(", "):sp?tr(sp):oL("Мөргөл","Service"), sub=d?oL("үйлчлэлтэй байна",""):lead?oL("Удирдагч: ","Leader: ")+lead.n:"";
   let h=`<div class="hm-h ${p}" id="hm-top">${scene(p)}<div class="hm-t"><span>${hi(p)}${nm?`<strong>${esc(nm)}</strong>`:""}</span>${load?"":`<b>${plWhen(iso)}</b>`}</div>${load?"":`<div class="hm-d"><i>${+iso.slice(8)}</i><div><small>${mon(iso)}, ${d&&d.fri?esc(oL("Баасан гарагийн залбирал","Friday prayer")):plDay(iso)+(d&&sp?" · "+esc(tr(sp)):"")}</small>${d?`<small class="me">${oL("Та энэ өдөр","On this day you serve:")}</small>`:""}<h2>${esc(big)}</h2>${sub?`<small>${esc(sub)}</small>`:""}</div></div>`}</div>`;
   if(load) return h+`<div class="empty">${oL("Ачаалж байна…","Loading…")}</div>`;
+  if(typeof hmNotice==="function") try{ h+=hmNotice() }catch(e){ console.warn("notice",e) } /* 📣 Ахлагчийн зарлал: fri.js */
   const G=[], F=typeof fdHtml==="function"?fdHtml():""; if(!me) h+=F;
   /* Өөрт нь үйлчлэл байхгүй ойрын мөргөл */
   if(d&&near&&near<d.iso){ const l=crew(near).find(x=>x.l); h+=`<button class="hm-n" data-hm="sched"><span>${plMD(near)}, ${plDay(near)}: ${oL("танд үйлчлэл алга","you are not serving")}${l?`. ${oL("Удирдагч","Leader")} ${esc(l.n)}`:""}</span><em>›</em></button>` }

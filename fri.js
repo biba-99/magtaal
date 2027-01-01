@@ -237,6 +237,36 @@ function tidy(){
     [...T.rows].forEach(r=>{ let i=0; [...r.cells].forEach(c=>{ if(c.colSpan===1&&iso[i]){ c.classList.toggle("tdy-p",iso[i]<t); c.classList.toggle("tdy-n",i===nx) } i+=c.colSpan||1 }) }) });
 }
 
+/* ---------- 📣 Ахлагчийн зарлал: нүүрний дээд талд бүх хүнд (schedule/notice: {t, by, at, to}) ---------- */
+const ntDoc=()=>schedDocs.get("notice")||null, ntCan=()=>!offNow()&&(mode!=="db"||isOwner);
+window.hmNotice=function(){
+  if(!canSee("sched")) return ""; const N=ntDoc(), on=N&&String(N.t||"").trim()&&(!N.to||N.to>=plNow()), can=ntCan();
+  if(!on) return can?`<button class="btn small hm-ntadd" data-ntedit="1" data-noi18n>📣 ${oL("Зарлал бичих","Write an announcement")}</button>`:"";
+  const d=N.at?new Date(N.at):null, when=d?`${d.getMonth()+1}/${d.getDate()}`:"";
+  return `<div class="hm-nt" data-noi18n><div class="hm-nt-h"><b>📣 ${oL("Зарлал","Announcement")}</b><small>${esc([N.by||"",when].filter(Boolean).join(" · "))}</small>${can?`<button class="btn ghost small" data-ntedit="1" aria-label="${tr("Засах")}">✎</button>`:""}</div><div class="hm-nt-t">${esc(N.t).replace(/\n/g,"<br>")}</div>${N.to?`<small class="hm-nt-to">${oL(plMD(N.to)+" хүртэл","Until "+plMD(N.to))}</small>`:""}</div>`;
+};
+function ntOpen(){
+  const N=ntDoc()||{}, on=!!String(N.t||"").trim();
+  openModal(`<div data-noi18n><h2>📣 ${oL("Ахлагчийн зарлал","Leader's announcement")}</h2><div class="help" style="margin:0 0 10px">${oL("Хуваарь хардаг бүх хүний нүүрний дээд талд харагдана. Мэдэгдэл илгээхгүй.","Shows at the top of the home screen for everyone who sees the schedule. No notification is sent.")}</div>
+    <textarea class="in" id="nt-t" maxlength="300" rows="4" style="width:100%;font-size:16px" placeholder="${oL("Жишээ нь: Энэ Бямба 18:00-д бэлтгэлтэй","For example: Rehearsal this Saturday at 18:00")}">${esc(N.t||"")}</textarea>
+    <label class="help" for="nt-to" style="display:block;margin:10px 0 4px">${oL("Хэдий хүртэл харагдах (заавал биш)","Show until (optional)")}</label><input class="in" id="nt-to" type="date" value="${esc(N.to||"")}" style="width:100%;font-size:16px">
+    ${mode==="db"?`<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:15px"><input type="checkbox" id="nt-pn" checked style="width:20px;height:20px"> 🔔 ${oL("Бүх хүнд мэдэгдэл илгээх","Notify everyone")}</label>`:""}
+    <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">${on?`<button class="btn danger small" id="nt-del">✕ ${oL("Арилгах","Remove")}</button>`:""}<span style="flex:1"></span><button class="btn small" data-mclose>${tr("Болих")}</button><button class="btn primary small" id="nt-ok">${tr("Хадгалах")}</button></div></div>`);
+  E("modalBox").onclick=e=>{ const b=e.target.closest("button"); if(!b||!ntCan()) return;
+    if(b.id==="nt-del"){ closeModal(); saveSched({t:"",at:Date.now()},"notice"); return }
+    if(b.id!=="nt-ok") return; const t=E("nt-t").value.trim(), to=/^\d{4}-\d\d-\d\d$/.test(E("nt-to").value)?E("nt-to").value:""; if(!t){ toast(oL("Зарлалаа бичнэ үү","Write the announcement")); return }
+    const by=(typeof meName==="function"&&meName())||(isOwner&&typeof OWNER_NAME!=="undefined"?OWNER_NAME:"")||"", at=Date.now(), tell=!!(E("nt-pn")&&E("nt-pn").checked); closeModal();
+    saveSched({t,to,by,at},"notice").then(()=>{ if(tell) ntTell(at) }) };
+}
+/* Мэдэгдлийг «notice» функц илгээнэ: зарлалыг Firestore-оос өөрөө уншиж, эзэмшигч мөн эсэхийг шалгана */
+const NT_URL="https://evhqlkworrwmtfxkgdba.supabase.co/functions/v1/notice";
+async function ntTell(at){
+  if(mode!=="db"||!me||!me.getIdToken) return;
+  try{ const r=await fetch(NT_URL,{method:"POST",body:JSON.stringify({c:HOST,tok:await me.getIdToken(),act:"nt",id:at.toString(36),ep:(typeof pnEp!=="undefined"&&pnEp)||""})}), j=await r.json().catch(()=>({}));
+    toast(r.ok&&j.n!=null?oL(`Зарлалын мэдэгдэл ${j.n} утсанд илгээгдлээ`,`Announcement sent to ${j.n} phones`):r.ok?oL("Зарлал хадгалагдлаа","Announcement saved"):oL("Зарлал хадгалагдсан ч мэдэгдэл илгээж чадсангүй","Saved, but the notification could not be sent")) }
+  catch(e){ toast(oL("Зарлал хадгалагдсан ч мэдэгдэл илгээж чадсангүй","Saved, but the notification could not be sent")) }
+}
+
 /* 🔁 Ээлжийн дүрэм: хэн, аль мөргөлд, аль сард */
 function mdRotOpen(){
   const SL=[...mdSlots(),["fri",oL("Баасан","Friday")]], sn=k=>(SL.find(x=>x[0]===k)||[])[1]||"?";
@@ -272,7 +302,7 @@ function mdSlotOpen(k){
 
 /* ---------- Товчлуурууд ---------- */
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-frm],[data-fred],[data-frc],[data-frcopy],[data-frclear],[data-mded],[data-mdc],[data-mdresp],[data-mdslot],[data-mdslotadd],[data-mdrot],[data-frnote],[data-schimg]"); if(!t) return; const d=t.dataset;
+  const t=e.target.closest("[data-frm],[data-fred],[data-frc],[data-frcopy],[data-frclear],[data-mded],[data-mdc],[data-mdresp],[data-mdslot],[data-mdslotadd],[data-mdrot],[data-frnote],[data-schimg],[data-ntedit]"); if(!t) return; const d=t.dataset;
   if(d.frm){ frMonth=schedShift(frMonth,+d.frm); renderTeam(); return }
   if(d.fred){ frEd=!frEd; renderTeam(); return }
   if(d.frcopy){ if(!canEditSched()) return; frCopyOpen(); return }
@@ -284,6 +314,7 @@ document.addEventListener("click",e=>{
   if(d.mdrot){ if(!mdCan()) return; mdRotOpen(); return }
   if(d.frnote){ if(!canEditSched()) return; frNoteOpen(d.frnote); return }
   if(d.schimg){ if(!imgCan()) return; schImg(); return }
+  if(d.ntedit){ if(!ntCan()) return; ntOpen(); return }
   if(d.mdslot||d.mdslotadd){ if(!mdCan()) return; mdSlotOpen(d.mdslot||null); return }
 });
 document.addEventListener("toggle",e=>{ if(e.target.id!=="fr-wrap") return; frOpen=e.target.open; const h=e.target.querySelector(".tm-hint"); if(h) h.textContent=frOpen?oL("Нуух","Hide"):oL("Харах","Show") },true);
@@ -303,6 +334,8 @@ td[data-frc],td[data-mdc],td[data-mdslot]{cursor:pointer}td[data-frc]:hover,td[d
 .md-rot{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}.md-rot b{flex:1}.md-rot span{font-size:13.5px;color:var(--muted)}
 .md-radd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.md-radd #md-rn{grid-column:1/-1}.md-radd button{grid-column:1/-1}
 #v-team .md-box{border-radius:var(--radius)}
+.hm-nt{margin:10px 0 0;background:var(--accent-soft);border-radius:var(--radius);padding:12px 14px;border-left:4px solid var(--accent)}.hm-nt-h{display:flex;align-items:center;gap:8px}.hm-nt-h b{font-size:15.5px}.hm-nt-h small{flex:1;color:var(--muted);font-size:13px}.hm-nt-h .btn{min-width:40px;min-height:36px}
+.hm-nt-t{margin-top:6px;font-size:16px;line-height:1.5;white-space:normal;overflow-wrap:anywhere}.hm-nt-to{display:block;margin-top:6px;color:var(--muted);font-size:12.5px}.hm-ntadd{margin-top:10px}
 #v-team .sched-t .tdy-p{opacity:.45}#v-team .sched-t th.tdy-n{box-shadow:inset 0 0 0 2px var(--accent)}#v-team .sched-t td.tdy-n{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 60%,transparent)}
 .frd-l{display:grid;gap:8px;margin-top:10px}.frd{background:var(--card);border:1px solid var(--line);border-radius:12px}.frd.past{opacity:.55}.frd.nx{border-color:var(--accent)}
 .frd>summary{display:flex;align-items:center;gap:12px;padding:10px 12px;list-style:none;cursor:pointer;min-height:54px}.frd>summary::-webkit-details-marker{display:none}

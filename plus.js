@@ -12,14 +12,17 @@ function plMine(){
     const f=r=>mid&&r.mid?r.mid===mid:L.has(low(r.name)); if(Y.some(f)) return f }
   const p=low(plPick()); return p&&Y.some(r=>low(r.name)===p)?r=>low(r.name)===p:null;
 }
+/* Медиагийн ээлж, Баасан гарагийн хүснэгтийн нэрс (fri.js) ч хуваарийн нэр гэж тооцогдоно */
+const plEx=()=>{ try{ return typeof frExNames==="function"?frExNames().map(n=>({name:n})):[] }catch(e){ return [] } };
 /* Хуваарьтай холбогдоогүй хаяг: нэвтрэх Gmail нь гишүүний бүртгэлд ч, хуваарийн нэрэнд ч таараагүй хүн. Ахлагч нэг удаа холбоход л болно */
 function plLoose(){
-  const R=[...schedDocs].filter(([k])=>/^\d{4}$/.test(k)&&k>=plNow().slice(0,4)).flatMap(([,D])=>D.rows||[]); if(!R.length) return [];
+  const R=[...[...schedDocs].filter(([k])=>/^\d{4}$/.test(k)&&k>=plNow().slice(0,4)).flatMap(([,D])=>D.rows||[]),...plEx()]; if(!R.length) return [];
   return [...state.editors].filter(([em,x])=>{ const mid=(teamM.get(em)||{}).mid||([...state.members].find(([,m])=>m.email===em)||[])[0]||"", n=names.get(em)||{}, L=new Set([n.name,...(n.old||[]),(teamM.get(em)||{}).name,x.name].map(low).filter(Boolean)); return !R.some(r=>mid&&r.mid?r.mid===mid:L.has(low(r.name))) }).map(([em,x])=>[em,nameOf(em)||x.name||""]);
 }
 function plLinkPaint(){
   const old=$p("pl-lk"); if(old) old.remove(); if(mode!=="db"||!isOwner||!canSee("sched")||!schedDocs.size) return; const L=plLoose(), at=document.querySelector("#teamlist [data-shreq]"); if(!L.length||!at) return;
   const W=new Map(); [...schedDocs].filter(([k])=>/^\d{4}$/.test(k)&&k>=plNow().slice(0,4)).forEach(([,D])=>(D.rows||[]).forEach(r=>{ const n=(r.name||"").trim(), m=r.mid&&state.members.has(r.mid)?r.mid:([...state.members].find(([,m])=>low(m.name)===low(n))||[])[0]; if(n&&m&&!state.members.get(m).email) W.set(m,n) }));
+  plEx().forEach(r=>{ const n=r.name, m=([...state.members].find(([,m])=>low(m.name)===low(n))||[])[0]; if(n&&m&&!state.members.get(m).email&&!W.has(m)) W.set(m,n) });
   at.closest(".row").insertAdjacentHTML("afterend",`<details class="pl-c" id="pl-lk" data-noi18n style="margin-top:10px"><summary><span style="flex:1">🔗 ${oL("Хуваарьтай холбогдоогүй хаяг","Accounts not linked to the schedule")}</span><b>${L.length}</b></summary><div class="help" style="margin:8px 0">${oL("Нэрийг нь нэг удаа сонгоход үүрэг, checklist, сануулга нь дараа нь өөрөө холбогдоно. Хуваарьт үйлчилдэггүй хүнийг хэвээр нь үлдээнэ.","Pick their name once; role, checklist and reminders then link by themselves. Leave people who do not serve.")}</div>${L.map(([em,n])=>`<label style="display:block;margin:8px 0"><small>${n?`<b>${esc(n)}</b> · `:""}${esc(em)}</small><select class="in" data-pllk="${esc(em)}" style="width:100%;margin-top:4px"><option value="">${oL("— Хуваарь дээрх нэр —","— Name on the schedule —")}</option>${[...W].map(([m,x])=>`<option value="${esc(m)}">${esc(x)}</option>`).join("")}</select></label>`).join("")}</details>`);
   const b=$p("pl-lk"); b.open=plLkOpen; b.ontoggle=()=>plLkOpen=b.open;
   b.onchange=e=>{ const s=e.target.closest("[data-pllk]"), m=s&&s.value&&state.members.get(s.value); if(!m||offNeed()) return; save("members",s.value,{...m,email:s.dataset.pllk}); toast(oL("Холболоо: ","Linked: ")+(m.name||"")) };

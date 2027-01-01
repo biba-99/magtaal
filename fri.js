@@ -27,7 +27,8 @@ const pseudo=n=>({name:n,role:"Media",mid:memOf(n)});
 function frCopy(yms){
   const F=frCur(); F.rows=F.rows||[]; F.cells=F.cells||{}; const key=r=>low(r.name)+"|"+low(r.role), L=yms.flatMap(fridays); let n=0;
   L.forEach(f=>Object.values(F.cells).forEach(o=>delete o[f])); /* тэр Баасан гарагуудын хуучин тэмдэглэгээг шинээр солино */
-  for(const f of L){ const s=plAdd(f,-5), D=schedDocs.get(s.slice(0,4)); if(!D) continue; let any=0;
+  for(const f of L){ /* Баасан нь өөрөө онцгой өдөр бол тэр өдрийн багийг, үгүй бол өмнөх Ням гарагийнхыг. Өмнөх оны хуваариас хэзээ ч хуулахгүй */
+    const Df=schedDocs.get(f.slice(0,4)), sp=!!(Df&&(Df.special||{})[f]), s=sp?f:plAdd(f,-5), D=sp?Df:schedDocs.get(s.slice(0,4)); if(!D||s.slice(0,4)!==f.slice(0,4)) continue; let any=0;
     for(const r of D.rows||[]){ const nm=(r.name||"").trim(); if(!nm||isMd(r)) continue; const v=plGet(D,s,r.id); if(!v||rested(D,nm,s)||rested(D,nm,f)) continue;
       let x=F.rows.find(y=>key(y)===key(r)); if(!x){ x={id:F.rows.some(y=>y.id===r.id)?newId():r.id,name:nm,role:r.role||""}; if(r.mid) x.mid=r.mid; F.rows.push(x) } else if(r.mid) x.mid=r.mid;
       (F.cells[x.id]=F.cells[x.id]||{})[f]=v; any=1 }
@@ -48,7 +49,7 @@ function mdOn(iso){ const o=(((mdDoc()||{}).cells)||{})[iso]||{}; return Object.
 function mdFri(iso){ const o=((mdDoc()||{}).fcells||{})[iso]; return Array.isArray(o)?o:mdDef(iso,"fri") }
 function frisIn(from,to){ const out=[]; for(let d=new Date(from+"T00:00"); ; d.setDate(d.getDate()+1)){ const i=schedIso(d); if(i>to) break; if(d.getDay()===5) out.push(i) } return out }
 const mdCan=()=>offNow()?false:mode==="db"?(isOwner||perm("sched")||perm("msched")):canWrite;
-window.mdOn=mdOn; window.mdCan=mdCan; window.mdSlots=mdSlots; window.mdFri=mdFri;
+window.mdOn=mdOn; window.mdCan=mdCan; window.mdSlots=mdSlots; window.mdFri=mdFri; window.frExNames=()=>exNames();
 
 /* ---------- Үйлчлэх өдрүүд: Баасан ба медиа нэмэгдэнэ, үндсэн хуваарийн медиа мөрийг медиагийн хүснэгт орлоно ---------- */
 function extra(who,from,to){
@@ -125,7 +126,7 @@ function mdFriHtml(L){
 }
 function frCopyOpen(){
   const y=frMonth.slice(0,4), m=+frMonth.slice(5), rest=[]; for(let i=m;i<=12;i++) rest.push(y+"-"+String(i).padStart(2,"0"));
-  openModal(`<div data-noi18n><h2>⤵ ${oL("Хуваариас хуулах","Copy from the schedule")}</h2><div class="help" style="margin:0 0 12px">${oL("Ням гарагийн баг дараагийн Баасанд нь орно. Жишээ нь 1/3-ны баг 1/8-нд. Медиа баг хуулагдахгүй, «🔁 Ээлж»-ээрээ зоогдоно. ДаСэ сартай хүн хуулагдахгүй. Тэр Баасан гарагуудад өмнө нь тэмдэглэсэн нь шинээр солигдоно.","Each Sunday team goes to the Friday after it, e.g. the 1/3 team to 1/8. The media team is not copied; it follows «🔁 Rotation». People on their rest month are not copied. Earlier marks on those Fridays are replaced.")}</div>
+  openModal(`<div data-noi18n><h2>⤵ ${oL("Хуваариас хуулах","Copy from the schedule")}</h2><div class="help" style="margin:0 0 12px">${oL("Ням гарагийн баг дараагийн Баасанд нь орно. Жишээ нь 1/3-ны баг 1/8-нд. Баасан гараг онцгой өдөр таарвал тэр онцгой өдрийн баг орно. Медиа баг хуулагдахгүй, «🔁 Ээлж»-ээрээ зоогдоно. ДаСэ сартай хүн хуулагдахгүй. Тэр Баасан гарагуудад өмнө нь тэмдэглэсэн нь шинээр солигдоно.","Each Sunday team goes to the Friday after it, e.g. the 1/3 team to 1/8. A Friday that is a special day gets that day's team. The media team is not copied; it follows «🔁 Rotation». People on their rest month are not copied. Earlier marks on those Fridays are replaced.")}</div>
     <div style="display:grid;gap:8px"><button class="btn" data-frgo="1">${oL(m+"-р сар",["January","February","March","April","May","June","July","August","September","October","November","December"][m-1])}</button>${m<12?`<button class="btn" data-frgo="2">${oL(`${m}–12-р сар (жилийн эцэс хүртэл)`,"Until the end of the year")}</button>`:""}<button class="btn ghost" data-mclose>${tr("Болих")}</button></div></div>`);
   E("modalBox").onclick=e=>{ const b=e.target.closest("[data-frgo]"); if(!b) return; closeModal(); const n=frCopy(b.dataset.frgo==="1"?[frMonth]:rest); toast(n?oL(`${n} Баасан гарагт хууллаа`,`Copied to ${n} Fridays`):oL("Хуулах тэмдэглэгээ олдсонгүй","Nothing to copy")) };
 }

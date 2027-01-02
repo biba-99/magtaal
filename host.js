@@ -69,7 +69,7 @@ function hostStart(){
 /* Огноо/мөргөлийн харагдац: loadSched шинэ Map өгсөн бол түүнийг бүтнээр нь авч, сонгосон мөргөлийнхийг ялгана */
 function hostSched(){
   if(schedDocs!==hostView) hostAll=schedDocs;
-  const m=new Map(); for(const [k,v] of hostAll){ const x=k.match(/^(\d{4})(?:_(.+))?$/); if(x&&(x[2]||"")===hostSvc) m.set(x[1],v) } schedDocs=hostView=m;
+  const m=new Map(); for(const [k,v] of hostAll){ const x=k.match(/^(\d{4})(?:_(.+))?$/); if(x&&(x[2]||"")===hostSvc) m.set(x[1],v); else if(k==="friday"||k==="media"||k==="notice") m.set(k,v) } schedDocs=hostView=m;
 }
 const hostSvcs=()=>hostCfg&&Array.isArray(hostCfg.services)&&hostCfg.services.length?hostCfg.services:HOST_SVC0;
 function hostSv(){ const L=hostSvcs(); return L.find(s=>s.id===hostSvc)||L[0] }

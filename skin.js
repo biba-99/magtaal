@@ -79,7 +79,7 @@ body.ss header.top{position:static}body.ss .qrow{position:sticky;top:0;z-index:4
 body.ss #songSheet{left:var(--ssw)}body.ss-ed #editSheet{left:var(--ssw)}body.ss-ed header.top button{pointer-events:none;opacity:.35}body.ss #songSheet .mt{left:var(--ssw)}
 body.ss #selBtn{display:none!important}[data-skin=book] body.ss #songlist .item{padding-left:12px;padding-right:8px}body.ss .selbar{right:auto;width:calc(var(--ssw) - 24px);bottom:12px}body.ss.sel-on #songlist{padding-bottom:130px}
 body.ss #songlist .item.now{background:var(--accent-soft);box-shadow:inset 4px 0 0 var(--accent)}`; document.head.append(st);
-const big=()=>W.matches&&Math.min(screen.width,screen.height)>=600, item=()=>[...document.querySelectorAll("#songlist [data-song]")].find(b=>b.dataset.song===cur.songId);
+const big=()=>W.matches&&Math.min(screen.width,screen.height)>=600, item=()=>vl.show(cur.songId);
 function mark(){ document.querySelectorAll("#songlist .now").forEach(b=>{ b.classList.remove("now"); b.removeAttribute("aria-current") }); const b=B().classList.contains("ss")&&item(); if(b){ b.classList.add("now"); b.setAttribute("aria-current","true") } return b }
 function upd(){ const on=big()&&E("songSheet").classList.contains("on"), was=B().classList.contains("ss");
   if(on&&!was){ y0=scrollY; id0=cur.songId; B().classList.add("ss"); const b=mark(); if(b) b.scrollIntoView({block:"center"}); else document.querySelector(".app").scrollTop=0 }

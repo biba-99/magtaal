@@ -1,0 +1,1 @@
+{"id":"/magtaal/","name":"Магтаалын баг","short_name":"Магтаалын баг","start_url":"../?logo=mic-red-light-1","scope":"../","display":"standalone","background_color":"#f6f3ee","theme_color":"#b92b33","icons":[{"src":"mic-red-light.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"mic-red-light-m.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

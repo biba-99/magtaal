@@ -15,7 +15,7 @@ function build(needKey){
   const B=E("modalBox"), db=mode==="db"; if(!B||!E("st-key")||E("stx")) return; const X=mk("div"); X.id="stx"; X.dataset.noi18n="1";
   const take=i=>{ const x=E(i); if(x){ x.open=false; x.remove() } return x };
   const key=E("st-key"), save=E("st-save"), imp=E("st-imp"), nb=E("ntfybox"), ka=E("ka-sw")&&E("ka-sw").closest(".st-ntfy"), acc=E("st-out")?E("st-out").closest(".sl-song"):null, sin=E("st-in"), gd=E("st-guide"), nw=E("nw-btn"), lb=E("langBtn");
-  const pn=take("pn-box"), sk=take("sk-box");
+  const pn=take("pn-box"), sk=take("sk-box"), lg=take("lg-box");
   /* 1. Миний бүртгэл */
   const G1=[]; if(acc){ const out=E("st-out"), nm=E("st-name"); [nm,out].forEach(b=>{ if(b) b.className="stx-b" }); [nm,out].forEach(b=>b&&b.remove()); G1.push(acc); if(nm) G1.push(nm); G1.push(out) } else if(sin) G1.push(mk("div","stx-p")), G1[0].append(sin,mk("div","stx-h",oL("Үзэхэд нэвтрэх шаардлагагүй. Багт үйлчилдэг бол нэвтэрнэ үү.","You can look without signing in. Sign in if you serve in the team.")));
   /* 2. Энэ утас */
@@ -30,7 +30,7 @@ function build(needKey){
   save.style.width="100%"; const kh=key.previousElementSibling, kv=!!getApiKey(); const kr=row("stx-key","📷",oL("Зургаас дуу таних","Read a song from a photo"),kv?oL("Асаалттай","On"):oL("Заавал биш","Optional"),kv,[kh,key,save]); key.style.marginBottom="10px";
   if(nw){ nw.className="stx-r"; nw.removeAttribute("style"); nw.innerHTML=chev("🆕",oL("Апп-д орсон шинэ зүйлс","What's new in the app")) }
   const rest=[...B.querySelectorAll("details.st-ntfy")].filter(d=>!d.closest("#st-guide")); rest.forEach(d=>{ d.open=false; d.remove() });
-  const G=[["👤 "+oL("Миний бүртгэл","My account"),db?G1:[]],["📱 "+oL("Энэ утас","This phone"),[sk,pn,lang,ka]],["👥 "+oL("Багийн удирдлага","Team management"),G3],["🛠 "+oL("Нэмэлт","More"),[nw,pb,im,kr,...rest,hOwn?null:host]]];
+  const G=[["👤 "+oL("Миний бүртгэл","My account"),db?G1:[]],["📱 "+oL("Энэ утас","This phone"),[sk,lg,pn,lang,ka]],["👥 "+oL("Багийн удирдлага","Team management"),G3],["🛠 "+oL("Нэмэлт","More"),[nw,pb,im,kr,...rest,hOwn?null:host]]];
   X.append(mk("div","stx-top",`<button class="stx-bk" data-stx="back">‹ ${oL("Тохиргоо","Settings")}</button><h2>⚙ ${oL("Тохиргоо","Settings")}</h2><button class="icon" data-mclose aria-label="${oL("Хаах","Close")}">✕</button>`));
   if(gd) X.append(gd);
   for(const [t,L] of G){ const N=L.filter(Boolean); if(!N.length) continue; const g=mk("section","stx-g",`<h3>${t}</h3>`), l=mk("div","stx-l"); l.append(...N); g.append(l); X.append(g) }

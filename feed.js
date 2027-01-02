@@ -56,6 +56,7 @@ const rq=r=>r.type==="song"?oL("дуу нэмүүлэх","add a song"):r.type===
 function items(now){
   const me1=myEmail(), L=[], off=pnGet().off||[], add=(t,id,at,i,h,b)=>{ if(at&&at<=now+6e4&&now-at<14*DAY&&!off.includes(t)) L.push({t,id:String(id),at,i,h,b}) }, not=x=>String(x||"").toLowerCase()!==me1;
   const T=tip(now); if(T&&!off.includes("tip")) L.push(T);
+  if(typeof vsToday==="function"){ const v=vsToday(); add("vs",v.d,v.at,"📖",(LANG==="en"?v.e:v.n)+" "+v.r,v.t) }
   NEWS.slice(0,3).forEach(n=>add("news",n.id,Date.parse(n.d+"T00:00:00+08:00"),"🆕",oL("Апп-д шинэ зүйл орлоо","New in the app"),LANG==="en"&&n.te||n.t));
   visSets().forEach(([id,s])=>{ if(s.vis!=="owner"&&not(s.updatedBy)) add("set",id,s.createdAt,"📋",oL("Шинэ жагсаалт","New setlist"),dot(X(s.name),md(s.date))) });
   state.groups.forEach((g,id)=>{ if(g.vis!=="owner"&&not(g.by)&&groupVisOk(g)) add("group",id,g.createdAt,"🗂",oL("Шинэ дууны багц","New song group"),X(g.name)) });

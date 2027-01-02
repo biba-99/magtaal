@@ -20,5 +20,7 @@ return {
   count:()=>ok()?V.list.length:0, fill, fit,
   /* Тухайн дууны мөр (зураагүй бол зурна) */
   show(id){ if(!ok()) return null; const i=V.list.findIndex(x=>x[0]===id), c=i>=0&&V.C.find(c=>i>=c.a&&i<c.b); if(!c) return null; put(c); return c.e.querySelectorAll("[data-song]")[i-c.a] },
+  /* Жагсаалтын from цэгээс h өндөртэй хэсгийг өөр давхаргад яг ижил байрлалаар зурна (хуудсыг гүйлгэхгүй) */
+  over(root,from,h){ if(!ok()||!rh) return false; root.innerHTML=V.C.filter(c=>c.y+c.h>from&&c.y<from+h).map(c=>`<div class="vc" style="position:absolute;left:0;right:0;top:${(c.y-from).toFixed(2)}px;height:${c.h}px">${(c.c?hd(c.c):"")+V.list.slice(c.a,c.b).map(V.row).join("")}</div>`).join(""); try{ if(window.vlFix) vlFix(root) }catch(e){ console.warn("vl",e) } return true },
   heads:()=>ok()?V.C.filter(c=>c.c):[], top:()=>V.el.getBoundingClientRect().top, head(c){ put(c); return c.e.querySelector(".az-h") }
 } })();

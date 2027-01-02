@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Магтаалын баг</title>
-<script src="skin.js?v=4"></script><script src="host.js?v=4"></script><script src="offline.js?v=2"></script><script src="push.js?v=18"></script><script src="pray.js?v=1"></script><script src="plus.js?v=8"></script><script src="react.js?v=1"></script><script src="noteglyph.js?v=1"></script><script src="notes.js?v=6"></script><script src="songcache.js?v=2"></script>
-<script src="team.js?v=15"></script><script src="en.js?v=4"></script><script src="yearsum.js?v=2"></script><script src="month.js?v=2"></script><script src="sound.js?v=1"></script><script src="books.js?v=4"></script><script src="rights.js?v=5"></script><script src="vis.js?v=1"></script><script src="seen.js?v=3"></script><script src="setsong.js?v=1"></script><script src="news.js?v=4"></script><script src="lock.js?v=1"></script><script src="addsong.js?v=2"></script><script src="checklist.js?v=6"></script><script src="verses.js?v=2"></script><script src="home.js?v=6"></script><script src="teamview.js?v=3"></script><script src="feed.js?v=4"></script><script src="settings.js?v=1"></script><script src="teamrules.js?v=2"></script><script src="fri.js?v=9"></script><script src="score.js?v=2"></script>
+<script src="skin.js?v=5"></script><script src="host.js?v=4"></script><script src="offline.js?v=2"></script><script src="push.js?v=18"></script><script src="pray.js?v=1"></script><script src="plus.js?v=8"></script><script src="react.js?v=1"></script><script src="noteglyph.js?v=1"></script><script src="notes.js?v=6"></script><script src="songcache.js?v=2"></script>
+<script src="team.js?v=15"></script><script src="en.js?v=4"></script><script src="yearsum.js?v=2"></script><script src="month.js?v=2"></script><script src="sound.js?v=1"></script><script src="books.js?v=4"></script><script src="rights.js?v=5"></script><script src="vis.js?v=1"></script><script src="seen.js?v=3"></script><script src="setsong.js?v=1"></script><script src="news.js?v=4"></script><script src="lock.js?v=1"></script><script src="addsong.js?v=2"></script><script src="checklist.js?v=6"></script><script src="verses.js?v=2"></script><script src="home.js?v=6"></script><script src="teamview.js?v=3"></script><script src="feed.js?v=4"></script><script src="settings.js?v=1"></script><script src="teamrules.js?v=2"></script><script src="fri.js?v=9"></script><script src="score.js?v=2"></script><script src="menu.js?v=1"></script><script src="nav.js?v=1" defer></script>
 <meta name="theme-color" content="#b4532a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -767,7 +767,7 @@ function lsLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY)||"{}")}catc
 function lsSave(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(state[c]);localStorage.setItem(LS_KEY,JSON.stringify(o))}catch(e){}}
 function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
-const APP_BUILD="1801624000";
+const APP_BUILD="1801628000";
 (function(){ if(!/github\.io$/.test(location.hostname)) return; let pend=false;
   async function chk(){ try{ const t=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():""); const m=t.match(/APP_BUILD="(\d+)"/); if(!m||m[1]===APP_BUILD) return;
       const lead=document.getElementById("lead"); if(lead&&lead.classList.contains("on")){ if(!pend){pend=true; const b=document.createElement("button"); b.textContent="↻ "+tr("Шинэ хувилбар — шинэчлэх"); b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#b4532a;color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)"; b.onclick=()=>location.reload(); document.body.appendChild(b)} }
@@ -3150,7 +3150,7 @@ function formsHtml(open){
     return `<details class="fm-kd" data-k="in_${k}" ${open.has("in_"+k)?"open":""}><summary><span>${F.i}</span><b>${tr(F.t)}</b>${N.length?`<span class="shreq-n">${N.length}</span>`:`<small>✓ ${tr("Үзсэн")}</small>`}<span class="fm-ar">▾</span></summary>${N.length?N.map(x=>subCard(x,true,open)).join(""):`<div class="shreq-empty">${tr("Шинэ маягт алга.")}</div>`}${O.length?`<details class="shreq-done" data-k="old_${k}" ${open.has("old_"+k)?"open":""}><summary>${tr("Үзсэн")} (${O.length})</summary>${O.map(x=>subCard(x,true,open)).join("")}</details>`:""}</details>` }).join("");
   const inbox=boss?`<div class="fm-in"><div class="shreq-h">📥 ${tr("Ирсэн маягт")}${fresh.length?` <span class="shreq-n">${fresh.length}</span>`:""}<span class="shreq-lock">🔒 ${tr("Унших эрхтэй хүнд харагдана")}</span></div>${fmRd("month")&&typeof moBtn==="function"?moBtn():""}${fmRd("year")&&typeof ySumBtn==="function"?ySumBtn():""}${kinds||`<div class="shreq-empty">${tr("Шинэ маягт алга.")}</div>`}</div>`:"";
   const onb=onbM||fmOn.length?`<div class="shreq-h" style="margin-top:14px">🌱 ${tr("Шинэ гишүүний эхний 90 хоног")}</div>${fmOn.map(o=>onCard(o)).join("")||`<div class="shreq-empty">${tr("Одоогоор шинэ гишүүн алга.")}</div>`}${onbM?`<button class="btn small" data-onnew="1">＋ ${tr("Шинэ гишүүн нэмэх")}</button>`:""}`:"";
-  return `<details class="tm-wrap" id="fm-wrap" ${fmOpen?"open":""}><summary>📝 ${tr("Маягтууд")}${n?` <span class="shreq-n">${n}</span>`:""}<span class="tm-hint">${fmOpen?tr("Нуух"):tr("Харах")}</span></summary>${fmRulesNote("formSub")}<div class="list" style="margin-top:0">${cards}</div>${mine}${onb}${inbox}</details>`;
+  return `<details class="tm-wrap" id="fm-wrap" ${fmOpen?"open":""}><summary>📝 ${tr("Маягтууд")}${n?` <span class="shreq-n">${n}</span>`:""}<span class="tm-hint">${fmOpen?tr("Нуух"):tr("Харах")}</span></summary>${fmRulesNote("formSub")}<div class="list" data-s="cards" style="margin-top:0">${cards}</div><div data-s="mine">${mine}</div><div data-s="onb">${onb}</div><div data-s="inb">${inbox}</div></details>`;
 }
 function fmVal(f,v){ const [,,ty]=f; if(v==null||v===""||(Array.isArray(v)&&!v.length)) return ""; if(ty==="date") return fmDate(v); if(ty==="scale") return `${v} / 5`; const o=x=>(f[3]||[]).includes(x)?tr(x):x; return Array.isArray(v)?v.map(o).join(", "):o(fmNow(String(v))) }
 function subCard(x,boss,open){
@@ -3275,17 +3275,17 @@ function renderFeedback(){
   prWatch(); const draft=document.getElementById("fb-text")?.value||"";
   const L=[...fbList.entries()].sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
   const nNew=L.filter(([,f])=>f.status==="new").length;
-  box.innerHTML=`<h3 class="sub">💬 ${tr("Санал хүсэлт")}</h3>
+  box.innerHTML=`<div data-s="fbw"><h3 class="sub">💬 ${tr("Санал хүсэлт")}</h3>
     <div class="tm-card" style="margin-top:0">
       ${prSeg()}<div class="help" style="margin:0 0 8px">${prOn?prHelp():tr("Апптай холбоотой санал, хүсэлт, алдаагаа бичээрэй. Ахлагч болон түүний эрх өгсөн хүн уншина.")}</div>
       <textarea class="in" id="fb-text" maxlength="2000" style="min-height:90px;font-family:inherit;font-size:15px" placeholder="${prOn?prPh():tr("Таны санал…")}" data-noi18n></textarea>
       <div class="row" style="margin-top:8px"><input class="in" id="fb-name" maxlength="80" placeholder="${tr("Нэр (заавал биш)")}" style="flex:1" value="${esc(meName())}" data-noi18n><button class="btn primary" id="fb-send">${tr("Илгээх")}</button></div>
     </div>
-    ${prHtml()}${perm("fb")?`<h3 class="sub">📥 ${tr("Ирсэн санал хүсэлт")} (${L.length}${nNew?`, <span style="color:var(--accent)">${nNew} ${tr("шинэ")}</span>`:""})</h3>
+    </div><div data-s="fbi">${prHtml()}${perm("fb")?`<h3 class="sub">📥 ${tr("Ирсэн санал хүсэлт")} (${L.length}${nNew?`, <span style="color:var(--accent)">${nNew} ${tr("шинэ")}</span>`:""})</h3>
       <div class="list" style="margin-top:0">${L.length?L.map(([id,f])=>`<div class="tm-card" style="margin-top:0;${f.status==="new"?"border-color:var(--accent)":""}">
         <div style="white-space:pre-wrap;overflow-wrap:anywhere" data-noi18n>${esc(f.text||"")}</div>
         <div class="row" style="margin-top:8px;font-size:13px;color:var(--muted)"><span style="flex:1" data-noi18n>${esc(f.name||f.by||tr("Нэр бичээгүй"))} · ${fmtTime(f.createdAt)}</span>
-          ${f.status==="new"?`<button class="btn small" data-fbread="${id}">✓ ${tr("Уншсан")}</button>`:""}<button class="btn small danger" data-fbdel="${id}">🗑</button></div></div>`).join(""):`<div class="empty" style="padding:16px">${tr("Одоогоор санал ирээгүй байна")}</div>`}</div>`:""}`;
+          ${f.status==="new"?`<button class="btn small" data-fbread="${id}">✓ ${tr("Уншсан")}</button>`:""}<button class="btn small danger" data-fbdel="${id}">🗑</button></div></div>`).join(""):`<div class="empty" style="padding:16px">${tr("Одоогоор санал ирээгүй байна")}</div>`}</div>`:""}</div>`;
   if(draft) document.getElementById("fb-text").value=draft;
 }
 function renderFbBadge(){

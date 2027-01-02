@@ -41,7 +41,7 @@ ${V(":root[data-skin=desk][data-dark]","#121517","#1b2023","#e6ecee","#8f9ba0","
 [data-skin=book] :is(#songlist,#setlist,#teamlist .list,#formsbox .list){gap:0}[data-skin=book] .app .item{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:13px 2px}
 [data-skin=book] .app .item .t{font-weight:500;font-size:17px}[data-skin=book] #songlist .keybadge{order:3;background:none;color:var(--chord);text-align:right;padding:0}
 [data-skin=book] .tm-wrap>summary{background:none;border-width:1px 0;padding:13px 2px}
-[data-skin=book] .tabs{background:var(--bg);border-top:3px double var(--ink)}[data-skin=book] .tabs svg{display:none}[data-skin=book] .tabs button{padding:15px 4px 16px;font-size:15px}[data-skin=book] .tabs button.on{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}[data-skin=book] .nbadge{left:calc(50% + 24px)}
+
 [data-skin=book] .fab{border-radius:4px;height:48px;border:0;box-shadow:0 3px 10px rgba(0,0,0,.22);font-weight:600}
 /* ---- Туяа: чуулганы өнгө, цацарсан толгой, хөвөгч цэс ---- */
 :root[data-skin=ray]{--radius:20px}[data-skin=ray] body{font-family:Nunito,system-ui,sans-serif}
@@ -49,7 +49,7 @@ ${V(":root[data-skin=desk][data-dark]","#121517","#1b2023","#e6ecee","#8f9ba0","
 [data-skin=ray] header.top h1{font-size:21px;font-weight:800}[data-skin=ray] header.top :is(h1 span,.status){color:#fff}[data-skin=ray] header.top :is(.btn,.icon){background:rgba(255,255,255,.16);border-color:transparent;color:#fff;border-radius:99px}
 [data-skin=ray] .app :is(.item,.fm-kd>summary,.tm-wrap>summary,.shr,.sched,.gp-b,.gp-x,.pl-c,.sl-song){border-color:transparent;box-shadow:0 1px 2px rgba(29,39,56,.05),0 6px 18px rgba(29,39,56,.06)}[data-skin=ray] :is(.fm-kd>summary,.tm-wrap>summary,.gp-b,.gp-x,.search){border-radius:18px}[data-skin=ray] :is(.btn,.in){border-radius:14px}
 [data-skin=ray] .item .t{font-weight:700}[data-skin=ray] #songlist .keybadge{width:44px;height:44px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;color:var(--chord)}
-[data-skin=ray] .tabs{left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom)*.6);max-width:520px;margin:0 auto;border:0;border-radius:26px;padding:6px;box-shadow:0 10px 30px rgba(29,39,56,.22)}[data-skin=ray] .tabs button{padding:7px 4px 8px;border-radius:20px}[data-skin=ray] .tabs button.on{background:var(--accent-soft)}[data-skin=ray] .nbadge{top:2px}
+
 [data-skin=ray] .fab{bottom:calc(98px + env(safe-area-inset-bottom)*.6);border:0}[data-skin=ray] :is(.selbar,.draftbar){bottom:calc(90px + env(safe-area-inset-bottom)*.6)}
 /* ---- Студи: нягт мөр, аяыг пультийн дэлгэц шиг ---- */
 :root[data-skin=desk]{--radius:6px}[data-skin=desk] body{font-family:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif}
@@ -57,7 +57,7 @@ ${V(":root[data-skin=desk][data-dark]","#121517","#1b2023","#e6ecee","#8f9ba0","
 [data-skin=desk] .search{padding:9px 12px}[data-skin=desk] .gp-b{padding:8px 12px}[data-skin=desk] .list{gap:4px;margin-top:8px}[data-skin=desk] .app .item{padding:6px 10px 6px 6px;gap:10px;min-height:44px}
 [data-skin=desk] :is(#songlist,#setlist) .grow{display:flex;align-items:baseline;gap:8px}[data-skin=desk] :is(#songlist,#setlist) .grow .t{flex:1;min-width:0;font-size:16px}[data-skin=desk] :is(#songlist,#setlist) .grow .s{margin:0;flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-skin=desk] #songlist .keybadge{background:#0c1112;color:#5df0b0;border-radius:4px;min-width:42px;padding:7px 4px;box-shadow:inset 0 0 0 1px #2b3a37}
-[data-skin=desk] .tabs{gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}[data-skin=desk] .tabs button{flex-direction:row;justify-content:center;gap:7px;padding:11px 4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:14px;font-weight:600}[data-skin=desk] .tabs svg{width:18px;height:18px}[data-skin=desk] .tabs button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--accent)}[data-skin=desk] .nbadge{left:auto;right:4px;top:3px}
+
 [data-skin=desk] .fab{height:44px;border-radius:6px;border:0;padding:0 14px 0 11px;font-size:15px;bottom:calc(76px + env(safe-area-inset-bottom))}
 /* ---- ▶ Удирдах: загвар бүр өөр, гэхдээ тайзан дээр нүд гялбуулахгүйн тулд үргэлж харанхуй ---- */
 [data-skin=book] .lead{--lb:#0c1411;--lp:#17241e;--ll:#2f4238;--li:#f1efe4;--lm:#9fb0a6;--la:#d8b45a;--lo:#1a1405;--lc:#f3b0ac;--accent-soft:#2e2a17}

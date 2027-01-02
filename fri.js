@@ -26,9 +26,8 @@ const pseudo=n=>({name:n,role:"Media",mid:memOf(n)});
 /* ---------- Баасан: хуваариас хуулах ---------- */
 function frCopy(yms){
   const F=frCur(); F.rows=F.rows||[]; F.cells=F.cells||{}; const key=r=>low(r.name)+"|"+low(r.role), L=yms.flatMap(fridays); let n=0;
-  L.forEach(f=>Object.values(F.cells).forEach(o=>delete o[f])); /* тэр Баасан гарагуудын хуучин тэмдэглэгээг шинээр солино */
   for(const f of L){ /* Баасан нь өөрөө онцгой өдөр бол тэр өдрийн багийг, үгүй бол өмнөх Ням гарагийнхыг. Өмнөх оны хуваариас хэзээ ч хуулахгүй */
-    const Df=schedDocs.get(f.slice(0,4)), sp=!!(Df&&(Df.special||{})[f]), s=sp?f:plAdd(f,-5), D=sp?Df:schedDocs.get(s.slice(0,4)); if(!D||s.slice(0,4)!==f.slice(0,4)) continue; let any=0;
+    const Df=schedDocs.get(f.slice(0,4)), sp=!!(Df&&(Df.special||{})[f]), s=sp?f:plAdd(f,-5), D=sp?Df:schedDocs.get(s.slice(0,4)); if(!D||s.slice(0,4)!==f.slice(0,4)) continue; let any=0; Object.values(F.cells).forEach(o=>delete o[f]); /* хуучин тэмдэглэгээг шинээр солино; хуулах эх байхгүй өдөрт хүрэхгүй */
     for(const r of D.rows||[]){ const nm=(r.name||"").trim(); if(!nm||isMd(r)) continue; const v=plGet(D,s,r.id); if(!v||rested(D,nm,s)||rested(D,nm,f)) continue;
       let x=F.rows.find(y=>key(y)===key(r)); if(!x){ x={id:F.rows.some(y=>y.id===r.id)?newId():r.id,name:nm,role:r.role||""}; if(r.mid) x.mid=r.mid; F.rows.push(x) } else if(r.mid) x.mid=r.mid;
       (F.cells[x.id]=F.cells[x.id]||{})[f]=v; any=1 }
@@ -43,13 +42,16 @@ const MON={all:["Бүх сар","Every month"],odd:["Сондгой сар","Odd
 const mdRot=()=>{ const L=(mdDoc()||{}).rot; return Array.isArray(L)?L.filter(x=>x&&String(x.n||"").trim()&&x.s&&MON[x.m]):[] };
 const monOk=(m,iso)=>{ const mo=+iso.slice(5,7); return m==="all"||(m==="odd"?mo%2===1:mo%2===0) };
 const restOn=(n,iso)=>{ const D=schedDocs.get(iso.slice(0,4)); return !!D&&rested(D,n,iso) };
-function mdDef(iso,k){ return [...new Set(mdRot().filter(x=>x.s===k&&monOk(x.m,iso)).map(x=>String(x.n).trim()).filter(n=>!restOn(n,iso)))] }
+/* Ням биш онцгой өдөрт ээлж өөрөө орохгүй, нүдээр нь сонгоно */
+function mdDef(iso,k){ if(k!=="fri"&&!HOST&&new Date(iso+"T00:00").getDay()!==0) return []; return [...new Set(mdRot().filter(x=>x.s===k&&monOk(x.m,iso)).map(x=>String(x.n).trim()).filter(n=>!restOn(n,iso)))] }
 function mdOn(iso){ const o=(((mdDoc()||{}).cells)||{})[iso]||{}; return Object.fromEntries(mdSlots().map(([k])=>[k,Array.isArray(o[k])?o[k]:mdDef(iso,k)])) }
 /* Баасан гарагийн залбирлын медиа */
 function mdFri(iso){ const o=((mdDoc()||{}).fcells||{})[iso]; return Array.isArray(o)?o:mdDef(iso,"fri") }
 function frisIn(from,to){ const out=[]; for(let d=new Date(from+"T00:00"); ; d.setDate(d.getDate()+1)){ const i=schedIso(d); if(i>to) break; if(d.getDay()===5) out.push(i) } return out }
 const mdCan=()=>offNow()?false:mode==="db"?(isOwner||perm("sched")||perm("msched")):canWrite;
-window.mdOn=mdOn; window.mdCan=mdCan; window.mdSlots=mdSlots; window.mdFri=mdFri; window.frExNames=()=>exNames();
+window.mdOn=mdOn; window.mdCan=mdCan; window.mdSlots=mdSlots; window.mdFri=mdFri; window.frExNames=()=>exNames(); window.frRow=f=>exNames().map(pseudo).find(f);
+/* Ээлжийн хүсэлтэд сонгогдох Баасан гарагууд: хүн томилогдсон нь */ window.frReqDays=ym=>fridays(ym).filter(f=>mdFri(f).length||Object.values((frDoc()||{}).cells||{}).some(o=>o&&o[f]));
+/* Медиагийн хүснэгтэд мэдээлэл орсон бол үндсэн хуваарийн хуучин медиа мөрийг (засах үеэс бусад үед) харуулахгүй */ window.mdHide=r=>isMd(r)&&(mdRot().length>0||Object.keys((mdDoc()||{}).cells||{}).length>0);
 
 /* ---------- Үйлчлэх өдрүүд: Баасан ба медиа нэмэгдэнэ, үндсэн хуваарийн медиа мөрийг медиагийн хүснэгт орлоно ---------- */
 function extra(who,from,to){
@@ -208,8 +210,8 @@ function countHtml(){
 }
 document.addEventListener("toggle",e=>{ if(e.target.id!=="sx-c"||!e.target.open) return; const b=E("sx-cb"); if(b) b.innerHTML=countHtml() },true);
 function schImg(){
-  const ym=schedMonth, D=schedDocs.get(ym.slice(0,4)); if(!D) return; const cols=schedCols(ym,D).filter(c=>c.iso.slice(0,7)===ym), SP=D.special||{};
-  const rows=(D.rows||[]).filter(r=>!isMd(r)&&(r.name||"").trim()&&cols.some(c=>plGet(D,c.iso,r.id)));
+  const ym=schedMonth, D=schedDocs.get(ym.slice(0,4)); if(!D) return; const cols=schedCols(ym,D).filter(c=>c.iso.slice(0,7)===ym), SP=D.special||{}, at=(r,c)=>rested(D,(r.name||"").trim(),c.iso)?"":plGet(D,c.iso,r.id); /* ДаСэ сартай хүн зурагт орохгүй */
+  const rows=(D.rows||[]).filter(r=>!isMd(r)&&(r.name||"").trim()&&cols.some(c=>at(r,c)));
   const F=frDoc()||{rows:[],cells:{}}, FL=fridays(ym), S=mdSlots();
   const W=Math.max(720,260+cols.length*86), rh=40, top=92, mdTop=top+34+rows.length*rh+26, frTop=mdTop+34+S.length*rh+30;
   const frLines=FL.map(f=>{ const L=(F.rows||[]).filter(r=>!isMd(r)&&frVal(F,r.id,f)), lead=L.filter(r=>frVal(F,r.id,f)==="L").map(r=>r.name).join(", "), ppl=[...new Set(L.map(r=>(r.name||"").trim()))].filter(n=>low(n)!==low(lead)), M=mdFri(f), N=frNote(f);
@@ -219,7 +221,7 @@ function schImg(){
   box(0,0,W,H,"#FBF4E2",0); font("700",26); txt(oL("Магтаалын баг","Worship team")+" · "+schedMonthLbl(ym),24,44,"#2b2418"); font("500",14); txt(oL("Ням гарагийн хуваарь","Sunday schedule"),24,70,"#7a6a52");
   const cx=i=>250+i*86; font("700",14); cols.forEach((c,i)=>{ box(cx(i),top,80,28,c.sp?"#B8862E":"#085041"); txt(plMD(c.iso),cx(i)+40,top+19,"#fff","center") });
   rows.forEach((r,j)=>{ const y=top+34+j*rh; font("700",15); txt(r.name||"",24,y+25,"#2b2418"); font("500",13); txt(tr(r.role||""),140,y+25,"#7a6a52");
-    cols.forEach((c,i)=>{ const v=plGet(D,c.iso,r.id); box(cx(i),y+4,80,rh-8,v==="L"?"#FAC775":v?(schedIsVocal(r.role)?"#0F6E56":/sound\s*mix/i.test(r.role||"")?"#B4532A":"#534AB7"):"#EFE6D2"); if(v==="L"){ font("800",14); txt("L",cx(i)+40,y+25,"#412402","center") } }) });
+    cols.forEach((c,i)=>{ const v=at(r,c); box(cx(i),y+4,80,rh-8,v==="L"?"#FAC775":v?(schedIsVocal(r.role)?"#0F6E56":/sound\s*mix/i.test(r.role||"")?"#B4532A":"#534AB7"):"#EFE6D2"); if(v==="L"){ font("800",14); txt("L",cx(i)+40,y+25,"#412402","center") } }) });
   font("700",16); txt("🎬 "+oL("Медиа баг","Media team"),24,mdTop+20,"#2b2418");
   S.forEach(([kk,tt],j)=>{ const y=mdTop+34+j*rh; font("700",15); txt(tt,24,y+25,"#2b2418"); cols.forEach((c,i)=>{ const n=mdOn(c.iso)[kk]||[]; box(cx(i),y+4,80,rh-8,n.length?"#D6409F":"#EFE6D2"); if(n.length){ font("700",12); txt(n.join(", ").slice(0,12),cx(i)+40,y+24,"#fff","center") } }) });
   font("700",16); txt("🙏 "+oL(FR_T,"Friday prayer"),24,frTop+20,"#2b2418"); font("500",14); frLines.forEach((l,j)=>txt(l.length>110?l.slice(0,108)+"…":l,24,frTop+48+j*30,"#2b2418"));
@@ -247,7 +249,7 @@ window.hmNotice=function(){
 };
 function ntOpen(){
   const N=ntDoc()||{}, on=!!String(N.t||"").trim();
-  openModal(`<div data-noi18n><h2>📣 ${oL("Ахлагчийн зарлал","Leader's announcement")}</h2><div class="help" style="margin:0 0 10px">${oL("Хуваарь хардаг бүх хүний нүүрний дээд талд харагдана. Мэдэгдэл илгээхгүй.","Shows at the top of the home screen for everyone who sees the schedule. No notification is sent.")}</div>
+  openModal(`<div data-noi18n><h2>📣 ${oL("Ахлагчийн зарлал","Leader's announcement")}</h2><div class="help" style="margin:0 0 10px">${oL("Хуваарь хардаг бүх хүний нүүрний дээд талд харагдана. Доорх 🔔-г чагталбал утсанд нь мэдэгдэл бас очно.","Shows at the top of the home screen for everyone who sees the schedule. With 🔔 ticked below, they also get a notification.")}</div>
     <textarea class="in" id="nt-t" maxlength="300" rows="4" style="width:100%;font-size:16px" placeholder="${oL("Жишээ нь: Энэ Бямба 18:00-д бэлтгэлтэй","For example: Rehearsal this Saturday at 18:00")}">${esc(N.t||"")}</textarea>
     <label class="help" for="nt-to" style="display:block;margin:10px 0 4px">${oL("Хэдий хүртэл харагдах (заавал биш)","Show until (optional)")}</label><input class="in" id="nt-to" type="date" value="${esc(N.to||"")}" style="width:100%;font-size:16px">
     ${mode==="db"?`<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:15px"><input type="checkbox" id="nt-pn" checked style="width:20px;height:20px"> 🔔 ${oL("Бүх хүнд мэдэгдэл илгээх","Notify everyone")}</label>`:""}
@@ -321,7 +323,7 @@ document.addEventListener("toggle",e=>{ if(e.target.id!=="fr-wrap") return; frOp
 
 document.addEventListener("DOMContentLoaded",()=>{
   frMonth=schedMonth;
-  const s=schedHtml; schedHtml=function(){ const h=s(); try{ const m=mdHtml()+xtraHtml(); return m&&/<\/div>$/.test(h)?h.replace(/<\/div>$/,()=>m+"</div>"):h }catch(e){ console.warn("media",e); return h } };
+  const s=schedHtml; schedHtml=function(){ const h=s(); try{ const m=mdHtml(), x=xtraHtml(), t="</table></div>", i=h.indexOf(t); /* яг хуваарийн хүснэгтийн доор */ const o=!m?h:i>0?h.slice(0,i+t.length)+m+h.slice(i+t.length):h.replace(/<\/div>$/,()=>m+"</div>"); return x&&/<\/div>$/.test(o)?o.replace(/<\/div>$/,()=>x+"</div>"):o }catch(e){ console.warn("media",e); return h } };
   const rt=renderTeam; renderTeam=function(){ rt(); try{ tidy() }catch(e){ console.warn("tidy",e) } };
   const n=encHtml; encHtml=function(){ let f=""; try{ f=frHtml() }catch(e){ console.warn("friday",e) } return f+n() };
 });
@@ -329,7 +331,7 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 .fr-box{padding:12px}.fr-nav{display:flex;align-items:center;gap:6px}.fr-nav b{font-size:17px;white-space:nowrap}.fr-nav .icon{flex:none;width:40px;height:40px;font-size:18px}.fr-my{margin:8px 2px 4px;font-size:15px}.fr-my b{font-weight:700}
 .sched-t td.sc-name.fr-me{color:var(--accent);font-weight:700}.sched-t th.fr-past{opacity:.55}
 td[data-frc],td[data-mdc],td[data-mdslot]{cursor:pointer}td[data-frc]:hover,td[data-mdc]:hover,td[data-mdslot]:hover{outline:2px solid var(--accent);outline-offset:-2px}
-.md-box{margin-top:12px;background:var(--card);border:1px solid var(--line);border-top:3px solid #D6409F;border-radius:14px;padding:12px}.md-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.md-h b{flex:1;font-size:16.5px;white-space:nowrap}.md-r{font-size:13.5px;color:var(--muted);margin:4px 2px 0}.md-r b{color:var(--ink)}
+.md-box{margin-top:6px;background:var(--card);border:1px solid var(--line);border-top:3px solid #D6409F;border-radius:14px;padding:12px}.md-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.md-h b{flex:1;font-size:16.5px;white-space:nowrap}.md-r{font-size:13.5px;color:var(--muted);margin:4px 2px 0}.md-r b{color:var(--ink)}
 .md-box .sched-wrap{margin-top:8px}.md-t td.sc-name{font-weight:700}.md-t td.md-c{border-radius:9px;min-width:64px;height:40px;padding:4px 5px;font-size:12.5px;font-weight:700;line-height:1.2;text-align:center;color:#fff;background:color-mix(in srgb,var(--ink) 5%,transparent)}.md-t td.md-c.on{background:#B83A8E}.md-t td.md-c.me{box-shadow:inset 0 0 0 2px #FAC775}.md-t td.md-c.mo{position:relative}.md-t td.md-c.mo::after{content:"";position:absolute;top:0;right:0;border:5px solid;border-color:#E0402F #E0402F transparent transparent;border-top-right-radius:9px}
 .md-rot{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}.md-rot b{flex:1}.md-rot span{font-size:13.5px;color:var(--muted)}
 .md-radd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.md-radd #md-rn{grid-column:1/-1}.md-radd button{grid-column:1/-1}

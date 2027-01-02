@@ -49,7 +49,7 @@ function mark(K,s){ const g=get(), now=Date.now(); put({s:Math.max(s||0,g.s||now
 function sync(){ const a=mode==="db"&&fdb&&me&&isEditor?(HOST||"")+"|"+myEmail():""; if(a===cSig) return; cSig=a; cNo=false; if(cUn) cUn(); cUn=null; if(!a) return;
   cUn=cDoc().onSnapshot(q=>{ if(q.metadata.hasPendingWrites||get().u!==me?.uid) return; const g=get(), D=q.exists?q.data():{}, R=D.done||[], r=uniq([...R,...(g.r||[])]), s=Math.max(D.at||0,g.s||0);
     const more=!q.metadata.fromCache&&(s>(D.at||0)||r.some(k=>!R.includes(k))); if(s!==(g.s||0)||r.length!==(g.r||[]).length||r.some(k=>!(g.r||[]).includes(k))){ put({s,r}); plCard() } if(more&&(s||r.length)) up() },()=>{ cUn=null }) }
-const key=()=>new URL(NK,location.href.split(/[?#]/)[0]).href; let log=[], all=false;
+const key=()=>new URL(NK,location.href.split(/[?#]/)[0]).href; let log=[];
 /* Хамгийн сүүлд очсон зөвлөмж: Да–Ба 13:00, 19:00 (push функцтэй ижил тоолол) */
 function tip(now){ for(let i=0,d=Math.floor(ub(now)/DAY);i<4;i++,d--){ const w=(d+3)%7; if(w>4) continue; for(const s of [1,0]){ const at=d*DAY-8*36e5+(s?19:13)*36e5; if(at<=now) { const m=/^(\S+)\s+(.+)$/u.exec(FD_TIPS[(2*(5*Math.floor((d+3)/7)+w)+s+14)%FD_TIPS.length][LANG==="en"?1:0]); return {t:"tip",id:"",at,i:m[1],h:oL("Өдрийн зөвлөмж","Tip of the day"),b:m[2]} } } } return null }
 const rq=r=>r.type==="song"?oL("дуу нэмүүлэх","add a song"):r.type==="lyrics"?oL("дууны үг солих","change lyrics"):oL("жагсаалт засах","edit a setlist"), cn=r=>r.status==="can"?oL("амжина","can make it"):oL("амжихгүй","can't make it"), md=x=>/^\d{4}-\d\d-\d\d$/.test(x||"")?plMD(x):"";
@@ -79,13 +79,20 @@ const when=(at,now)=>{ const a=new Date(ub(at)).toISOString(), d=Math.floor(ub(n
 window.fdHtml=function(){
   if(mode==="loading") return ""; const now=Date.now();
   if(!me){ const x=FD_TIPS[FD_WORD[Math.floor(ub(now)/DAY)%FD_WORD.length]][LANG==="en"?1:0], m=/^(\S+)\s+(.+)$/u.exec(x); return `<div class="hm-c fd-w" id="fd-word" data-noi18n><i>${m[1]}</i><div><small>${oL("Өнөөдрийн үг","Word for today")}</small><p>${esc(m[2])}</p></div></div>` }
-  if(mode!=="db") return ""; const L=items(now); if(!L.length) return ""; const g=get(), s=g.s||now-2*DAY, R=g.r||[], nw=x=>x.t!=="tip"&&x.at>s&&!R.includes(kOf(x)), n=L.filter(nw).length, V=all?L:L.filter(nw).slice(0,1);
-  return `<div class="hm-c" id="fd-box" data-noi18n><div class="hm-l"><b>${oL("Мэдэгдэл","Notifications")}${n?` <span class="fd-n">${n}</span>`:""}</b>${n?`<button class="btn ghost small" data-fd="read">${oL("Бүгдийг уншсан","Mark all read")}</button>`:""}</div>${!n?`<div class="hm-e">✓ ${oL("Шинэ мэдэгдэл алга","Nothing new")}</div>`:""}${V.map(x=>{ const c=`<i>${x.i}</i><span><b>${esc(x.h)}</b>${x.b?`<small>${esc(x.b)}</small>`:""}</span><time>${when(x.at,now)}</time>`; return x.t==="tip"?`<div class="fd-i tip">${c}</div>`:`<button class="fd-i${nw(x)?" new":""}" data-fdt="${esc(x.t)}" data-fdi="${esc(x.id)}">${c}</button>` }).join("")}${L.length>1||!n?`<button class="btn small" data-fd="all" style="width:100%;margin-top:10px">${all?oL("Хураах","Show less"):oL("Бүгдийг харах","Show all")+` (${L.length})`}</button>`:""}</div>`;
+  if(mode!=="db") return ""; const L=items(now), g=get(), s=g.s||now-2*DAY, R=g.r||[], nw=x=>x.t!=="tip"&&x.at>s&&!R.includes(kOf(x)), n=L.filter(nw).length, V=L; fdN=n;
+  return `<div class="hm-c" id="fd-box" data-noi18n><div class="hm-l"><b>${oL("Мэдэгдэл","Notifications")}${n?` <span class="fd-n">${n}</span>`:""}</b>${n?`<button class="btn ghost small" data-fd="read">${oL("Бүгдийг уншсан","Mark all read")}</button>`:""}</div>${!n?`<div class="hm-e">✓ ${oL("Шинэ мэдэгдэл алга","Nothing new")}</div>`:""}${V.map(x=>{ const c=`<i>${x.i}</i><span><b>${esc(x.h)}</b>${x.b?`<small>${esc(x.b)}</small>`:""}</span><time>${when(x.at,now)}</time>`; return x.t==="tip"?`<div class="fd-i tip">${c}</div>`:`<button class="fd-i${nw(x)?" new":""}" data-fdt="${esc(x.t)}" data-fdi="${esc(x.id)}">${c}</button>` }).join("")}</div>`;
+};
+/* Толгойн 🔔: шинэ мэдэгдлийн тоо. Нэвтэрсэн хүнд EN товчны оронд гарна (хэл солих нь ⚙ дотор) */
+let fdN=0, fdH="";
+window.fdBell=function(){
+  const s=document.getElementById("setBtn"); if(!s) return; let b=document.getElementById("fd-bell"); if(!b){ b=document.createElement("button"); b.id="fd-bell"; b.className="icon"; b.dataset.noi18n="1"; b.innerHTML=`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2 2 0 0 0 4 0"/></svg><em></em>`; b.onclick=()=>{ openModal(`<div data-noi18n><div id="fd-m">${fdHtml()}</div><button class="btn" data-mclose style="width:100%;margin-top:14px">${oL("Хаах","Close")}</button></div>`); document.getElementById("modalBox").scrollTop=0 }; s.before(b) }
+  const on=!!me&&mode==="db"; b.style.display=on?"":"none"; document.documentElement.toggleAttribute("data-bell",on); const h=on?fdHtml():"", e=b.lastChild; e.textContent=fdN>9?"9+":fdN||""; e.hidden=!fdN; b.setAttribute("aria-label",oL("Мэдэгдэл","Notifications")+(fdN?", "+fdN:""));
+  const m=document.getElementById("fd-m"); if(m&&on&&fdH!==h) m.innerHTML=h; fdH=h;
 };
 const go=(k,i)=>{ closeModal(); document.querySelector('.tabs [data-tab="team"]').click(); if(typeof tvGo==="function") tvGo(k); if(i) setTimeout(()=>document.getElementById(i)?.scrollIntoView({block:"start"}),200) };
 document.addEventListener("click",e=>{
   const b=e.target.closest("#fd-box [data-fd],#fd-box [data-fdt]"); if(!b) return; const D=b.dataset;
-  if(D.fd==="read"){ mark(items(Date.now()).filter(x=>x.t!=="tip").map(kOf),Date.now()); return plCard() } if(D.fd==="all"){ all=!all; return plCard() }
+  if(D.fd==="read"){ mark(items(Date.now()).filter(x=>x.t!=="tip").map(kOf),Date.now()); return plCard() }
   mark([D.fdt+"|"+D.fdi]); if(D.fdt==="sch") go("plan"); else pnGo(D.fdt,D.fdi); plCard();
 });
 /* Энэ утсан дээр өөр хүн нэвтэрвэл өмнөх хүний тэмдэглэлийг устгана */
@@ -97,7 +104,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",e=>{ if(e.data&&e.data.log) load() }); load().then(sync);
 });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) load() });
-document.head.insertAdjacentHTML("beforeend",`<style>.fd-i{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:48px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:inherit}.fd-i i,.fd-w i{font-style:normal;font-size:20px;line-height:1.2;flex:none}.fd-i span{flex:1;min-width:0}.fd-i b{display:block;font-weight:600;font-size:15px;line-height:1.35}.fd-i small{display:block;line-height:1.45;overflow-wrap:anywhere;margin-top:1px}
+document.head.insertAdjacentHTML("beforeend",`<style>#fd-bell{position:relative;display:inline-grid;place-items:center;flex:none}#fd-bell em{position:absolute;top:-6px;right:-6px;min-width:19px;padding:0 5px;border-radius:10px;background:#d92d20;color:#fff;font:700 11.5px/19px "Golos Text",sans-serif;text-align:center}[data-bell] #langBtn{display:none}#fd-m .hm-c{border:0;padding:0;background:none}#fd-m .hm-l b{font-size:20px}.fd-i{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:48px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:inherit}.fd-i i,.fd-w i{font-style:normal;font-size:20px;line-height:1.2;flex:none}.fd-i span{flex:1;min-width:0}.fd-i b{display:block;font-weight:600;font-size:15px;line-height:1.35}.fd-i small{display:block;line-height:1.45;overflow-wrap:anywhere;margin-top:1px}
 .fd-i:not(.tip) small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.fd-i time{flex:none;font-size:12.5px;color:var(--muted);line-height:1.6}.fd-i.new b{font-weight:700}.fd-i.new time::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:6px}.fd-n{display:inline-block;min-width:21px;padding:0 6px;border-radius:99px;background:var(--accent);color:#fff;font-size:12.5px;line-height:21px;text-align:center;vertical-align:2px}
 .fd-w{display:flex;gap:13px;align-items:flex-start;margin-top:10px}.fd-w i{font-size:26px}.fd-w p{margin:3px 0 0;font-size:16.5px;line-height:1.5}</style>`);
 })();

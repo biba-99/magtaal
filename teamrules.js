@@ -24,6 +24,8 @@ const base=k=>k==="proc"&&HOST?[]:T[k][3].map(x=>oL(x[0],x[1])), lines=k=>Array.
 const cut=(t,i)=>{ const m=/^(\p{Extended_Pictographic}[\p{Emoji_Modifier}\u200d\ufe0f\p{Extended_Pictographic}]*)\s*(.+)$/u.exec(t); return m?[m[1],m[2]]:[i+1+".",t] };
 const can=()=>isOwner&&mode==="db"&&canEditSched(), see=()=>mode==="db"&&!!me&&(isOwner||isEditor||canSee("forms")||canSee("talk")||fmOn.length), show=()=>see()?K.filter(k=>lines(k).length||can()):[];
 const row=k=>`<button class="tr-r" data-tr="${k}"><i>${T[k][0]}</i><span><b>${oL(T[k][1],T[k][2])}</b><small data-trl="${k}"></small></span><em>›</em></button>`;
+/* Нүүр хуудас журмын бичвэрээс цагуудыг уншина (монголоор) */
+window.trProc=()=>Array.isArray(saved().proc)?saved().proc.map(String):HOST?[]:T.proc[3].map(x=>x[0]);
 window.trHome=()=>{ const L=show(); return L.length?`<div class="hm-c tr-h" data-noi18n>${L.map(row).join("")}</div>`:"" };
 /* Нэг мөрийг нь ээлжлэн харуулна. Хуудсыг дахин зурахгүй, зөвхөн бичвэрийг солино */
 let n=Math.floor(Date.now()/864e5); const calm=matchMedia("(prefers-reduced-motion:reduce)");

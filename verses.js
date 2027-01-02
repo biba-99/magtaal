@@ -1,4 +1,4 @@
-/* 📖 Ариун Библи 2013: өдөр бүр нэг эшлэл. Мэдэгдэл (Supabase «push» → vs, 07:00) болон Баг → Маягт дахь хэсэг хоёулаа эндээс уншина.
+/* 📖 Ариун Библи 2019 (бүлгүүд YouVersion дээр). Өдөр бүр нэг эшлэл: бичвэр нь 2013 оны орчуулга. Мэдэгдэл (Supabase «push» → vs, 07:00) болон Баг → Маягт дахь хэсэг хоёулаа эндээс уншина.
    66 ном бүрээс сонгосон богино эшлэлүүд энд байна. Бүлгийг бүтнээр нь YouVersion-ээс нээнэ: bible.com/bible/1590 нь одоо АБ2019 (2013 хувилбар тэнд байхгүй болсон).
    Доорх хэсэг цэвэр JSON байх ёстой: [номын нэр, англи нэр, [[бүлэг:эшлэл, бичвэр],…], YouVersion код, бүлгийн тоо] */
 const VERSES=/*VERSES*/[
@@ -80,14 +80,14 @@ let open=false, bk=-1, last=0;
 const url=(u,c)=>`https://www.bible.com/bible/1590/${u}.${c}`, codeOf=n=>(VERSES.find(v=>v[0]===n)||[])[3];
 const see=()=>mode==="db"&&!!me&&(isOwner||isEditor);
 window.vsToday=()=>{ const d=day(); return {...vsDay(d,VERSES),d,at:d*864e5-36e5} }; /* at: тухайн өдрийн 07:00 (UB) */
-const one=(v,big)=>`<figure class="vs-q${big?" big":""}"><blockquote>${esc(v.t)}</blockquote><figcaption>${esc(ref(v))}<a class="vs-l" href="${url(codeOf(v.n),parseInt(v.r))}" target="_blank" rel="noopener">${oL("Бүлэг (2019)","Chapter (2019)")} ↗</a><button class="btn ghost small" data-vscopy="${esc(v.t+"\n"+v.n+" "+v.r+" (Ариун Библи 2013)")}" aria-label="${oL("Хуулах","Copy")}">⧉</button></figcaption></figure>`;
+const one=(v,big)=>`<figure class="vs-q${big?" big":""}"><blockquote>${esc(v.t)}</blockquote><figcaption>${esc(ref(v))}<a class="vs-l" href="${url(codeOf(v.n),parseInt(v.r))}" target="_blank" rel="noopener">${oL("Бүлгийг унших","Read the chapter")} ↗</a><button class="btn ghost small" data-vscopy="${esc(v.t+"\n"+v.n+" "+v.r+" (Ариун Библи 2013)")}" aria-label="${oL("Хуулах","Copy")}">⧉</button></figcaption></figure>`;
 window.vsHtml=function(){
   if(!see()) return ""; const T=vsToday(), B=bk>=0&&VERSES[bk]; last=T.d;
-  return `<details class="tm-wrap" id="vs-wrap" data-noi18n ${open?"open":""}><summary><span>📖 Ариун Библи <span class="vs-y">2013</span></span><span class="tm-hint">${open?oL("Нуух","Hide"):oL("Харах","Show")}</span></summary>
-    <div class="vs-b"><small>${oL("Өнөөдрийн эшлэл","Verse of the day")}</small>${one(T,1)}
+  return `<details class="tm-wrap" id="vs-wrap" data-noi18n ${open?"open":""}><summary><span>📖 Ариун Библи <span class="vs-y">2019</span></span><span class="tm-hint">${open?oL("Нуух","Hide"):oL("Харах","Show")}</span></summary>
+    <div class="vs-b"><small>${oL("Өнөөдрийн эшлэл · 2013 оны орчуулга","Verse of the day · 2013 revision")}</small>${one(T,1)}
     <label for="vs-s">${oL("Ном сонгож унших","Pick a book")}</label><select class="in" id="vs-s"><option value="-1">${oL("Ном сонгоно уу","Pick a book")}</option>${VERSES.map((v,i)=>`<option value="${i}"${i===bk?" selected":""}>${esc(LANG==="en"?v[1]:v[0])}</option>`).join("")}</select>
-    ${B?`<small>${oL("Бүтэн бүлэг · YouVersion, 2019 оны орчуулга","Full chapters · YouVersion, 2019 revision")}</small><div class="vs-ch">${Array.from({length:B[4]},(_,i)=>`<a href="${url(B[3],i+1)}" target="_blank" rel="noopener" aria-label="${esc(LANG==="en"?B[1]:B[0])} ${i+1}">${i+1}</a>`).join("")}</div><small>${oL("Сонгосон эшлэлүүд · 2013","Selected verses · 2013")}</small>`+B[2].map(r=>one({n:B[0],e:B[1],r:r[0],t:r[1]})).join(""):""}
-    <p class="vs-c">${oL("Өглөө бүр 7:00 цагт нэг эшлэл мэдэгдлээр ирнэ. Унтраах бол ⚙ → 🔔 Мэдэгдэл.","One verse arrives as a notification each morning at 7:00. Turn it off in ⚙ → 🔔 Notifications.")}<br>© Ариун Бичээс Нийгэмлэг, 2013</p></div></details>`;
+    ${B?`<small>${oL("Бүтэн бүлэг · YouVersion, 2019 оны орчуулга","Full chapters · YouVersion, 2019 revision")}</small><div class="vs-ch">${Array.from({length:B[4]},(_,i)=>`<a href="${url(B[3],i+1)}" target="_blank" rel="noopener" aria-label="${esc(LANG==="en"?B[1]:B[0])} ${i+1}">${i+1}</a>`).join("")}</div><small>${oL("Сонгосон эшлэлүүд · 2013 оны орчуулга","Selected verses · 2013 revision")}</small>`+B[2].map(r=>one({n:B[0],e:B[1],r:r[0],t:r[1]})).join(""):""}
+    <p class="vs-c">${oL("Өглөө бүр 7:00 цагт нэг эшлэл мэдэгдлээр ирнэ. Унтраах бол ⚙ → 🔔 Мэдэгдэл.","One verse arrives as a notification each morning at 7:00. Turn it off in ⚙ → 🔔 Notifications.")}<br>© Ариун Бичээс Нийгэмлэг, 2013, 2019</p></div></details>`;
 };
 const paint=()=>{ const w=E("vs-wrap"); if(w) w.outerHTML=vsHtml() };
 document.addEventListener("toggle",e=>{ if(e.target.id!=="vs-wrap") return; open=e.target.open; const h=e.target.querySelector(".tm-hint"); if(h) h.textContent=open?oL("Нуух","Hide"):oL("Харах","Show") },true);

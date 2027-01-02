@@ -56,8 +56,8 @@ const prm=(()=>{ try{ return new URLSearchParams(location.search) }catch(e){ ret
 const own=()=>read(get(KEY)), cur=()=>own()||read(get(DEF))||ORG, orig=o=>key(o)===key(ORG);
 const col=o=>LG.COLS.find(x=>x[0]===o.c), alone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true, ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function paint(){
-  const o=cur(), C=col(o), st=E("lg-css")||document.head.appendChild(Object.assign(document.createElement("style"),{id:"lg-css"}));
-  st.textContent=o.f&&o.c!=="clay"?`html:not([data-skin]){--accent:${C[2]};--chord:${C[2]};--accent-soft:${C[4]}}html:not([data-skin])[data-dark]{--accent:${C[5]};--chord:${C[5]};--accent-soft:${LG.mix(C[5],"#16130f",.8)}}`:"";
+  const o=cur(), C=col(o), A=o.c==="gold"?"#945d00":C[2] /* цагаан бичиг ялгарахаар бараан шар */, st=E("lg-css")||document.head.appendChild(Object.assign(document.createElement("style"),{id:"lg-css"}));
+  st.textContent=o.f&&o.c!=="clay"?`html:not([data-skin]){--accent:${A};--on:#fff;--chord:${A};--accent-soft:${C[4]}}html:not([data-skin])[data-dark]{--accent:${C[5]};--on:#14161c;--chord:${C[5]};--accent-soft:${LG.mix(C[5],"#16130f",.8)}}`:"";
   const t=document.querySelector('meta[name="theme-color"]'); if(t&&!skO.s) t.content=o.f?C[2]:"#b4532a";
   const src=orig(o)?"icon-512.png":`logo/${key(o)}.png`; for(const r of ["apple-touch-icon","icon"]){ const l=document.querySelector(`link[rel="${r}"]`); if(l&&l.getAttribute("href")!==src) l.href=src }
   const m=document.querySelector('link[rel="manifest"]'), mf=orig(o)?"manifest.json":`logo/${key(o)}.json`; if(m&&m.getAttribute("href")!==mf) m.href=mf;

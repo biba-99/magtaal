@@ -23,7 +23,7 @@ function skPaint(){ const b=document.getElementById("sk-in"); if(b) b.innerHTML=
 document.addEventListener("click",e=>{ const m=e.target.closest("[data-skm]"), s=e.target.closest("[data-sk]"); if(m) skSet({m:m.dataset.skm}); else if(s) skSet({s:s.dataset.sk}) });
 SK_MQ.addEventListener("change",()=>{ skApply(); skPaint() });
 { const V=(k,b,c,i,m,l,a,o,f,ch)=>`${k}{--bg:${b};--card:${c};--ink:${i};--muted:${m};--line:${l};--accent:${a};--on:${o};--accent-soft:${f};--chord:${ch}}`;
-const st=document.createElement("style"); st.id="skcss"; st.textContent=`html{color-scheme:light}html[data-dark]{color-scheme:dark}[data-dark] .st-on{color:#6fd3a0}
+const st=document.createElement("style"); st.id="skcss"; st.textContent=`html{color-scheme:light}html[data-dark]{color-scheme:dark}html[data-dark] :is(.st-on,.stx-v.on){color:#6fd3a0!important}html[data-dark] .btn.danger:not(.primary){color:#ff9a90}
 .sk-m{display:flex;gap:6px;margin:10px 0}.sk-m button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-size:13px;font-weight:600}.sk-m span{font-size:19px}.sk-m .on,.sk-g .on{border-color:var(--accent)!important;box-shadow:0 0 0 1px var(--accent)}
 .sk-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sk-g>button{padding:8px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}.sk-g b{font-size:14px;margin-top:4px}.sk-g small{font-size:12px;color:var(--muted);line-height:1.3}
 .sk-p{height:82px;border-radius:8px;overflow:hidden;padding:7px;display:flex;flex-direction:column;gap:4px;border:1px solid var(--line)}

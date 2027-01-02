@@ -64,7 +64,7 @@ document.addEventListener("click",e=>{
   if(D.tvs){ go(D.tvs); scrollTo(0,0); const o=document.querySelector("#tv-bar .on"); if(o) o.scrollIntoView({block:"nearest",inline:"nearest"}); return }
   if(D.tvv){ days=D.tvv==="days"; try{ localStorage.setItem(KEY,D.tvv) }catch(x){} renderTeam(); return }
   if(D.tvset) return openSet(D.tvset);
-  if(D.tvno){ schedOpenRequest(); const a=E("shr-date"), n=E("shr-name"), w=plMine(), r=w&&((schedDocs.get(D.tvno.slice(0,4))||{}).rows||[]).find(w); if(a) a.value=D.tvno; if(n&&r) n.value=(r.name||"").trim(); return }
+  if(D.tvno){ schedOpenRequest(); const a=E("shr-date"), n=E("shr-name"), w=plMine(), r=w&&((schedDocs.get(D.tvno.slice(0,4))||{}).rows||[]).find(w); if(a) a.value=D.tvno; const q=r||(w&&typeof frRow==="function"&&frRow(w)); if(n&&q) n.value=(q.name||"").trim(); return }
   if(D.tvd){ if(schedEditing) return; if(!days){ days=true; renderTeam() } const d=document.querySelector(`[data-tvi="${D.tvd}"]`); if(d){ d.open=true; d.scrollIntoView({block:"center",behavior:"smooth"}) } }
 });
 document.addEventListener("toggle",e=>{ const i=e.target.dataset&&e.target.dataset.tvi; if(i) open.set(i,e.target.open) },true);

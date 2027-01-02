@@ -16,7 +16,7 @@ addEventListener("scroll",()=>{ if(!raf&&ok()) raf=requestAnimationFrame(fill) }
 document.head.insertAdjacentHTML("beforeend",`<style>.vc{display:flex;flex-direction:column;gap:inherit;flex:none}.vp{position:absolute;visibility:hidden;left:0;right:0}#songlist{position:relative}#songlist .vc:not(.vp)>.item{height:var(--rh);flex:none}#songlist .vc:not(.vp)>.az-h{height:var(--hh);flex:none}#songlist .vc .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>`);
 return {
   set(el,list,row,letter){ const C=[]; let i=0; while(i<list.length){ const c=letter?letter(list[i][1].title):null; let j=i; while(j<list.length&&(!letter||letter(list[j][1].title)===c)) j++; for(let a=i;a<j;a+=N) C.push({a,b:Math.min(j,a+N),c:a===i?c:null,e:document.createElement("div"),on:false}); i=j } C.forEach(c=>c.e.className="vc");
-    const first=!V||V.el!==el; V={el,list,row,C}; el.replaceChildren(...C.map(c=>c.e)); measure(); if(rh) lay(); fill(); if(first) new ResizeObserver(fit).observe(el) },
+    const first=!V||V.el!==el; V={el,list,row,C}; el.replaceChildren(...C.map(c=>c.e)); measure(); if(rh) lay(); fill(); if(first) new ResizeObserver(()=>requestAnimationFrame(fit)).observe(el) },
   count:()=>ok()?V.list.length:0, fill, fit,
   /* Тухайн дууны мөр (зураагүй бол зурна) */
   show(id){ if(!ok()) return null; const i=V.list.findIndex(x=>x[0]===id), c=i>=0&&V.C.find(c=>i>=c.a&&i<c.b); if(!c) return null; put(c); return c.e.querySelectorAll("[data-song]")[i-c.a] },

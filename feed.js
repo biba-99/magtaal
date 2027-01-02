@@ -100,7 +100,7 @@ async function load(){ try{ const c=await caches.open("magtaal-note"); if(me){ c
 let T=null; const soon=()=>{ clearTimeout(T); T=setTimeout(()=>plCard(),250) };
 document.addEventListener("DOMContentLoaded",()=>{
   const p=pnGo; pnGo=function(t,id){ /* утасны мэдэгдэл дээр дарж нээсэн нь ч уншсанд тооцогдоно */ if(t&&t!=="tip"){ const K=id?[t+"|"+id]:items(Date.now()).filter(x=>x.t===t).map(kOf), R=get().r||[]; if(K.some(k=>!R.includes(k))){ mark(K); soon() } } if(t==="tk"){ tkOpen=true; renderForms(); return go("more","tk-wrap") } return p(t,id) };
-  const a=renderAuth; renderAuth=function(){ a(); load().then(sync) }, f=renderFbBadge; renderFbBadge=function(){ f(); soon() }; const q=renderReqBadge; renderReqBadge=function(){ q(); soon() };
+  const a=renderAuth; renderAuth=function(){ a(); load().then(sync) }; const f=renderFbBadge; renderFbBadge=function(){ f(); soon() }; const q=renderReqBadge; renderReqBadge=function(){ q(); soon() };
   if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",e=>{ if(e.data&&e.data.log) load() }); load().then(sync);
 });
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) load() });

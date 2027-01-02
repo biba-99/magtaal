@@ -79,14 +79,14 @@ plCard=paint; /* renderTeam, renderSets бүрийн дараа дуудагда
 const go=k=>{ const b=document.querySelector(`.tabs [data-tab="${k}"]`); if(b) b.click() };
 document.addEventListener("click",e=>{
   if(e.target.closest('.tabs [data-tab="home"]')) return paint(); const t=e.target.closest("#v-home :is([data-hm],[data-hms],[data-hml],[data-hmy],[data-hmt],[data-hmf],[data-hmp],[data-hmv],[data-hmo])"); if(!t) return; const D=t.dataset, day=()=>{ const w=plMine(), d=w&&plDuty(w,plNow())[0]; return d?d.iso:"" };
-  if(D.hmy) return come(day()); if(D.hmt){ t.classList.add("ok"); t.firstChild.textContent="✓"; const i=day(); return void setTimeout(()=>ckApi.set(i,D.hmt,true).then(()=>renderTeam()),260) }
+  if(D.hmy) return come(day()); if(D.hmt){ t.classList.add("ok"); t.firstChild.textContent="✓"; const i=day(); return void setTimeout(()=>{ ckApi.set(i,D.hmt,true); renderTeam() },260) }
   if(D.hmf){ const b=document.querySelector(`#formsbox [data-fm="${D.hmf}"]`); if(b) b.click(); return } if(D.hmp){ go("team"); tvGo("more"); mgGo(D.hmp); return } if(D.hmo) return openSong(D.hmo); if(D.hmv) return listen(D.hmv,day());
-  if(D.hml) return openLead(D.hml); if(D.hms){ const i=day(), it=D.i&&((state.sets.get(D.hms)||{}).items||[])[+D.i]; openSet(D.hms); if(D.i) openLead(D.hms,+D.i); if(it&&i&&(state.sets.get(D.hms)||{}).date===i&&!ckApi.has(i,"s|"+it.songId)) ckApi.set(i,"s|"+it.songId,true).then(paint); return }
+  if(D.hml) return openLead(D.hml); if(D.hms){ const i=day(), it=D.i&&((state.sets.get(D.hms)||{}).items||[])[+D.i]; openSet(D.hms); if(D.i) openLead(D.hms,+D.i); if(it&&i&&(state.sets.get(D.hms)||{}).date===i&&!ckApi.has(i,"s|"+it.songId)) { ckApi.set(i,"s|"+it.songId,true); paint() } return }
   go("team"); if(D.hm==="chk"){ ckShow(); setTimeout(()=>E("ck-box")&&E("ck-box").scrollIntoView({block:"start"}),120) }
 });
-async function come(iso){ if(!iso) return; const on=!ckApi.has(iso,"go|yes"), ok=await ckApi.set(iso,"go|yes",on); paint(); toast(!ok?oL("Ахлагчид илгээж чадсангүй","Could not tell your leader"):on?oL("Баярлалаа! Ахлагчид мэдэгдлээ","Thank you! Your leader can see it"):oL("Баталгааг цуцаллаа","Confirmation removed")) }
+async function come(iso){ if(!iso) return; const on=!ckApi.has(iso,"go|yes"), p=ckApi.set(iso,"go|yes",on); paint(); const ok=await p; paint(); toast(ok==="late"?oL("Хадгаллаа. Интернэт холбогдоход ахлагчид очно","Saved. Your leader sees it once you are online"):!ok?oL("Ахлагчид илгээж чадсангүй","Could not tell your leader"):on?oL("Баярлалаа! Ахлагчид мэдэгдлээ","Thank you! Your leader can see it"):oL("Баталгааг цуцаллаа","Confirmation removed")) }
 /* ▶: бичлэгтэй бол доор жижиг тоглуулагч, үгүй бол холбоосыг нь нээнэ */
-function listen(id,iso){ const s=state.songs.get(id); if(!s) return; if(iso&&!ckApi.has(iso,"s|"+id)) ckApi.set(iso,"s|"+id,true).then(paint);
+function listen(id,iso){ const s=state.songs.get(id); if(!s) return; if(iso&&!ckApi.has(iso,"s|"+id)) { ckApi.set(iso,"s|"+id,true); paint() }
   if(!s.audio||mode!=="db"){ if(/^https?:\/\//i.test(s.link||"")) window.open(s.link,"_blank","noopener"); return }
   let p=E("hm-player"); if(!p){ p=document.createElement("div"); p.id="hm-player"; p.dataset.noi18n="1"; document.body.append(p); p.addEventListener("click",e=>{ if(e.target.closest("[data-x]")) p.remove() }) }
   p.innerHTML=`<div><b>${esc(s.title||"")}</b><button class="icon" data-x="1" aria-label="${oL("Хаах","Close")}">✕</button></div><div class="bx"></div>`; playInto(p.lastChild,s.audio) }

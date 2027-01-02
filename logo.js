@@ -1,4 +1,4 @@
-/* 🖼 Апп-ын лого, өнгө: 13 лого × 9 өнгө × 3 дэвсгэр. Сонголт зөвхөн энэ утсанд (magtaal-logo); ахлагчийн тогтоосон анхны лого schedule/rules.logo-д.
+/* 🖼 Апп-ын лого, өнгө: 19 лого × 9 өнгө × 3 дэвсгэр. Сонголт зөвхөн энэ утсанд (magtaal-logo); ахлагчийн тогтоосон анхны лого schedule/rules.logo-д.
    Нүүр дэлгэцийн дүрс: logo/{лого-өнгө-дэвсгэр}.png ба .json (manifest). Зургуудыг энэ файлын logoSvg-ээс үүсгэсэн тул зураг өөрчилбөл logo/-г дахин үүсгэнэ */
 const LG=(()=>{
 /* Логоны зураг: 100×100. f — дүрсний өнгө, b — дэвсгэр, d — дэвсгэрийн бараан/цайвар өнгө, s — онцлох өнгө */
@@ -35,11 +35,19 @@ cross:[["Зузаан",(f,b,d,s)=>`<path d="M57 17V72M36 36H78" stroke="${f}" st
 ["Туяатай",(f,b,d,s)=>`${rays(55,37,f,.2)}<path d="M55 15V72M35 37H75" stroke="${f}" stroke-width="9.5" stroke-linecap="round" fill="none"/>${hd(44.5,74,16.5,12.2,s)}`]]};
 { const at=LOGOS.findIndex(x=>x[0]==="cross"); LOGOS.splice(at,1); LOGOS.splice(LOGOS.findIndex(x=>x[0]==="m"),1);
 LOGOS.unshift(...V3,["m","М үсэг 1",V.m[0][1]],["m2","М үсэг 2",V.m[1][1]],["m3","М үсэг 3",V.m[2][1]]) }
+const V4=[
+["fc","Цагаан дөл",(f,b,d,s)=>`<path d="M53 7C56 27 82 36 82 62A32 32 0 0 1 18 62C18 46 28 40 31 27C39 32 43 38 44 45C51 36 54 23 53 7Z" fill="${f}"/><path d="M50 45V83M37 58H63" stroke="${b}" stroke-width="9" stroke-linecap="round"/>`],
+["f2","Хос өнгийн дөл",(f,b,d,s)=>`<path d="M53 7C56 27 82 36 82 62A32 32 0 0 1 18 62C18 46 28 40 31 27C39 32 43 38 44 45C51 36 54 23 53 7Z" fill="${f}"/><path d="M53 7C56 27 82 36 82 62A32 32 0 0 1 50 94V34.5C52.6 26 53.6 17 53 7Z" fill="${s}"/><path d="M50 45V83M37 58H63" stroke="${b}" stroke-width="9" stroke-linecap="round"/>`],
+["f3","Туяатай дөл",(f,b,d,s)=>`${rays(50,60,f,.2)}<path d="M53 7C56 27 82 36 82 62A32 32 0 0 1 18 62C18 46 28 40 31 27C39 32 43 38 44 45C51 36 54 23 53 7Z" fill="${s}"/><path d="M50 45V83M37 58H63" stroke="${b}" stroke-width="9" stroke-linecap="round"/>`],
+["fw","Дөлөн хүрээ",(f,b,d,s)=>`<path d="M50 11C54 26 67 29 69 42C73 39 75 35 76 29C84 40 87 50 85 61C82 79 68 88 50 88C32 88 18 79 15 61C13 50 16 40 24 29C25 35 27 39 31 42C33 29 46 26 50 11Z" stroke="${s}" stroke-width="7" stroke-linejoin="round" fill="none"/><path d="M50 38V76M37 51H63" stroke="${f}" stroke-width="9" stroke-linecap="round"/>`],
+["f5","Галын хэлнүүд",(f,b,d,s)=>`<path d="M53 7C56 27 82 36 82 62A32 32 0 0 1 18 62C18 46 28 40 31 27C39 32 43 38 44 45C51 36 54 23 53 7Z" transform="translate(50 7) scale(0.4) translate(-50 -7)" fill="${s}"/><path d="M53 7C56 27 82 36 82 62A32 32 0 0 1 18 62C18 46 28 40 31 27C39 32 43 38 44 45C51 36 54 23 53 7Z" transform="translate(22 21) scale(0.33) translate(-50 -7)" fill="${s}"/><path d="M53 7C56 27 82 36 82 62A32 32 0 0 1 18 62C18 46 28 40 31 27C39 32 43 38 44 45C51 36 54 23 53 7Z" transform="translate(78 21) scale(0.33) translate(-50 -7)" fill="${s}"/><path d="M50 49V90M33 61H67" stroke="${f}" stroke-width="10" stroke-linecap="round"/>`],
+["fk","Галтай ном",(f,b,d,s)=>`<path d="M51.5 6C53 19 70 25 70 41A20 20 0 0 1 30 41C30 31 36 27 38 19C43 22 46 26 46.5 30C50 25 52 16 51.5 6Z" fill="${s}"/><path d="M50 30V54M41.5 38H58.5" stroke="${b}" stroke-width="6.5" stroke-linecap="round"/><path d="M50 72C40 63 25 61 11 63V88C25 86 40 87 50 95C60 87 75 86 89 88V63C75 61 60 63 50 72Z" fill="${f}"/><path d="M50 72V93" stroke="${b}" stroke-width="3"/>`]];
+LOGOS.unshift(...V4);
 return {LOGOS,COLS,STY,svg:logoSvg,mix};
 })();
 if(typeof document!=="undefined") (()=>{
 const KEY="magtaal-logo", DEF="magtaal-logo-d", ORG={l:"note",c:"clay",s:"full",f:1}, E=i=>document.getElementById(i);
-const EN={harp:"Harp",pick:"Guitar pick",sound:"Echo",mic:"Microphone",book:"Songbook",head:"Headphones",m:"Letter M 1",m2:"Letter M 2",m3:"Letter M 3",ray:"Rays",note:"Note",fire:"Flame",wave:"Voice",blue:"Blue",green:"Green",red:"Red",purple:"Purple",teal:"Teal",pink:"Pink",gold:"Gold",night:"Black",clay:"Original",full:"Full",light:"Light",dark:"Night"};
+const EN={fc:"White flame",f2:"Two-tone flame",f3:"Radiant flame",fw:"Flame ring",f5:"Tongues of fire",fk:"Book of fire",harp:"Harp",pick:"Guitar pick",sound:"Echo",mic:"Microphone",book:"Songbook",head:"Headphones",m:"Letter M 1",m2:"Letter M 2",m3:"Letter M 3",ray:"Rays",note:"Note",fire:"Flame",wave:"Voice",blue:"Blue",green:"Green",red:"Red",purple:"Purple",teal:"Teal",pink:"Pink",gold:"Gold",night:"Black",clay:"Original",full:"Full",light:"Light",dark:"Night"};
 const nm=x=>oL(x[1],EN[x[0]]), ok=(A,k)=>A.some(x=>x[0]===k), str=o=>[o.l,o.c,o.s,o.f?1:0].join("-"), key=o=>[o.l,o.c,o.s].join("-");
 const read=t=>{ const [l,c,s,f]=String(t||"").split("-"); return ok(LG.LOGOS,l)&&ok(LG.COLS,c)&&ok(LG.STY,s)?{l,c,s,f:f==="0"?0:1}:null };
 const get=k=>{ try{ return localStorage.getItem(k)||"" }catch(e){ return "" } }, put=(k,v)=>{ try{ v?localStorage.setItem(k,v):localStorage.removeItem(k) }catch(e){} };
@@ -60,7 +68,7 @@ function paint(){
 function fit(){ const h=document.querySelector("header.top h1"), i=E("lg-h"); if(!h||!i) return; i.style.display=""; if(h.scrollWidth>h.clientWidth+1) i.style.display="none" }
 const ap=skApply; skApply=function(){ ap(); paint() };
 /* ---------- ⚙ доторх сонголт ---------- */
-const grp=[["Загалмай ба хөгжим","Cross and music",0,6],["М үсэг","Letter M",6,9],["Бусад","Others",9,99]];
+const grp=[["Загалмай ба гал","Cross and fire",0,6],["Загалмай ба хөгжим","Cross and music",6,12],["М үсэг","Letter M",12,15],["Бусад","Others",15,99]];
 function inner(){
   const o=cur(), b=(k,x,c,h)=>`<button data-lg="${k}|${x[0]}" class="${c?"on":""}" aria-pressed="${!!c}">${h}</button>`;
   return `<div class="lg-now"><span>${LG.svg(o.l,o.c,o.s)}</span><div><b>${nm(LG.LOGOS.find(x=>x[0]===o.l))}</b><small>${nm(col(o))}, ${nm(LG.STY.find(x=>x[0]===o.s)).toLowerCase()}</small></div>${own()?`<button class="btn small" data-lg="x|">↺ ${oL("Анхных","Default")}</button>`:""}</div>

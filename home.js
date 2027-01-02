@@ -85,6 +85,7 @@ document.addEventListener("click",e=>{
   go("team"); if(D.hm==="chk"){ ckShow(); setTimeout(()=>E("ck-box")&&E("ck-box").scrollIntoView({block:"start"}),120) }
 });
 async function come(iso){ if(!iso) return; const on=!ckApi.has(iso,"go|yes"), p=ckApi.set(iso,"go|yes",on); paint(); const ok=await p; paint(); toast(ok==="late"?oL("Хадгаллаа. Интернэт холбогдоход ахлагчид очно","Saved. Your leader sees it once you are online"):!ok?oL("Ахлагчид илгээж чадсангүй","Could not tell your leader"):on?oL("Баярлалаа! Ахлагчид мэдэгдлээ","Thank you! Your leader can see it"):oL("Баталгааг цуцаллаа","Confirmation removed")) }
+window.hmCrew=iso=>crew(iso); window.hmListen=id=>listen(id,""); /* sets.js */
 /* ▶: бичлэгтэй бол доор жижиг тоглуулагч, үгүй бол холбоосыг нь нээнэ */
 function listen(id,iso){ const s=state.songs.get(id); if(!s) return; if(iso&&!ckApi.has(iso,"s|"+id)) { ckApi.set(iso,"s|"+id,true); paint() }
   if(!s.audio||mode!=="db"){ if(/^https?:\/\//i.test(s.link||"")) window.open(s.link,"_blank","noopener"); return }
